@@ -31,7 +31,7 @@ Pinch zooms the map without spending turns or triggering a release move. − / +
 
 Visible snakes have a reddish outline and gentle pulsing/slithering accent, disabled under reduced-motion preferences. Animation pauses offscreen/in hidden tabs and never advances the game. Original Canvas woodland artwork.
 
-Silent for now at Pete's request (2026-12-26). All sound effects, playback code and the speaker toggle are removed, not merely muted. Visual/text snake warnings and the rock-overlay fix remain. Existing game saves are unchanged; the old sound preference is ignored.
+Only food pickups play audio: Pete's supplied Crunch Sound.wav (2026-12-26), unchanged, shared by berries, seeds and beetles. One short crunch per pickup turn, using a reusable native audio element. Movement, snake sightings, win/loss and UI remain silent; previous synthesized effects and speaker toggle stay removed. Visual/text snake warnings, rock-overlay fix and game saves are unchanged. The retired sound preference remains ignored. Playback failures never block turns; help/home/backgrounding stop playback.
 
 ## Deliberately deferred
 
