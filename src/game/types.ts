@@ -1,0 +1,53 @@
+export interface Point { x: number; y: number }
+export type Tile = 'ground' | 'grass' | 'rock' | 'exit';
+export type FoodKind = 'berry' | 'seed' | 'beetle';
+export interface Food extends Point { id: string; kind: 'berry' | 'seed' }
+export interface Beetle extends Point { id: string }
+export interface Snake extends Point {
+  id: string;
+  patrolIndex: number;
+  lastSeen: Point | null;
+  searchTurns: number;
+  alert: boolean;
+}
+export interface Level {
+  id: string;
+  name: string;
+  subtitle: string;
+  intro: string;
+  width: number;
+  height: number;
+  tiles: Tile[][];
+  start: Point;
+  exits: Point[];
+  food: Food[];
+  beetles: Beetle[];
+  snakes: { id: string; start: Point; patrol: Point[] }[];
+}
+export type Status = 'playing' | 'caught' | 'between' | 'won';
+export interface Tally { berry: number; seed: number; beetle: number }
+export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
+export interface GameState {
+  version: 1;
+  levelIndex: number;
+  status: Status;
+  mouse: Point;
+  hidden: boolean;
+  turn: number;
+  retries: number;
+  food: Food[];
+  beetles: Beetle[];
+  snakes: Snake[];
+  seen: string[];
+  levelScore: number;
+  tally: Tally;
+  completed: Receipt[];
+  message: string;
+}
+export type Action =
+  | { type: 'move'; dx: number; dy: number }
+  | { type: 'wait' }
+  | { type: 'hide' }
+  | { type: 'retry' }
+  | { type: 'continue' };
+export interface Transition { state: GameState; accepted: boolean }
