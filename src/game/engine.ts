@@ -1,5 +1,5 @@
 import { LEVELS } from './levels';
-import type { Action, GameState, Level, Point, Receipt, Tally, Transition } from './types';
+import type { Action, GameState, Level, Point, Receipt, Snake, Tally, Transition } from './types';
 
 export const SIGHT = 3;
 export const VALUES = { berry: 10, seed: 5, beetle: 25 } as const;
@@ -82,30 +82,62 @@ function catchMouse(state: GameState): void {
   state.status = 'caught'; state.hidden = false;
   state.message = 'Caught in the open. Retry this trail; your earlier trails are safe.';
 }
-function moveSnakes(state: GameState): void {
+export interface SnakePlan {
+  id: string;
+  from: Point;
+  to: Point | null;
+  target: Point;
+  seesMouse: boolean;
+  resting: boolean;
+  spotting: boolean;
+}
+export function snakeSeesMouse(state: GameState, snake: Snake): boolean {
+  const observed = snake.lastSeen !== null && same(snake.lastSeen, state.mouse);
+  return distance(snake, state.mouse) <= 4 && lineOfSight(levelOf(state), snake, state.mouse) && (!state.hidden || observed);
+}
+/** Shared by the preview and execution. Plans commit BEFORE the player's next action.
+ * Simulate snake reservations in execution order so arrows cannot promise colliding moves.
+ * Derived from the existing save, so old v1 saves remain usable with no migration.
+ */
+export function planSnakes(state: GameState): SnakePlan[] {
+  if (state.status !== 'playing') return [];
+  const level = levelOf(state), snakes = structuredClone(state.snakes), plans: SnakePlan[] = [];
+  for (const snake of snakes) {
+    const seesMouse = snakeSeesMouse(state, snake);
+    const resting = (state.turn + 1) % 4 === 0;
+    const spotting = seesMouse && snake.lastSeen === null;
+    const definition = level.snakes.find(s => s.id === snake.id)!;
+    const target = seesMouse ? state.mouse : snake.lastSeen ?? definition.patrol[snake.patrolIndex];
+    const blocked = new Set([...snakes.filter(s => s.id !== snake.id), ...state.beetles, ...level.exits].map(key));
+    const to = resting || spotting ? null : pathStep(level, snake, target, blocked);
+    plans.push({ id: snake.id, from: { x: snake.x, y: snake.y }, to, target: { ...target }, seesMouse, resting, spotting });
+    if (to) { snake.x = to.x; snake.y = to.y; }
+  }
+  return plans;
+}
+function moveSnakes(state: GameState, plans: SnakePlan[]): void {
   const level = levelOf(state);
   for (const snake of state.snakes) {
-    const observed = snake.lastSeen && same(snake.lastSeen, state.mouse);
-    const detects = distance(snake, state.mouse) <= 4 && lineOfSight(level, snake, state.mouse) && (!state.hidden || observed);
+    const plan = plans.find(p => p.id === snake.id)!;
     const wasHunting = snake.lastSeen !== null;
-    snake.alert = !!detects;
+    // Remember a sighting even if the mouse dodges out of sight during this turn.
+    if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.searchTurns = 4; }
+    if (plan.to) { snake.x = plan.to.x; snake.y = plan.to.y; }
+    if (same(snake, state.mouse)) { catchMouse(state); return; }
+    const detects = snakeSeesMouse(state, snake);
+    snake.alert = detects; // actual post-move sight, not a stale pre-move indicator
     if (detects) {
       snake.lastSeen = { ...state.mouse }; snake.searchTurns = 4;
-      if (!wasHunting) { state.message = 'A snake spots you! Move out of sight before hiding.'; continue; }
-    }
-    const definition = level.snakes.find(s => s.id === snake.id)!;
-    const target = snake.lastSeen ?? definition.patrol[snake.patrolIndex];
-    const blocked = new Set([...state.snakes.filter(s => s.id !== snake.id), ...state.beetles].map(key));
-    for (const exit of level.exits) blocked.add(key(exit));
-    const step = pathStep(level, snake, target, blocked);
-    if (step) { snake.x = step.x; snake.y = step.y; }
-    if (same(snake, state.mouse)) { catchMouse(state); return; }
-    if (snake.lastSeen) {
-      if (!detects) snake.searchTurns--;
-      if ((!detects && same(snake, snake.lastSeen)) || snake.searchTurns <= 0) {
-        snake.lastSeen = null; snake.searchTurns = 0; snake.alert = false;
+      if (!wasHunting) state.message = 'A snake spots you! Its red arrow shows the next step.';
+    } else if (snake.lastSeen) {
+      if (!plan.resting) snake.searchTurns--;
+      if (same(snake, snake.lastSeen) || snake.searchTurns <= 0) {
+        snake.lastSeen = null; snake.searchTurns = 0;
       }
-    } else if (same(snake, target)) snake.patrolIndex = (snake.patrolIndex + 1) % definition.patrol.length;
+    } else {
+      const definition = level.snakes.find(s => s.id === snake.id)!;
+      if (same(snake, plan.target)) snake.patrolIndex = (snake.patrolIndex + 1) % definition.patrol.length;
+    }
   }
 }
 function moveBeetles(state: GameState): void {
@@ -152,6 +184,7 @@ export function act(original: GameState, action: Action): Transition {
     if (!passable(level, { x: original.mouse.x + action.dx, y: original.mouse.y + action.dy })) return { state: original, accepted: false };
   }
   if (action.type === 'hide' && !canHide(original)) return { state: original, accepted: false };
+  const plans = planSnakes(original);
   const state = structuredClone(original);
   state.turn++;
   if (action.type === 'move') {
@@ -170,7 +203,7 @@ export function act(original: GameState, action: Action): Transition {
     state.hidden = true;
     state.message = 'Still as a leaf. Moving will reveal you; waiting keeps you hidden.';
   } else state.message = state.hidden ? 'You stay hidden while the woodland moves.' : 'You wait. The woodland takes a turn.';
-  if (state.status === 'playing') { moveSnakes(state); if (state.status === 'playing') moveBeetles(state); }
+  if (state.status === 'playing') { moveSnakes(state, plans); if (state.status === 'playing') moveBeetles(state); }
   reveal(state);
   return { state, accepted: true };
 }

@@ -117,7 +117,7 @@ describe('predators', () => {
     expect(s.status).toBe('caught'); expect(s.levelScore).toBe(0);
   });
   it('hiding before being seen avoids detection', () => {
-    const s = at({ x: 7, y: 5 }); // grass; neighboring snake has not seen this mouse
+    const s = at({ x: 7, y: 5 }); s.hidden = true; // already concealed before the neighboring snake can observe it
     const next = act(s, { type: 'hide' }).state;
     expect(next.hidden).toBe(true); expect(next.snakes[0].alert).toBe(false); expect(next.snakes[0].lastSeen).toBeNull();
   });

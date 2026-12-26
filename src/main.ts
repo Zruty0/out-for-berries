@@ -1,11 +1,13 @@
 import './style.css';
-import { act, canHide, exitHint, key, levelOf, nearbyThreat, newGame, totalScore, visibleTiles } from './game/engine';
+import { act, canHide, exitHint, key, levelOf, nearbyThreat, newGame, passable, planSnakes, totalScore, visibleTiles } from './game/engine';
+import type { SnakePlan } from './game/engine';
 import { LEVELS } from './game/levels';
 import { loadBest, loadRun, recordBest, SAVE_KEY, saveRun } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState } from './game/types';
-import { boardPoint, drawBoard, drawNest } from './render';
-import type { BoardView } from './render';
+import { drawBoard, drawNest } from './render';
+import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
+import type { BoardView } from './view';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
@@ -19,7 +21,13 @@ let best = loadBest(storage);
 let screen: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
-let pointer: { id: number; x: number; y: number } | null = null;
+const gesture = new MapGesture();
+const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let frame: number | null = null;
+let lastFrame = 0;
+let plans: SnakePlan[] = [];
+let zoom = 1;
+try { const saved = storage.getItem('out-for-berries:zoom:v1'); if (saved !== null) zoom = clampZoom(Number(saved)); } catch { /* View settings are optional. */ }
 const $ = <T extends HTMLElement>(selector: string): T => app.querySelector<T>(selector)!;
 const escape = (text: string): string => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 
@@ -37,9 +45,10 @@ function dialogMarkup(): string {
         <span><i class="dot berry"></i>Berries <b>10</b></span><span><i class="dot seed"></i>Seeds <b>5</b></span>
         <span><i class="dot beetle"></i>Beetles <b>25</b></span><span><i class="dot snake"></i>Snakes <b>avoid!</b></span>
       </div>
-      <p><strong>Move:</strong> swipe once, tap an adjacent square, or use the arrow buttons. On a keyboard, use arrows or WASD; Space waits and H hides. Every move, wait or hide advances one turn. There is no clock.</p>
+      <p><strong>Move:</strong> tap a lit neighboring square, or tap farther along the same row or column to take one step. Diagonal taps do nothing. You can also swipe once. On a keyboard, use arrows or WASD; Space waits and H hides. Every move, wait or hide advances one turn. There is no clock. <strong>Pinch the map to zoom</strong>, or use − / +. Fit restores your full sight range on screen; zooming never takes a turn.</p>
       <p><strong>Hide:</strong> step into grass, then choose Hide. Wait to stay hidden; moving reveals you. A snake that saw where you hid can still find you. Break its line of sight first.</p>
       <p><strong>Look & listen:</strong> the mouse sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A rustle warns of nearby snakes—even beyond sight.</p>
+      <p><strong>Snakes:</strong> the reddish glow means danger. <strong>!</strong> means it sees you; <strong>?</strong> means it cannot currently see you. A translucent red arrow is its committed next step—you can dodge it. No arrow is shown while it has lost sight or is pausing. Snakes pause every fourth turn (marked Ⅱ), but still look for you.</p>
       <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
       <p class="muted">Silent by design. Progress saves after each turn on this browser; it does not sync between devices.</p>
       <button class="primary wide" data-action="close-help">Back to the woodland</button>
@@ -51,7 +60,8 @@ function dialogMarkup(): string {
   </div></dialog>`;
 }
 function shell(body: string, playing = false): void {
-  resize?.disconnect(); resize = null; pointer = null; view = null;
+  resize?.disconnect(); resize = null; gesture.clear(); view = null;
+  if (frame !== null) cancelAnimationFrame(frame); frame = null;
   app.innerHTML = `<div class="app-shell ${playing ? 'is-playing' : ''}">
     <header class="masthead">
       <button class="wordmark" data-action="home" aria-label="Out for Berries home"><span class="brand-berry" aria-hidden="true">●</span> Out for Berries</button>
@@ -86,29 +96,35 @@ function renderPlaying(): void {
   </section>
   <div class="run-stats"><span>Foraged <strong id="score"></strong></span><span id="cover"></span><span>Turn <strong id="turn"></strong></span></div>
   <div class="board-wrap">
-    <canvas id="board" tabindex="0" role="img" aria-label="Woodland map" aria-describedby="observations"></canvas>
-    <span class="board-caption" aria-hidden="true">Swipe to step · tap a neighbor</span>
+    <div class="map-toolbar"><span>Pinch to zoom · tap to step</span><div class="zoom-tools" role="group" aria-label="Map zoom">
+      <button data-action="zoom-out" aria-label="Zoom out">−</button>
+      <button data-action="zoom-fit" aria-label="Fit mouse sight" title="Fit the mouse’s full sight range">Fit</button>
+      <button data-action="zoom-in" aria-label="Zoom in">+</button>
+    </div></div>
+    <div class="map-stage">
+      <canvas id="board" tabindex="0" role="img" aria-label="Woodland map" aria-describedby="observations"></canvas>
+      <div class="map-directions" role="group" aria-label="Map movement">
+        <button class="map-step" data-action="north" aria-label="Move north"></button>
+        <button class="map-step" data-action="west" aria-label="Move west"></button>
+        <button class="map-step" data-action="east" aria-label="Move east"></button>
+        <button class="map-step" data-action="south" aria-label="Move south"></button>
+      </div>
+    </div>
   </div>
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="Mouse controls">
-    <div class="dpad">
-      <button class="north" data-action="north" aria-label="Move north">↑</button>
-      <button class="west" data-action="west" aria-label="Move west">←</button>
-      <span class="dpad-center" aria-hidden="true">✦</span>
-      <button class="east" data-action="east" aria-label="Move east">→</button>
-      <button class="south" data-action="south" aria-label="Move south">↓</button>
-    </div>
     <div class="abilities"><button id="hide" data-action="hide">Hide <small>In grass only</small></button><button data-action="wait">Wait <small>Let a turn pass</small></button></div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
-  resize = new ResizeObserver(() => { if (state && screen === 'run' && state.status === 'playing') view = drawBoard(canvas, state); });
+  resize = new ResizeObserver(() => { if (state && screen === 'run' && state.status === 'playing') redrawBoard(); });
   resize.observe(canvas);
 }
 function updatePlaying(): void {
   if (!state) return;
   const level = levelOf(state);
+  plans = planSnakes(state);
   $('#trail-number').textContent = 'Trail ' + (state.levelIndex + 1) + ' / ' + LEVELS.length;
   $('#trail-name').textContent = level.name;
   $('#score').textContent = String(totalScore(state));
@@ -126,11 +142,50 @@ function updatePlaying(): void {
   const canvas = $<HTMLCanvasElement>('#board');
   canvas.setAttribute('aria-label', `Woodland map. Mouse at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${state.hidden ? 'Hidden.' : ''}`);
   const visible = visibleTiles(state);
-  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...state.beetles.map(b => ({ ...b, label: 'beetle' })), ...state.snakes.map(s => ({ ...s, label: 'snake' }))].filter(p => visible.has(key(p))).map(p => p.label + ' at column ' + (p.x + 1) + ', row ' + (p.y + 1));
+  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...state.beetles.map(b => ({ ...b, label: 'beetle' })), ...state.snakes.map(s => {
+    const plan = plans.find(p => p.id === s.id)!;
+    return { ...s, label: 'snake: ' + (plan.seesMouse ? 'sees you' : 'cannot see you') + (plan.resting ? ', pausing next turn' : plan.seesMouse && plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
+  })].filter(p => visible.has(key(p))).map(p => p.label + ' at column ' + (p.x + 1) + ', row ' + (p.y + 1));
   $('#observations').textContent = 'Visible: ' + (details.join('; ') || 'no food or animals') + '. Exit lies ' + exitHint(state) + '.';
-  view = drawBoard(canvas, state);
+  redrawBoard();
+  syncAnimation();
   const warningEl = $('.storage-warning');
   $('#storage-warning-text').textContent = warning; warningEl.hidden = !warning;
+}
+function redrawBoard(time = performance.now()): void {
+  if (!state || screen !== 'run' || state.status !== 'playing') return;
+  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, time, reducedMotion: motion.matches });
+  for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
+    const [dx, dy] = moves[button.dataset.action!], target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
+    const x = target.x - view.cameraX, y = target.y - view.cameraY;
+    button.hidden = x < 0 || y < 0 || x >= view.cols || y >= view.rows;
+    button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
+    button.style.width = view.tile + 'px'; button.style.height = view.tile + 'px';
+    button.setAttribute('aria-disabled', String(!passable(levelOf(state), target)));
+  }
+  $<HTMLButtonElement>('[data-action="zoom-out"]').disabled = zoom <= MIN_ZOOM;
+  $<HTMLButtonElement>('[data-action="zoom-in"]').disabled = zoom >= MAX_ZOOM;
+  $('[data-action="zoom-fit"]').textContent = Math.abs(zoom - 1) < .001 ? 'Fit' : Math.round(zoom * 100) + '%';
+}
+function animate(time: number): void {
+  frame = null;
+  if (!shouldAnimate()) return;
+  if (time - lastFrame >= 60) { redrawBoard(time); lastFrame = time; }
+  frame = requestAnimationFrame(animate);
+}
+function shouldAnimate(): boolean {
+  if (motion.matches || document.hidden || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return false;
+  const visible = visibleTiles(state);
+  return plans.some(p => visible.has(key(p.from)));
+}
+function syncAnimation(): void {
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = shouldAnimate() ? requestAnimationFrame(animate) : null;
+}
+function setZoom(next: number): void {
+  zoom = clampZoom(next);
+  try { storage.setItem('out-for-berries:zoom:v1', String(zoom)); } catch { /* A view preference must never block play. */ }
+  redrawBoard();
 }
 function renderBetween(): void {
   const level = levelOf(state!);
@@ -195,9 +250,14 @@ app.addEventListener('click', event => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
   if (!button || button.disabled) return;
   const action = button.dataset.action!;
-  if (moves[action]) { const [dx, dy] = moves[action]; perform({ type: 'move', dx, dy }); }
+  if (moves[action]) {
+    // Pointer gestures already resolve on pointerup; only keyboard/assistive clicks move here.
+    if (event.detail !== 0) return;
+    const [dx, dy] = moves[action]; perform({ type: 'move', dx, dy });
+  }
+  else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
-  else if (action === 'help') $<HTMLDialogElement>('#help').showModal();
+  else if (action === 'help') { gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
   else if (action === 'close-help') $<HTMLDialogElement>('#help').close();
   else if (action === 'home') { screen = 'title'; render(); focusHeading(); }
   else if (action === 'resume') { screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
@@ -213,28 +273,37 @@ document.addEventListener('keydown', event => {
   const direction: Record<string, string> = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east', w: 'north', s: 'south', a: 'west', d: 'east' };
   const d = direction[event.key] ?? direction[event.key.toLowerCase()];
   if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; perform({ type: 'move', dx, dy }); } }
-  else if ((event.key === ' ' || event.key.toLowerCase() === 'h') && !(event.target instanceof HTMLButtonElement)) {
+  else if (event.key.toLowerCase() === 'h' || (event.key === ' ' && !(event.target instanceof HTMLButtonElement))) {
     event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? 'wait' : 'hide' });
   }
 });
 app.addEventListener('pointerdown', event => {
-  if (!(event.target instanceof HTMLCanvasElement) || event.target.id !== 'board' || !event.isPrimary || event.button !== 0 || app.querySelector('dialog[open]')) return;
-  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  event.target.setPointerCapture(event.pointerId);
+  const stage = (event.target as Element).closest<HTMLElement>('.map-stage');
+  if (!stage || event.button !== 0 || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
+  gesture.down(event.pointerId, { x: event.clientX, y: event.clientY }, zoom);
+  stage.setPointerCapture(event.pointerId);
 });
-app.addEventListener('pointercancel', () => { pointer = null; });
+app.addEventListener('pointermove', event => {
+  const next = gesture.move(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (next !== null) setZoom(next);
+});
+app.addEventListener('pointercancel', event => gesture.cancel(event.pointerId));
+app.addEventListener('lostpointercapture', event => gesture.cancel(event.pointerId));
 app.addEventListener('pointerup', event => {
-  if (!pointer || pointer.id !== event.pointerId || !state || !view) return;
-  const start = pointer; pointer = null;
-  const dx = event.clientX - start.x, dy = event.clientY - start.y;
-  if (Math.hypot(dx, dy) >= 20) {
-    perform({ type: 'move', dx: Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, dy: Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy) });
-  } else if (Math.hypot(dx, dy) <= 10) {
-    const canvas = $<HTMLCanvasElement>('#board'), rect = canvas.getBoundingClientRect();
-    const p = boardPoint(view, event.clientX - rect.left, event.clientY - rect.top);
-    if (p) perform({ type: 'move', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });
+  const ended = gesture.up(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (!ended || !state || !view) return;
+  if (ended.type === 'swipe') perform({ type: 'move', dx: ended.dx, dy: ended.dy });
+  else {
+    const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
+    const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
+    const direction = p && tapDirection(state.mouse, p);
+    if (direction) perform({ type: 'move', ...direction });
   }
 });
+app.addEventListener('close', () => { gesture.clear(); syncAnimation(); }, true);
+window.addEventListener('blur', () => gesture.clear());
+document.addEventListener('visibilitychange', () => { gesture.clear(); syncAnimation(); });
+motion.addEventListener('change', () => { redrawBoard(); syncAnimation(); });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
   if (event.key === SAVE_KEY || event.key === null) {

@@ -48,8 +48,12 @@ test('cancelled touch gesture does not accidentally move the mouse', async ({ pa
   await page.goto('./'); await page.getByRole('button', { name: 'Out we go' }).click();
   const box = (await page.locator('#board').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.locator('.map-stage').evaluate(stage => {
+    stage.addEventListener('pointerdown', e => { stage.setAttribute('data-test-pointer', String((e as PointerEvent).pointerId)); }, { once: true });
+  });
   await page.mouse.down();
-  await page.locator('#board').dispatchEvent('pointercancel', { pointerId: 1 });
+  const id = Number(await page.locator('.map-stage').getAttribute('data-test-pointer'));
+  await page.locator('.map-stage').dispatchEvent('pointercancel', { pointerId: id });
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60);
   await page.mouse.up();
   await expect(page.locator('#turn')).toHaveText('0');

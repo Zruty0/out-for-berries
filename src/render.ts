@@ -1,8 +1,9 @@
-import { key, levelOf, tileAt, visibleTiles } from './game/engine';
-import type { GameState, Point } from './game/types';
-
-export interface BoardView { tile: number; left: number; top: number; cameraX: number; cameraY: number; cols: number; rows: number }
-const C = { ground: '#334d3b', grass: '#416544', rock: '#23382f', unknown: '#172c27', ink: '#e9e9ce', berry: '#e79ba7', seed: '#edcd83', mouse: '#ddd1b6', snake: '#dab46d' };
+import { key, levelOf, passable, planSnakes, tileAt, visibleTiles } from './game/engine';
+import type { SnakePlan } from './game/engine';
+import type { GameState } from './game/types';
+import { boardLayout } from './view';
+import type { BoardView } from './view';
+const C = { ground: '#334d3b', grass: '#416544', rock: '#23382f', unknown: '#172c27', ink: '#e9e9ce', berry: '#e79ba7', seed: '#edcd83', mouse: '#ddd1b6', snake: '#ed8d80' };
 
 function ellipse(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, fill: string, rotation = 0): void {
   ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2); ctx.fill();
@@ -30,14 +31,31 @@ function drawBerry(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ellipse(ctx, x, y + s * .12, s * .12, s * .12, '#f0b6bc');
   ellipse(ctx, x - s * .1, y - s * .06, s * .025, s * .025, '#ffe1d7');
 }
-function drawSnake(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, alert: boolean): void {
-  ctx.lineCap = 'round'; ctx.lineWidth = s * .13; ctx.strokeStyle = C.snake;
-  ctx.beginPath(); ctx.moveTo(x - s * .23, y + s * .18);
+function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, dx: number, dy: number, color: string, opacity: number): void {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+  ctx.globalAlpha *= opacity; ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(0, -s * .29); ctx.lineTo(s * .23, -s * .04);
+  ctx.lineTo(s * .08, -s * .04); ctx.lineTo(s * .08, s * .24);
+  ctx.lineTo(-s * .08, s * .24); ctx.lineTo(-s * .08, -s * .04);
+  ctx.lineTo(-s * .23, -s * .04); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function drawSnake(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, plan: SnakePlan, time: number, reducedMotion: boolean): void {
+  // Gentle breathing glow, never a flashing alarm. Geometry and turns stay unchanged.
+  const pulse = reducedMotion ? .5 : (.5 + Math.sin(time / 420) * .5);
+  const wiggle = reducedMotion ? 0 : Math.sin(time / 350) * s * .025;
+  ctx.fillStyle = 'rgba(225,86,76,' + (.11 + pulse * .08) + ')';
+  ctx.strokeStyle = 'rgba(242,136,119,' + (.55 + pulse * .3) + ')'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(x - s * .45, y - s * .45, s * .9, s * .9, s * .15); ctx.fill(); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = s * .14; ctx.strokeStyle = C.snake;
+  ctx.beginPath(); ctx.moveTo(x - s * .26, y + s * .18 + wiggle);
   ctx.bezierCurveTo(x + s * .28, y + s * .3, x - s * .35, y - s * .13, x + s * .15, y - s * .13); ctx.stroke();
-  ellipse(ctx, x + s * .19, y - s * .13, s * .13, s * .095, '#e8c687');
-  ellipse(ctx, x + s * .22, y - s * .17, s * .022, s * .022, '#263629');
-  if (alert) {
-    ctx.fillStyle = '#ffdc99'; ctx.font = 'bold ' + s * .3 + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', x + s * .3, y - s * .27);
+  ellipse(ctx, x + s * .19, y - s * .13, s * .13, s * .095, '#f3b19b');
+  ellipse(ctx, x + s * .22, y - s * .17, s * .022, s * .022, '#302321');
+  ctx.fillStyle = '#ffe3d6'; ctx.font = 'bold ' + Math.max(9, s * .3) + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.fillText(plan.seesMouse ? '!' : '?', x - s * .27, y - s * .19);
+  if (plan.resting || plan.spotting) {
+    ctx.fillStyle = '#f3baaa'; ctx.fillRect(x + s * .22, y + s * .23, s * .035, s * .12);
+    ctx.fillRect(x + s * .29, y + s * .23, s * .035, s * .12);
   }
 }
 function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
@@ -49,7 +67,7 @@ function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.strokeStyle = '#334d3b'; ctx.beginPath(); ctx.moveTo(x, y - s * .13); ctx.lineTo(x, y + s * .13); ctx.stroke();
   ellipse(ctx, x, y - s * .18, s * .07, s * .06, '#d7c591');
 }
-export function drawBoard(canvas: HTMLCanvasElement, state: GameState): BoardView {
+export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[] } = {}): BoardView {
   const rect = canvas.getBoundingClientRect();
   const w = rect.width, h = rect.height;
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
@@ -60,12 +78,9 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState): BoardVie
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = C.unknown; ctx.fillRect(0, 0, w, h);
   const level = levelOf(state);
-  const tile = Math.max(44, Math.min(62, w / 7));
-  const cols = Math.min(level.width, Math.max(1, Math.floor(w / tile)));
-  const rows = Math.min(level.height, Math.max(1, Math.floor(h / tile)));
-  const cameraX = Math.max(0, Math.min(level.width - cols, state.mouse.x - Math.floor(cols / 2)));
-  const cameraY = Math.max(0, Math.min(level.height - rows, state.mouse.y - Math.floor(rows / 2)));
-  const left = (w - cols * tile) / 2, top = (h - rows * tile) / 2;
+  const view = boardLayout(w, h, level, state.mouse, options.zoom);
+  const { tile, cols, rows, cameraX, cameraY, left, top } = view;
+  const plans = options.plans ?? planSnakes(state);
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -95,6 +110,13 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState): BoardVie
           const offset = ((p.x * 7 + p.y * 3) % 5) / 10;
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
+        const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
+        if (lit && Math.abs(dx) + Math.abs(dy) === 1) {
+          const open = passable(level, p);
+          ctx.fillStyle = open ? 'rgba(239,239,198,.10)' : 'rgba(239,239,198,.025)';
+          ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
+          drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', open ? .32 : .12);
+        }
         if (lit) {
           const food = state.food.find(f => f.x === p.x && f.y === p.y);
           if (food?.kind === 'berry') drawBerry(ctx, cx, cy, tile);
@@ -103,8 +125,6 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState): BoardVie
             ellipse(ctx, cx + tile * .09, cy - tile * .05, tile * .07, tile * .13, '#d8b76e', .5);
           }
           if (state.beetles.some(b => b.x === p.x && b.y === p.y)) drawBeetle(ctx, cx, cy, tile);
-          const snake = state.snakes.find(s => s.x === p.x && s.y === p.y);
-          if (snake) drawSnake(ctx, cx, cy, tile, snake.alert);
         }
       } else {
         ctx.fillStyle = '#254036'; ctx.beginPath(); ctx.arc(cx, cy, 1.2, 0, Math.PI * 2); ctx.fill();
@@ -112,17 +132,24 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState): BoardVie
       ctx.restore();
     }
   }
+  // Only visible snakes get overlays. Lost-sight and rest turns never get a move arrow.
+  ctx.save(); ctx.beginPath(); ctx.rect(left, top, cols * tile, rows * tile); ctx.clip();
+  for (const plan of plans) {
+    if (!visible.has(key(plan.from))) continue;
+    const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
+    if (plan.seesMouse && plan.to) {
+      const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y;
+      drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#ff8d80', .42);
+    }
+    drawSnake(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true);
+  }
+  ctx.restore();
   const mx = left + (state.mouse.x - cameraX + .5) * tile, my = top + (state.mouse.y - cameraY + .5) * tile;
   ctx.strokeStyle = state.hidden ? '#accd86' : '#f5e8c7'; ctx.lineWidth = 1.8;
   ctx.setLineDash(state.hidden ? [3, 4] : []);
   ctx.beginPath(); ctx.roundRect(mx - tile * .44, my - tile * .44, tile * .88, tile * .88, 8); ctx.stroke(); ctx.setLineDash([]);
   drawMouse(ctx, mx, my, tile, state.hidden);
-  return { tile, left, top, cameraX, cameraY, cols, rows };
-}
-export function boardPoint(view: BoardView, x: number, y: number): Point | null {
-  const cx = Math.floor((x - view.left) / view.tile), cy = Math.floor((y - view.top) / view.tile);
-  if (cx < 0 || cy < 0 || cx >= view.cols || cy >= view.rows) return null;
-  return { x: view.cameraX + cx, y: view.cameraY + cy };
+  return view;
 }
 export function drawNest(canvas: HTMLCanvasElement, complete: boolean): void {
   const ctx = canvas.getContext('2d')!;

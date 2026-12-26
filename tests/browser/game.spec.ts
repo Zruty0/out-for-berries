@@ -4,6 +4,8 @@ import type { Page } from '@playwright/test';
 import { act, newGame, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY, BEST_KEY } from '../../src/game/storage';
 import type { GameState } from '../../src/game/types';
+import { LEVELS } from '../../src/game/levels';
+import { boardLayout } from '../../src/view';
 
 async function start(page: Page): Promise<void> {
   await page.goto('./');
@@ -60,7 +62,8 @@ test('a complete real-input three-level journey ends only at the nest', async ({
 });
 test('turns advance only on accepted actions; walls and idle time cost nothing', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: 'Move south' }).click();
+  await expect(page.getByRole('button', { name: 'Move south' })).toBeDisabled();
+  await page.keyboard.press('ArrowDown');
   await expect(page.locator('#turn')).toHaveText('0');
   await page.waitForTimeout(300);
   await expect(page.locator('#turn')).toHaveText('0');
@@ -108,13 +111,11 @@ test('keyboard movement, wait and hide each produce one turn', async ({ page }) 
   await page.keyboard.press('w');
   expect((await saved(page)).mouse).toEqual({ x: 2, y: 12 });
 });
-test('adjacent map tap steps once; far taps never auto-walk', async ({ page }, info) => {
+test('adjacent map tap steps once; diagonal taps never auto-walk', async ({ page }, info) => {
   await start(page);
   const box = (await page.locator('#board').boundingBox())!;
-  const tile = Math.max(44, Math.min(62, box.width / 7)), cols = Math.floor(box.width / tile), rows = Math.min(16, Math.floor(box.height / tile));
-  const left = (box.width - cols * tile) / 2, top = (box.height - rows * tile) / 2;
-  const cy = Math.max(0, Math.min(16 - rows, 14 - Math.floor(rows / 2)));
-  const x = box.x + left + 2.5 * tile, y = box.y + top + (13 - cy + .5) * tile;
+  const s = await saved(page), v = boardLayout(box.width, box.height, LEVELS[s.levelIndex], s.mouse);
+  const x = box.x + v.left + (2 - v.cameraX + .5) * v.tile, y = box.y + v.top + (13 - v.cameraY + .5) * v.tile;
   if (info.project.use.hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
   expect((await saved(page)).mouse).toEqual({ x: 2, y: 13 });
   const turn = (await saved(page)).turn;
@@ -185,15 +186,20 @@ test('blocked storage permits a complete usable session and shows a warning', as
   await expect(page.locator('#score')).toHaveText('5');
   await expect(page.locator('.storage-warning')).toContainText('Saving is unavailable');
 });
-test('phone layouts retain large controls without horizontal overflow', async ({ page }, info) => {
+test('phone layouts fit sight and keep ability controls large without horizontal overflow', async ({ page }, info) => {
   for (const size of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(size);
     await page.goto('./');
     const resume = page.getByRole('button', { name: 'Continue trip' });
     if (await resume.count()) await resume.click(); else await page.getByRole('button', { name: 'Out we go' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    for (const name of ['Move north', 'Move south', 'Move east', 'Move west']) {
-      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+    await expect(page.locator('.controls .map-step, .dpad')).toHaveCount(0);
+    const map = (await page.locator('#board').boundingBox())!;
+    const cell = (await page.getByRole('button', { name: 'Move north', exact: true }).boundingBox())!;
+    expect(cell.width * 7).toBeLessThanOrEqual(map.width + 1);
+    expect(cell.height * 7).toBeLessThanOrEqual(map.height + 1);
+    for (const selector of ['#hide', '[data-action="wait"]', '[data-action="zoom-in"]', '[data-action="zoom-out"]']) {
+      const box = (await page.locator(selector).boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
       if (size.height >= 568) expect(box.y + box.height).toBeLessThanOrEqual(size.height);
     }
