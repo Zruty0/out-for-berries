@@ -1,5 +1,5 @@
 import './style.css';
-import { collectedFood, CrunchSound } from './crunch';
+import { collectedFood, SoundClip, tookStep } from './sounds';
 import { act, canHide, exitHint, key, levelOf, nearbyThreat, newGame, passable, planSnakes, totalScore, visibleTiles } from './game/engine';
 import type { SnakePlan } from './game/engine';
 import { LEVELS } from './game/levels';
@@ -14,7 +14,10 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
 let storage: Store;
 try { storage = window.localStorage; } catch { storage = unavailableStore; }
-const crunch = new CrunchSound(import.meta.env.BASE_URL + 'audio/crunch.wav');
+const crunch = new SoundClip(import.meta.env.BASE_URL + 'audio/crunch.wav');
+const footstep = new SoundClip(import.meta.env.BASE_URL + 'audio/footstep.wav');
+function prepareSounds(): void { crunch.prepare(); footstep.prepare(); }
+function stopSounds(): void { crunch.stop(); footstep.stop(); }
 const loaded = loadRun(storage);
 let state: GameState | null = loaded.state;
 let warning = loaded.warning;
@@ -52,7 +55,7 @@ function dialogMarkup(): string {
       <p><strong>Look around:</strong> the mouse sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A text rustle warning signals nearby snakes—even beyond sight.</p>
       <p><strong>Snakes:</strong> the reddish glow means danger. <strong>!</strong> means it sees you; <strong>?</strong> means it cannot currently see you. A translucent red arrow is its committed next step—you can dodge it. No arrow is shown while it has lost sight or is pausing. Snakes pause every fourth turn (marked Ⅱ), but still look for you.</p>
       <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
-      <p class="muted">Food pickups play a short crunch. Everything else is silent. Progress saves after each turn on this browser; it does not sync between devices.</p>
+      <p class="muted">Food pickups crunch; successful steps make a quiet tap. No other sound effects. Progress saves after each turn on this browser; it does not sync between devices.</p>
       <button class="primary wide" data-action="close-help">Back to the woodland</button>
     </div>
   </dialog>
@@ -238,9 +241,11 @@ function perform(action: Action): void {
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
   state = result.state; persist();
-  if (document.hidden || state.status !== 'playing' || previous.status !== 'playing') crunch.stop();
-  else if (collectedFood(previous, state)) crunch.play();
-  else crunch.cancelPending();
+  if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
+  else {
+    if (tookStep(previous, state, action)) footstep.play(); else footstep.cancelPending();
+    if (collectedFood(previous, state)) crunch.play(); else crunch.cancelPending();
+  }
   if (previous.status === 'playing' && state.status === 'playing') updatePlaying();
   else { render(); focusHeading(); }
 }
@@ -248,7 +253,7 @@ function focusHeading(): void {
   const heading = app.querySelector<HTMLElement>('h1');
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
-function startFresh(): void { if (saveConflict) { window.location.reload(); return; } crunch.stop(); crunch.prepare(); state = newGame(); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
+function startFresh(): void { if (saveConflict) { window.location.reload(); return; } stopSounds(); prepareSounds(); state = newGame(); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
 app.addEventListener('click', event => {
@@ -262,12 +267,12 @@ app.addEventListener('click', event => {
   }
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
-  else if (action === 'help') { crunch.stop(); gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
+  else if (action === 'help') { stopSounds(); gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
   else if (action === 'close-help') $<HTMLDialogElement>('#help').close();
-  else if (action === 'home') { crunch.stop(); screen = 'title'; render(); focusHeading(); }
-  else if (action === 'resume') { crunch.prepare(); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
+  else if (action === 'home') { stopSounds(); screen = 'title'; render(); focusHeading(); }
+  else if (action === 'resume') { prepareSounds(); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
-    if (state && state.status !== 'won') { crunch.stop(); $<HTMLDialogElement>('#confirm').showModal(); }
+    if (state && state.status !== 'won') { stopSounds(); $<HTMLDialogElement>('#confirm').showModal(); }
     else startFresh();
   } else if (action === 'cancel-new') $<HTMLDialogElement>('#confirm').close();
   else if (action === 'confirm-new') startFresh();
@@ -307,12 +312,12 @@ app.addEventListener('pointerup', event => {
 });
 app.addEventListener('close', () => { gesture.clear(); syncAnimation(); }, true);
 window.addEventListener('blur', () => gesture.clear());
-document.addEventListener('visibilitychange', () => { gesture.clear(); if (document.hidden) crunch.stop(); syncAnimation(); });
+document.addEventListener('visibilitychange', () => { gesture.clear(); if (document.hidden) stopSounds(); syncAnimation(); });
 motion.addEventListener('change', () => { redrawBoard(); syncAnimation(); });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
   if (event.key === SAVE_KEY || event.key === null) {
-    saveConflict = true; crunch.stop();
+    saveConflict = true; stopSounds();
     warning = 'Another tab changed this trip. Play is paused to protect its progress.';
     const el = app.querySelector<HTMLElement>('.storage-warning');
     if (el) {

@@ -1,6 +1,6 @@
 # Out for Berries
 
-Phone-first, turn-based woodland game. On 2026-12-26 Pete authorized only his supplied Crunch Sound.wav for food pickups after removing all earlier sounds. Keep movement, snakes and endings silent; do not restore synthesized effects. Original implementation/visuals inspired by Animal Quest; crunch asset is user-provided.
+Phone-first, turn-based woodland game. On 2026-12-26 Pete authorized his supplied Crunch Sound.wav for food pickups and Footstep Sound.wav for successful moves after removing all earlier sounds. Keep footsteps quiet, with no snake/win/loss effects; do not restore synthesized effects. Original implementation/visuals inspired by Animal Quest; sound assets are user-provided.
 
 - Engine in src/game is deterministic and DOM-free. All state transitions go through act().
 - Keep sequential levels with freely usable exit tiles. Nest appears ONLY after the final exit.

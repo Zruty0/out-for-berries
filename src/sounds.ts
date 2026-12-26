@@ -1,4 +1,4 @@
-import type { GameState } from './game/types';
+import type { Action, GameState } from './game/types';
 
 /** One crunch per accepted food-pickup turn; never for retries, sightings or endings. */
 export function collectedFood(before: GameState, after: GameState): boolean {
@@ -7,8 +7,14 @@ export function collectedFood(before: GameState, after: GameState): boolean {
     && (['berry', 'seed', 'beetle'] as const).some(kind => after.tally[kind] > before.tally[kind]);
 }
 
-/** Only the supplied WAV. A single reusable element avoids overlap and Web Audio startup. */
-export class CrunchSound {
+/** Actual successful movement only: no walls, waiting, hiding, retries or fatal moves. */
+export function tookStep(before: GameState, after: GameState, action: Action): boolean {
+  return action.type === 'move' && before !== after && before.status === 'playing' && after.status !== 'caught'
+    && before.levelIndex === after.levelIndex && (before.mouse.x !== after.mouse.x || before.mouse.y !== after.mouse.y);
+}
+
+/** Supplied WAV playback. One reusable element per clip avoids overlap and Web Audio startup. */
+export class SoundClip {
   private clip: HTMLAudioElement | null = null;
   constructor(private url: string, private create: (url: string) => HTMLAudioElement = url => new Audio(url)) {}
   prepare(): void {
