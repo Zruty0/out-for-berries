@@ -20,6 +20,8 @@ export class SoundEffects {
   private resuming: Promise<boolean> | null = null;
   private epoch = 0;
   private request = 0;
+  private pending: (() => void) | null = null;
+  private awaitingResume = false;
   constructor(private storage: Pick<Store, 'getItem' | 'setItem'>, private factory: () => AudioContext | null = browserContext) {
     try { this.muted = storage.getItem(SOUND_KEY) === 'muted'; } catch { /* In-memory preference still works. */ }
   }
@@ -53,7 +55,7 @@ export class SoundEffects {
     else void this.unlock();
   }
   stop(): void {
-    this.epoch++; this.request++;
+    this.epoch++; this.request++; this.pending = null;
     for (const voice of [...this.voices]) {
       try { voice.stop(); } catch { /* Already ended. */ }
       try { voice.disconnect(); } catch { /* Already disconnected. */ }
@@ -61,13 +63,15 @@ export class SoundEffects {
     this.voices.clear();
   }
   play(cues: readonly SoundCue[]): void {
-    if (!cues.length || this.muted) return;
     if (cues.includes('win') || cues.includes('loss')) this.stop();
+    const ticket = ++this.request;
+    this.pending = null; // Even a silent accepted turn invalidates the preceding turn's queued cue.
+    if (!cues.length || this.muted) return;
     const context = this.ensureContext();
     if (!context || context.state === 'closed') return;
-    const epoch = this.epoch, ticket = ++this.request, requestedAt = performance.now();
+    const epoch = this.epoch;
     const schedule = () => {
-      if (this.muted || epoch !== this.epoch || context.state !== 'running') return;
+      if (this.muted || epoch !== this.epoch || ticket !== this.request || context.state !== 'running') return;
       try {
         cues.forEach((cue, index) => {
           if (this.voices.size >= MAX_VOICES) {
@@ -88,9 +92,16 @@ export class SoundEffects {
       } catch { this.stop(); /* Audio failures must never interrupt a turn or an ending. */ }
     };
     if (context.state === 'running') schedule();
-    else void this.unlock().then(ready => {
-      // Do not burst a backlog after an interrupted/blocked mobile audio context resumes.
-      if (ready && ticket === this.request && performance.now() - requestedAt < 500) schedule();
-    });
+    else {
+      // Native device startup can take seconds. Keep only the still-current turn, not a timed backlog.
+      this.pending = schedule;
+      if (this.awaitingResume) return;
+      this.awaitingResume = true;
+      void this.unlock().then(ready => {
+        this.awaitingResume = false;
+        const pending = this.pending; this.pending = null;
+        if (ready) pending?.();
+      });
+    }
   }
 }

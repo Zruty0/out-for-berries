@@ -127,6 +127,31 @@ describe('optional browser playback', () => {
     fx.play(['step']); await new Promise(done => setTimeout(done, 0));
     expect(h.voices).toHaveLength(0);
   });
+  it.each(['loss', 'win', 'snake-spotted', 'berry'] as const)('keeps the current %s cue through slow native device startup', async cue => {
+    vi.useFakeTimers();
+    try {
+      const h = harness(); h.fake.state = 'suspended';
+      h.fake.resume.mockImplementation(() => new Promise<void>(done => setTimeout(() => { h.fake.state = 'running'; done(); }, 1800)));
+      const fx = new SoundEffects(h.storage, h.factory);
+      fx.play([cue]); expect(h.voices).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1800);
+      expect(h.voices).toHaveLength(1); expect(h.voices[0].start).toHaveBeenCalledOnce();
+    } finally { vi.useRealTimers(); }
+  });
+  it('retains only the latest turn during startup, and a silent turn cancels an older warning', async () => {
+    const h = harness(); h.fake.state = 'suspended';
+    let resolve!: () => void;
+    h.fake.resume.mockImplementation(() => new Promise<void>(done => { resolve = () => { h.fake.state = 'running'; done(); }; }));
+    const fx = new SoundEffects(h.storage, h.factory);
+    fx.play(['seed']); fx.play(['berry']); fx.play(['win']); resolve();
+    await new Promise(done => setTimeout(done, 0));
+    expect(h.voices).toHaveLength(1);
+    expect(h.voices[0].buffer!.getChannelData(0).length).toBe(10800); // only win, not earlier munches
+    h.fake.state = 'suspended';
+    fx.play(['snake-spotted']); fx.play([]); resolve();
+    await new Promise(done => setTimeout(done, 0));
+    expect(h.voices).toHaveLength(1);
+  });
   it('missing audio, failing storage and node failures never throw into gameplay', () => {
     const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('quota'); } };
     const fx = new SoundEffects(blocked, () => { throw new Error('unsupported'); });
