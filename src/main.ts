@@ -1,5 +1,5 @@
 import './style.css';
-import { collectedFood, SoundClip, tookStep } from './sounds';
+import { GameSounds, soundForAction } from './sounds';
 import { act, canHide, exitHint, key, levelOf, nearbyThreat, newGame, passable, planSnakes, totalScore, visibleTiles } from './game/engine';
 import type { SnakePlan } from './game/engine';
 import { LEVELS } from './game/levels';
@@ -14,10 +14,9 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
 let storage: Store;
 try { storage = window.localStorage; } catch { storage = unavailableStore; }
-const crunch = new SoundClip(import.meta.env.BASE_URL + 'audio/crunch.wav');
-const footstep = new SoundClip(import.meta.env.BASE_URL + 'audio/footstep.wav');
-function prepareSounds(): void { crunch.prepare(); footstep.prepare(); }
-function stopSounds(): void { crunch.stop(); footstep.stop(); }
+const sounds = new GameSounds(import.meta.env.BASE_URL);
+function prepareSounds(): void { sounds.unlock(); }
+function stopSounds(): void { sounds.stop(); }
 const loaded = loadRun(storage);
 let state: GameState | null = loaded.state;
 let warning = loaded.warning;
@@ -55,7 +54,7 @@ function dialogMarkup(): string {
       <p><strong>Look around:</strong> the mouse sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A text rustle warning signals nearby snakes—even beyond sight.</p>
       <p><strong>Snakes:</strong> the reddish glow means danger. <strong>!</strong> means it sees you; <strong>?</strong> means it cannot currently see you. A translucent red arrow is its committed next step—you can dodge it. No arrow is shown while it has lost sight or is pausing. Snakes pause every fourth turn (marked Ⅱ), but still look for you.</p>
       <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
-      <p class="muted">Food pickups crunch; successful steps make a quiet tap. No other sound effects. Progress saves after each turn on this browser; it does not sync between devices.</p>
+      <p class="muted">Food pickups crunch instead of playing a footstep; other successful steps make a quiet tap. No other sound effects. Progress saves after each turn on this browser; it does not sync between devices.</p>
       <button class="primary wide" data-action="close-help">Back to the woodland</button>
     </div>
   </dialog>
@@ -240,12 +239,10 @@ function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
-  state = result.state; persist();
+  state = result.state;
   if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
-  else {
-    if (tookStep(previous, state, action)) footstep.play(); else footstep.cancelPending();
-    if (collectedFood(previous, state)) crunch.play(); else crunch.cancelPending();
-  }
+  else sounds.play(soundForAction(previous, state, action));
+  persist(); // Schedule sound before synchronous storage and drawing can hold up the input handler.
   if (previous.status === 'playing' && state.status === 'playing') updatePlaying();
   else { render(); focusHeading(); }
 }
@@ -259,6 +256,7 @@ const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1],
 app.addEventListener('click', event => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
   if (!button || button.disabled) return;
+  prepareSounds(); // Also supports keyboard/assistive button activation without pointer events.
   const action = button.dataset.action!;
   if (moves[action]) {
     // Pointer gestures already resolve on pointerup; only keyboard/assistive clicks move here.
@@ -280,6 +278,7 @@ app.addEventListener('click', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
+  prepareSounds();
   const direction: Record<string, string> = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east', w: 'north', s: 'south', a: 'west', d: 'east' };
   const d = direction[event.key] ?? direction[event.key.toLowerCase()];
   if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; perform({ type: 'move', dx, dy }); } }
@@ -288,6 +287,7 @@ document.addEventListener('keydown', event => {
   }
 });
 app.addEventListener('pointerdown', event => {
+  if (!document.hidden) prepareSounds();
   const stage = (event.target as Element).closest<HTMLElement>('.map-stage');
   if (!stage || event.button !== 0 || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
   gesture.down(event.pointerId, { x: event.clientX, y: event.clientY }, zoom);
@@ -300,6 +300,7 @@ app.addEventListener('pointermove', event => {
 app.addEventListener('pointercancel', event => gesture.cancel(event.pointerId));
 app.addEventListener('lostpointercapture', event => gesture.cancel(event.pointerId));
 app.addEventListener('pointerup', event => {
+  if (!document.hidden) prepareSounds(); // Touch activation is granted on release, not necessarily on press.
   const ended = gesture.up(event.pointerId, { x: event.clientX, y: event.clientY });
   if (!ended || !state || !view) return;
   if (ended.type === 'swipe') perform({ type: 'move', dx: ended.dx, dy: ended.dy });

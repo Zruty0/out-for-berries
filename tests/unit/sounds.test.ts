@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, newGame } from '../../src/game/engine';
-import { collectedFood, SoundClip, tookStep } from '../../src/sounds';
+import { collectedFood, GameSounds, soundForAction, tookStep } from '../../src/sounds';
 
 describe('crunch pickup trigger', () => {
   it.each(['berry', 'seed', 'beetle'] as const)('plays only for newly collected %s', kind => {
@@ -47,30 +47,82 @@ describe('successful step trigger', () => {
     expect(tookStep(before, before, move)).toBe(false);
   });
 });
-describe('supplied WAV playback', () => {
-  function setup() {
-    const clip = { preload: '', loop: true, readyState: 4, currentTime: .1, pause: vi.fn(), play: vi.fn(() => Promise.resolve()) };
-    const create = vi.fn(() => clip as unknown as HTMLAudioElement);
-    return { clip, create, sound: new SoundClip('/out-for-berries/audio/crunch.wav', create) };
-  }
-  it('preloads without autoplay and reuses a single non-looping element', () => {
-    const { clip, create, sound } = setup();
-    expect(create).not.toHaveBeenCalled(); sound.prepare();
-    expect(clip.play).not.toHaveBeenCalled(); expect(clip.loop).toBe(false);
-    sound.play(); clip.currentTime = .15; sound.play();
-    expect(create).toHaveBeenCalledExactlyOnceWith('/out-for-berries/audio/crunch.wav');
-    expect(clip.currentTime).toBe(0); expect(clip.play).toHaveBeenCalledTimes(2);
-    sound.stop(); expect(clip.pause).toHaveBeenCalledTimes(3);
+describe('exclusive action cue', () => {
+  it.each(['berry', 'seed', 'beetle'] as const)('a %s pickup replaces the footstep', kind => {
+    const before = newGame(), after = structuredClone(before);
+    after.mouse.y--; after.tally[kind]++;
+    expect(tookStep(before, after, { type: 'move', dx: 0, dy: -1 })).toBe(true);
+    expect(soundForAction(before, after, { type: 'move', dx: 0, dy: -1 })).toBe('crunch');
   });
-  it('cancels delayed loading on a later silent turn, without cutting a ready crunch', () => {
-    const { clip, sound } = setup(); sound.prepare();
-    sound.cancelPending(); expect(clip.pause).not.toHaveBeenCalled();
-    clip.readyState = 0; sound.cancelPending(); expect(clip.pause).toHaveBeenCalledOnce();
+  it('chooses a step for ordinary movement, and nothing for waiting or blocked movement', () => {
+    const s = newGame(), north = { type: 'move', dx: 0, dy: -1 } as const;
+    expect(soundForAction(s, act(s, north).state, north)).toBe('footstep');
+    expect(soundForAction(s, act(s, { type: 'wait' }).state, { type: 'wait' })).toBeNull();
+    expect(soundForAction(s, s, north)).toBeNull();
   });
-  it('tolerates rejected playback and unavailable media without breaking gameplay', async () => {
-    const { clip, sound } = setup(); clip.play.mockRejectedValue(new Error('NotAllowedError'));
-    expect(() => sound.play()).not.toThrow(); await Promise.resolve();
-    const unsupported = new SoundClip('crunch.wav', () => { throw new Error('Unsupported'); });
-    expect(() => { unsupported.play(); unsupported.stop(); }).not.toThrow();
+});
+function setup() {
+  const voices: { buffer: AudioBuffer | null; onended: (() => void) | null; connect: ReturnType<typeof vi.fn>; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }[] = [];
+  const context = {
+    state: 'running', destination: {}, addEventListener: vi.fn(),
+    resume: vi.fn(async () => { context.state = 'running'; }),
+    createBufferSource: vi.fn(() => {
+      const voice = { buffer: null, onended: null, connect: vi.fn(), start: vi.fn(), stop: vi.fn(), disconnect: vi.fn() };
+      voices.push(voice); return voice;
+    }),
+  };
+  const factory = vi.fn(() => context as unknown as AudioContext);
+  const load = vi.fn(async (_url: string) => new ArrayBuffer(1));
+  const decode = vi.fn(async (_data: ArrayBuffer) => ({ duration: .2 }) as AudioBuffer);
+  const sounds = new GameSounds('/out-for-berries/', factory, load, decode);
+  return { voices, context, factory, load, decode, sounds };
+}
+describe('low-latency sample playback', () => {
+  it('fetches/decodes both samples before a gesture, without opening the output or autoplaying', async () => {
+    const h = setup(); await h.sounds.ready;
+    expect(h.load.mock.calls.map(call => call[0])).toEqual(['/out-for-berries/audio/crunch.wav', '/out-for-berries/audio/footstep.wav']);
+    expect(h.decode).toHaveBeenCalledTimes(2);
+    expect(h.factory).not.toHaveBeenCalled(); expect(h.voices).toHaveLength(0);
+  });
+  it('starts cached samples synchronously at time zero, without any future scheduling', async () => {
+    const h = setup(); await h.sounds.ready; h.sounds.unlock();
+    expect(h.sounds.play('footstep')).toBe(true);
+    expect(h.voices[0].start).toHaveBeenCalledExactlyOnceWith();
+    expect(h.decode).toHaveBeenCalledTimes(2); expect(h.load).toHaveBeenCalledTimes(2);
+  });
+  it('replaces the previous voice rather than overlapping a footstep with a crunch', async () => {
+    const h = setup(); await h.sounds.ready; h.sounds.unlock();
+    h.sounds.play('footstep'); h.sounds.play('crunch');
+    expect(h.voices[0].stop).toHaveBeenCalledOnce(); expect(h.voices[0].disconnect).toHaveBeenCalledOnce();
+    expect(h.voices[1].start).toHaveBeenCalledOnce();
+    h.sounds.stop(); expect(h.voices[1].stop).toHaveBeenCalledOnce();
+  });
+  it('never replays a cold click when slow output startup finally completes', async () => {
+    const h = setup(); await h.sounds.ready; h.context.state = 'suspended';
+    let resume!: () => void;
+    h.context.resume.mockImplementation(() => new Promise<void>(done => { resume = () => { h.context.state = 'running'; done(); }; }));
+    h.sounds.unlock();
+    expect(h.sounds.play('crunch')).toBe(false); expect(h.voices).toHaveLength(0);
+    h.sounds.unlock(); expect(h.context.resume).toHaveBeenCalledTimes(2); // eligible touch-up retries a blocked touch-down
+    resume(); await new Promise(done => setTimeout(done, 0));
+    expect(h.voices).toHaveLength(0); // no queued/belated cue
+    expect(h.sounds.play('footstep')).toBe(true);
+  });
+  it('does not replay clicks after a slow download/decode or a stop', async () => {
+    const h = setup();
+    expect(h.sounds.play('crunch')).toBe(false);
+    h.sounds.stop(); await h.sounds.ready; h.sounds.unlock();
+    expect(h.voices).toHaveLength(0);
+    expect(h.sounds.play(null)).toBe(false);
+  });
+  it('missing assets, failed decode, denied devices and source errors never interrupt gameplay', async () => {
+    const h = setup();
+    const missing = new GameSounds('/', h.factory, async () => { throw new Error('offline'); }, h.decode);
+    await missing.ready; missing.unlock(); expect(missing.play('crunch')).toBe(false);
+    const broken = new GameSounds('/', () => { throw new Error('blocked'); }, h.load, h.decode);
+    await broken.ready; expect(() => { broken.unlock(); broken.play('footstep'); broken.stop(); }).not.toThrow();
+    await h.sounds.ready; h.sounds.unlock();
+    h.context.createBufferSource.mockImplementation(() => { throw new Error('device'); });
+    expect(() => h.sounds.play('crunch')).not.toThrow();
   });
 });
