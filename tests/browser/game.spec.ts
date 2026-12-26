@@ -1,18 +1,10 @@
-import { test as base, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './fixtures';
 import type { Page } from '@playwright/test';
 import { act, newGame, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY, BEST_KEY } from '../../src/game/storage';
 import type { GameState } from '../../src/game/types';
 
-const test = base.extend({
-  page: async ({ page }, use) => {
-    const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
-    await use(page);
-    expect(errors, 'No uncaught errors or failed asset requests').toEqual([]);
-  },
-});
 async function start(page: Page): Promise<void> {
   await page.goto('./');
   await page.getByRole('button', { name: 'Out we go' }).click();

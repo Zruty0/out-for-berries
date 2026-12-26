@@ -1,7 +1,7 @@
 import './style.css';
 import { act, canHide, exitHint, key, levelOf, nearbyThreat, newGame, totalScore, visibleTiles } from './game/engine';
 import { LEVELS } from './game/levels';
-import { loadBest, loadRun, recordBest, saveRun } from './game/storage';
+import { loadBest, loadRun, recordBest, SAVE_KEY, saveRun } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState } from './game/types';
 import { boardPoint, drawBoard, drawNest } from './render';
@@ -14,6 +14,7 @@ try { storage = window.localStorage; } catch { storage = unavailableStore; }
 const loaded = loadRun(storage);
 let state: GameState | null = loaded.state;
 let warning = loaded.warning;
+let saveConflict = false;
 let best = loadBest(storage);
 let screen: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
@@ -23,7 +24,7 @@ const $ = <T extends HTMLElement>(selector: string): T => app.querySelector<T>(s
 const escape = (text: string): string => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 
 function persist(): void {
-  if (!state) return;
+  if (!state || saveConflict) return;
   if (!saveRun(storage, state)) warning = 'Saving is unavailable. Keep this tab open to preserve your trip.';
   if (state.status === 'won') best = recordBest(storage, state);
 }
@@ -57,7 +58,7 @@ function shell(body: string, playing = false): void {
       <button class="help-button" data-action="help" aria-label="How to play">?</button>
     </header>
     <main id="main" class="${playing ? 'play-screen' : 'story-screen'}">${body}</main>
-    <p class="storage-warning" role="status" ${warning ? '' : 'hidden'}>${escape(warning)}</p>
+    <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(warning)}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved trip</button></div>
     ${dialogMarkup()}
   </div>`;
 }
@@ -129,7 +130,7 @@ function updatePlaying(): void {
   $('#observations').textContent = 'Visible: ' + (details.join('; ') || 'no food or animals') + '. Exit lies ' + exitHint(state) + '.';
   view = drawBoard(canvas, state);
   const warningEl = $('.storage-warning');
-  warningEl.textContent = warning; warningEl.hidden = !warning;
+  $('#storage-warning-text').textContent = warning; warningEl.hidden = !warning;
 }
 function renderBetween(): void {
   const level = levelOf(state!);
@@ -176,7 +177,7 @@ function render(): void {
   else renderWon();
 }
 function perform(action: Action): void {
-  if (!state || screen !== 'run' || app.querySelector('dialog[open]')) return;
+  if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const before = state.status, result = act(state, action);
   if (!result.accepted) return;
   state = result.state; persist();
@@ -187,7 +188,7 @@ function focusHeading(): void {
   const heading = app.querySelector<HTMLElement>('h1');
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
-function startFresh(): void { state = newGame(); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
+function startFresh(): void { if (saveConflict) { window.location.reload(); return; } state = newGame(); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
 app.addEventListener('click', event => {
@@ -205,6 +206,7 @@ app.addEventListener('click', event => {
     else startFresh();
   } else if (action === 'cancel-new') $<HTMLDialogElement>('#confirm').close();
   else if (action === 'confirm-new') startFresh();
+  else if (action === 'reload') window.location.reload();
 });
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
@@ -235,10 +237,15 @@ app.addEventListener('pointerup', event => {
 });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
-  if (event.key?.startsWith('out-for-berries:')) {
-    warning = 'Another tab changed this game’s save. Use one tab per trip; reload to use its latest progress.';
+  if (event.key === SAVE_KEY || event.key === null) {
+    saveConflict = true;
+    warning = 'Another tab changed this trip. Play is paused to protect its progress.';
     const el = app.querySelector<HTMLElement>('.storage-warning');
-    if (el) { el.hidden = false; el.textContent = warning; }
+    if (el) {
+      el.hidden = false;
+      $('#storage-warning-text').textContent = warning;
+      $<HTMLButtonElement>('[data-action="reload"]').hidden = false;
+    }
   }
 });
 render();

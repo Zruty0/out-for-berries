@@ -153,6 +153,29 @@ describe('level sequence and replay', () => {
     expect(act(s, { type: 'continue' }).accepted).toBe(false);
     expect(act(s, north).accepted).toBe(false);
   });
+  it('a berry detour earns more than the direct route and can still finish safely', () => {
+    let s = newGame();
+    const route: Action[] = [
+      ...Array.from({ length: 4 }, () => ({ type: 'move', dx: 1, dy: 0 } as const)), north,
+      ...Array.from({ length: 4 }, () => ({ type: 'move', dx: -1, dy: 0 } as const)),
+      ...Array.from({ length: 13 }, () => north),
+    ];
+    for (const action of route) {
+      expect(s.status).toBe('playing'); s = act(s, action).state;
+      expect(decodeSave(JSON.stringify(s))).toEqual(s);
+    }
+    expect(s.status).toBe('between'); expect(s.completed[0].score).toBeGreaterThan(20);
+    expect(s.completed[0].food.berry).toBeGreaterThan(0);
+  });
+  it('the alternate middle-trail exit advances the same sequence without duplicating points', () => {
+    let s = act(finishLevel(newGame()), { type: 'continue' }).state;
+    s.mouse = { x: 9, y: 1 }; s.seen = [...new Set([...s.seen, ...visibleTiles(s)])];
+    s = act(s, north).state;
+    expect(s.status).toBe('between'); expect(s.completed).toHaveLength(2); expect(totalScore(s)).toBe(20);
+    expect(decodeSave(JSON.stringify(s))).toEqual(s);
+    s = act(s, { type: 'continue' }).state;
+    expect(s.levelIndex).toBe(2); expect(totalScore(s)).toBe(20);
+  });
   it('retries reset only the current trail, without farming failed-attempt points', () => {
     let s = act(finishLevel(newGame()), { type: 'continue' }).state;
     const banked = totalScore(s);
