@@ -20,7 +20,7 @@ npx playwright install chromium firefox webkit
 npm run check
 ```
 
-Linux first-time browser setup: npx playwright install --with-deps chromium firefox webkit.
+Linux first-time browser setup: npx playwright install --with-deps chromium firefox webkit. Headless Linux also needs a working audio output for native Firefox playback checks: CI installs/starts PulseAudio and selects a module-null-sink virtual output. Tests still use the actual browser AudioContext, not a playback mock.
 
 - Build: strict TypeScript and Vite production bundle.
 - Unit: deterministic engine, map reachability, scoring, sight, hiding, AI, retries, save validation, 12,000-action invariant simulation and 4,000-action committed snake-plan checks. Pure gesture/zoom/hit-test tests cover cancellation and multi-touch release. Audio tests cover visibility-edge cues, bounded non-silent Foley, quiet steps, persistence, unlock failures, cancellation, buffer caching and bounded voices.
