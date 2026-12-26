@@ -1,6 +1,6 @@
 # Out for Berries
 
-Phone-first, silent, turn-based woodland game. Original implementation inspired by Animal Quest, with no reused assets or code.
+Phone-first, turn-based woodland game with optional original non-musical sound effects. Original implementation inspired by Animal Quest, with no reused assets or code.
 
 - Engine in src/game is deterministic and DOM-free. All state transitions go through act().
 - Keep sequential levels with freely usable exit tiles. Nest appears ONLY after the final exit.

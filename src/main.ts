@@ -1,4 +1,6 @@
 import './style.css';
+import { SoundEffects } from './audio';
+import { transitionSounds } from './sound-cues';
 import { act, canHide, exitHint, key, levelOf, nearbyThreat, newGame, passable, planSnakes, totalScore, visibleTiles } from './game/engine';
 import type { SnakePlan } from './game/engine';
 import { LEVELS } from './game/levels';
@@ -13,6 +15,7 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
 let storage: Store;
 try { storage = window.localStorage; } catch { storage = unavailableStore; }
+const audio = new SoundEffects(storage);
 const loaded = loadRun(storage);
 let state: GameState | null = loaded.state;
 let warning = loaded.warning;
@@ -50,7 +53,7 @@ function dialogMarkup(): string {
       <p><strong>Look & listen:</strong> the mouse sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A rustle warns of nearby snakes—even beyond sight.</p>
       <p><strong>Snakes:</strong> the reddish glow means danger. <strong>!</strong> means it sees you; <strong>?</strong> means it cannot currently see you. A translucent red arrow is its committed next step—you can dodge it. No arrow is shown while it has lost sight or is pausing. Snakes pause every fourth turn (marked Ⅱ), but still look for you.</p>
       <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
-      <p class="muted">Silent by design. Progress saves after each turn on this browser; it does not sync between devices.</p>
+      <p class="muted">Sound effects start after a tap; use the speaker button to mute. Each food has its own munch, and a short hiss warns when a snake newly enters your sight. Progress saves after each turn on this browser; it does not sync between devices.</p>
       <button class="primary wide" data-action="close-help">Back to the woodland</button>
     </div>
   </dialog>
@@ -59,13 +62,18 @@ function dialogMarkup(): string {
     <div class="button-row"><button data-action="cancel-new">Keep this trip</button><button class="primary" data-action="confirm-new">Start fresh</button></div>
   </div></dialog>`;
 }
+function soundButton(): string {
+  return `<button class="sound-button" data-action="sound" aria-label="${audio.muted ? 'Enable sound effects' : 'Mute sound effects'}" title="${audio.muted ? 'Sound off' : 'Sound on'}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${audio.muted ? '<path d="m17 9 5 6m0-6-5 6"/>' : '<path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>'}</svg>
+  </button>`;
+}
 function shell(body: string, playing = false): void {
   resize?.disconnect(); resize = null; gesture.clear(); view = null;
   if (frame !== null) cancelAnimationFrame(frame); frame = null;
   app.innerHTML = `<div class="app-shell ${playing ? 'is-playing' : ''}">
     <header class="masthead">
       <button class="wordmark" data-action="home" aria-label="Out for Berries home"><span class="brand-berry" aria-hidden="true">●</span> Out for Berries</button>
-      <button class="help-button" data-action="help" aria-label="How to play">?</button>
+      <div class="header-actions"><span id="sound-control">${soundButton()}</span><button class="help-button" data-action="help" aria-label="How to play">?</button></div>
     </header>
     <main id="main" class="${playing ? 'play-screen' : 'story-screen'}">${body}</main>
     <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(warning)}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved trip</button></div>
@@ -158,7 +166,7 @@ function redrawBoard(time = performance.now()): void {
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
     const [dx, dy] = moves[button.dataset.action!], target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
-    button.hidden = x < 0 || y < 0 || x >= view.cols || y >= view.rows;
+    button.hidden = x < 0 || y < 0 || x >= view.cols || y >= view.rows || !passable(levelOf(state), target);
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
     button.style.width = view.tile + 'px'; button.style.height = view.tile + 'px';
     button.setAttribute('aria-disabled', String(!passable(levelOf(state), target)));
@@ -233,23 +241,29 @@ function render(): void {
 }
 function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
-  const before = state.status, result = act(state, action);
+  const previous = state, result = act(state, action);
   if (!result.accepted) return;
   state = result.state; persist();
-  if (before === 'playing' && state.status === 'playing') updatePlaying();
+  if (!document.hidden) audio.play(transitionSounds(previous, state, action));
+  if (previous.status === 'playing' && state.status === 'playing') updatePlaying();
   else { render(); focusHeading(); }
 }
 function focusHeading(): void {
   const heading = app.querySelector<HTMLElement>('h1');
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
-function startFresh(): void { if (saveConflict) { window.location.reload(); return; } state = newGame(); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
+function startFresh(): void { if (saveConflict) { window.location.reload(); return; } audio.stop(); state = newGame(); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
 app.addEventListener('click', event => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
   if (!button || button.disabled) return;
   const action = button.dataset.action!;
+  if (action === 'sound') {
+    audio.setMuted(!audio.muted); $('#sound-control').innerHTML = soundButton();
+    $<HTMLButtonElement>('[data-action="sound"]').focus({ preventScroll: true }); return;
+  }
+  void audio.unlock();
   if (moves[action]) {
     // Pointer gestures already resolve on pointerup; only keyboard/assistive clicks move here.
     if (event.detail !== 0) return;
@@ -257,9 +271,9 @@ app.addEventListener('click', event => {
   }
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
-  else if (action === 'help') { gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
+  else if (action === 'help') { audio.stop(); gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
   else if (action === 'close-help') $<HTMLDialogElement>('#help').close();
-  else if (action === 'home') { screen = 'title'; render(); focusHeading(); }
+  else if (action === 'home') { audio.stop(); screen = 'title'; render(); focusHeading(); }
   else if (action === 'resume') { screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
     if (state && state.status !== 'won') $<HTMLDialogElement>('#confirm').showModal();
@@ -302,12 +316,12 @@ app.addEventListener('pointerup', event => {
 });
 app.addEventListener('close', () => { gesture.clear(); syncAnimation(); }, true);
 window.addEventListener('blur', () => gesture.clear());
-document.addEventListener('visibilitychange', () => { gesture.clear(); syncAnimation(); });
+document.addEventListener('visibilitychange', () => { gesture.clear(); if (document.hidden) audio.stop(); syncAnimation(); });
 motion.addEventListener('change', () => { redrawBoard(); syncAnimation(); });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
   if (event.key === SAVE_KEY || event.key === null) {
-    saveConflict = true;
+    saveConflict = true; audio.stop();
     warning = 'Another tab changed this trip. Play is paused to protect its progress.';
     const el = app.querySelector<HTMLElement>('.storage-warning');
     if (el) {

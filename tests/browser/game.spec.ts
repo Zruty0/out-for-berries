@@ -62,7 +62,7 @@ test('a complete real-input three-level journey ends only at the nest', async ({
 });
 test('turns advance only on accepted actions; walls and idle time cost nothing', async ({ page }) => {
   await start(page);
-  await expect(page.getByRole('button', { name: 'Move south' })).toBeDisabled();
+  await expect(page.locator('.map-step[data-action="south"]')).toBeHidden();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#turn')).toHaveText('0');
   await page.waitForTimeout(300);

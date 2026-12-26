@@ -111,11 +111,10 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
-        if (lit && Math.abs(dx) + Math.abs(dy) === 1) {
-          const open = passable(level, p);
-          ctx.fillStyle = open ? 'rgba(239,239,198,.10)' : 'rgba(239,239,198,.025)';
+        if (lit && Math.abs(dx) + Math.abs(dy) === 1 && passable(level, p)) {
+          ctx.fillStyle = 'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
-          drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', open ? .32 : .12);
+          drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);
         }
         if (lit) {
           const food = state.food.find(f => f.x === p.x && f.y === p.y);
