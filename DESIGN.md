@@ -31,9 +31,7 @@ Pinch zooms the map without spending turns or triggering a release move. − / +
 
 Visible snakes have a reddish outline and gentle pulsing/slithering accent, disabled under reduced-motion preferences. Animation pauses offscreen/in hidden tabs and never advances the game. Original Canvas woodland artwork.
 
-Optional original Web Audio Foley (no music or external samples): very quiet paw taps; distinct berry squishes, seed crunches and beetle shell cracks; dramatic homecoming whoosh/chatter and loss thump/gust. A brief hiss sounds when a snake becomes visible to the mouse after not being visible on the preceding turn, including reappearances. This is independent of the snake's own tracking state and camera zoom. No repeating warning while continuously visible; terminal cues take priority. Intermediate exits do not play the win effect.
-
-Speaker button on every screen toggles sound and persists separately from saves. Audio starts only after interaction; mute/backgrounding stops active or pending effects, with no replay on resume. Unsupported/blocked audio must never affect gameplay.
+Silent for now at Pete's request (2026-12-26). All sound effects, playback code and the speaker toggle are removed, not merely muted. Visual/text snake warnings and the rock-overlay fix remain. Existing game saves are unchanged; the old sound preference is ignored.
 
 ## Deliberately deferred
 

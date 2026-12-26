@@ -22,9 +22,6 @@ p { line-height: 1.6; }
 .wordmark:hover { background: transparent; color: var(--berry); }
 .brand-berry { color: var(--berry); padding-right: 6px; font-size: 18px; }
 .help-button { width: 46px; min-height: 46px; padding: 0; border-radius: 50%; font-family: Georgia, serif; font-size: 22px; flex-shrink: 0; }
-.header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.sound-button { width: 44px; min-height: 44px; padding: 10px; border: 0; background: transparent; }
-.sound-button svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .story-screen { max-width: 450px; margin: auto; }
 .title-card { text-align: center; padding-top: clamp(16px, 4vh, 40px); }
 .eyebrow { display: block; text-transform: uppercase; letter-spacing: .16em; font-size: 10px; font-weight: 750; color: #bccba7; margin-bottom: 12px; }
