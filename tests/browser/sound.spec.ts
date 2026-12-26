@@ -8,16 +8,30 @@ import { SOUND_KEY } from '../../src/audio';
 import { boardLayout } from '../../src/view';
 import type { GameState } from '../../src/game/types';
 
-declare global { interface Window { audioTest: { contexts: number; starts: number[]; stops: number } } }
+declare global { interface Window { audioTest: { contexts: number; starts: number[]; stops: number; events: string[] } } }
 async function watchAudio(page: Page): Promise<void> {
   test.skip(!(await page.evaluate(() => typeof AudioContext === 'function')), 'This browser build omits Web Audio (Windows WebKit); Linux CI exercises native WebKit audio.');
   await page.addInitScript(() => {
-    window.audioTest = { contexts: 0, starts: [], stops: 0 };
+    window.audioTest = { contexts: 0, starts: [], stops: 0, events: [] };
+    const note = (message: string) => window.audioTest.events.push(Math.round(performance.now()) + ': ' + message);
+    for (const name of ['click', 'pointerup', 'visibilitychange', 'storage']) document.addEventListener(name, () => note(name + ', hidden=' + document.hidden));
     const Base = window.AudioContext;
     if (!Base) return;
     window.AudioContext = class extends Base {
-      constructor(options?: AudioContextOptions) { super(options); window.audioTest.contexts++; }
+      constructor(options?: AudioContextOptions) {
+        super(options); window.audioTest.contexts++; note('context ' + this.state + ', rate=' + this.sampleRate);
+        this.addEventListener('statechange', () => note('state ' + this.state));
+      }
+      resume(): Promise<void> {
+        note('resume requested ' + this.state);
+        return super.resume().then(() => { note('resume resolved ' + this.state); }, error => { note('resume rejected ' + String(error)); throw error; });
+      }
+      createBuffer(channels: number, length: number, rate: number): AudioBuffer {
+        note('buffer ' + length + '/' + rate);
+        try { return super.createBuffer(channels, length, rate); } catch (error) { note('buffer error ' + String(error)); throw error; }
+      }
       createBufferSource(): AudioBufferSourceNode {
+        note('source created');
         const source = super.createBufferSource(), start = source.start.bind(source), stop = source.stop.bind(source);
         source.start = (...args: Parameters<AudioBufferSourceNode['start']>) => { window.audioTest.starts.push(source.buffer?.duration ?? 0); start(...args); };
         source.stop = (...args: Parameters<AudioBufferSourceNode['stop']>) => { window.audioTest.stops++; stop(...args); };
@@ -26,6 +40,9 @@ async function watchAudio(page: Page): Promise<void> {
     };
   });
 }
+test.afterEach(async ({ page }, info) => {
+  if (info.status !== info.expectedStatus && !page.isClosed()) console.log('Native audio diagnostics:', await page.evaluate(() => window.audioTest));
+});
 async function start(page: Page, state?: GameState): Promise<void> {
   if (state) {
     state.seen = [...visibleTiles(state)];
