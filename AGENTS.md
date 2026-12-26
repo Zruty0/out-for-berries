@@ -9,4 +9,4 @@ Phone-first, silent, turn-based woodland game. Original implementation inspired 
 - Validate persisted state before use. Save after every accepted action.
 - Keep phone targets large; test Chromium touch, WebKit phone, and Firefox desktop.
 - Run npm run check before shipping. GitHub Actions deploys main to Pages.
-- Commit scoped changes. Push/deploy only when requested (initial project push/deployment authorized).
+- Commit scoped changes. Pete gave standing approval on 2026-12-26 to automatically push and deploy tested Out for Berries updates. Do not ask for publication approval again; verify GitHub CI, Pages deployment and the live game. This approval applies only to this project.
