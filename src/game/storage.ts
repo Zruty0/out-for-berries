@@ -17,6 +17,7 @@ function tally(v: unknown, level: Level): v is Tally {
   return object(v) && ['berry', 'seed', 'beetle'].every(k => k in v)
     && FOOD_KINDS.every(kind => integer(v[kind] === undefined ? 0 : v[kind], count(level, kind)));
 }
+const facing = (v: unknown): boolean => v === undefined || v === 'left' || v === 'right';
 const unique = (a: { id: string }[]): boolean => new Set(a.map(v => v.id)).size === a.length;
 export const MAX_SCORE = Math.max(...(['mouse', 'snake'] as const).map(species => levelsFor(species).reduce((sum, level) => sum + FOOD_KINDS.reduce((n, kind) => n + count(level, kind) * VALUES[kind], 0), 0)));
 
@@ -25,14 +26,14 @@ export function decodeSave(raw: string): GameState | null {
   try {
     if (raw.length > 100_000) return null;
     const v: unknown = JSON.parse(raw);
-    if (!object(v) || v.version !== 1 || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake')) return null;
+    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake')) return null;
     const levels = levelsFor(v.species as Species | undefined);
     if (!integer(v.levelIndex, levels.length - 1)) return null;
     const level = levels[v.levelIndex];
     if (v.species === 'snake') {
       if (!integer(v.stillTurns, 2) || !Array.isArray(v.prey)) return null;
     } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length !== 0))) return null;
-    if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
+    if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
       if (p.kind !== 'mouse') return p.roamTarget === undefined && p.roamRecent === undefined;
       const ground = (q: unknown): boolean => point(q, level) && tileAt(level, q) !== 'exit';
@@ -44,9 +45,9 @@ export function decodeSave(raw: string): GameState | null {
     if (!tally(v.tally, level) || tallyScore(v.tally) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
     if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && same(initial, f as unknown as Point)))) return null;
-    if (!Array.isArray(v.beetles) || v.beetles.length > level.beetles.length || !v.beetles.every(b => object(b) && point(b, level) && level.beetles.some(initial => initial.id === b.id) && tileAt(level, b as unknown as Point) !== 'exit')) return null;
+    if (!Array.isArray(v.beetles) || v.beetles.length > level.beetles.length || !v.beetles.every(b => object(b) && point(b, level) && facing(b.facing) && level.beetles.some(initial => initial.id === b.id) && tileAt(level, b as unknown as Point) !== 'exit')) return null;
     if (!Array.isArray(v.snakes) || v.snakes.length !== level.snakes.length || !v.snakes.every(s => {
-      if (!object(s) || !point(s, level)) return false;
+      if (!object(s) || !point(s, level) || !facing(s.facing)) return false;
       const initial = level.snakes.find(a => a.id === s.id);
       return !!initial && integer(s.patrolIndex, initial.patrol.length - 1) && integer(s.searchTurns, 4)
         && (s.lastSeen === null || point(s.lastSeen, level)) && (s.lastHeard === undefined || s.lastHeard === null || (v.species === 'snake' && point(s.lastHeard, level))) && typeof s.alert === 'boolean' && tileAt(level, s as unknown as Point) !== 'exit';

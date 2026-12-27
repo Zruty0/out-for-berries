@@ -5,7 +5,8 @@ import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, recordBest, SAVE_KEY, saveRun } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState, Species } from './game/types';
-import { drawBoard, drawNest, drawMouse, drawPlayerSnake, mouseSpriteReady } from './render';
+import { spritesReady } from './sprites';
+import { drawBoard, drawNest, drawMouse, drawPlayerSnake } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
 
@@ -391,4 +392,4 @@ window.addEventListener('storage', event => {
     }
   }
 });
-void mouseSpriteReady.then(render);
+void spritesReady.then(render);

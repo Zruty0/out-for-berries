@@ -1,15 +1,17 @@
 export interface Point { x: number; y: number }
+export type Facing = 'left' | 'right';
+export interface FacingPoint extends Point { facing?: Facing }
 export type Tile = 'ground' | 'grass' | 'rock' | 'exit';
 export type Species = 'mouse' | 'snake';
 export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard';
-export interface Prey extends Point {
+export interface Prey extends FacingPoint {
   id: string; kind: 'mouse' | 'lizard';
   roamTarget?: Point | null;
   roamRecent?: Point[];
 }
 export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' }
-export interface Beetle extends Point { id: string }
-export interface Snake extends Point {
+export interface Beetle extends FacingPoint { id: string }
+export interface Snake extends FacingPoint {
   id: string;
   patrolIndex: number;
   lastSeen: Point | null;
@@ -44,6 +46,7 @@ export interface GameState {
   levelIndex: number;
   status: Status;
   mouse: Point;
+  facing?: Facing;
   hidden: boolean;
   turn: number;
   retries: number;

@@ -1,6 +1,6 @@
 import { LEVELS } from './levels';
 import { SNAKE_LEVELS } from './snake-levels';
-import type { Action, GameState, Level, Point, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
+import type { Action, Facing, GameState, Level, Point, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
 
 export const SIGHT = 3;
 export const VALUES = { berry: 10, seed: 5, beetle: 25, egg: 10, mouse: 30, lizard: 20 } as const;
@@ -123,13 +123,16 @@ export function planSnakes(state: GameState): SnakePlan[] {
   }
   return plans;
 }
+function faceMovement(animal: { facing?: Facing }, from: Point, to: Point): void {
+  if (to.x !== from.x) animal.facing = to.x < from.x ? 'left' : 'right';
+}
 function moveSnakes(state: GameState, plans: SnakePlan[]): void {
   const level = levelOf(state), raccoon = isSnake(state);
   for (const snake of state.snakes) {
     const plan = plans.find(p => p.id === snake.id)!;
     const wasHunting = snake.lastSeen !== null;
     if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
-    if (plan.to) { snake.x = plan.to.x; snake.y = plan.to.y; }
+    if (plan.to) { faceMovement(snake, snake, plan.to); snake.x = plan.to.x; snake.y = plan.to.y; }
     if (same(snake, state.mouse)) { catchMouse(state); return; }
     const sniffed = raccoon && plan.resting && state.hidden && squareDistance(snake, state.mouse) === 1
       && lineOfSight(level, snake, state.mouse);
@@ -226,7 +229,7 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
     // Do not retarget mid-turn. A stopped leader also blocks its followers' committed steps.
     const moves = prey && plan.to && !same(plan.to, state.mouse)
       && !animals.some(other => other.id !== plan.id && same(other, plan.to!));
-    if (prey && plan.to && moves) { prey.x = plan.to.x; prey.y = plan.to.y; }
+    if (prey && plan.to && moves) { faceMovement(prey, prey, plan.to); prey.x = plan.to.x; prey.y = plan.to.y; }
     const mouse = state.prey?.find(p => p.id === plan.id && p.kind === 'mouse');
     if (mouse) {
       mouse.roamTarget = plan.roamTarget ? { ...plan.roamTarget } : null;
@@ -301,6 +304,7 @@ export function act(original: GameState, action: Action): Transition {
     state.hidden = false;
     state.message = action.type === 'pounce' ? 'A quick pounce through the woodland.' : 'A small step closer to home.';
     for (const p of path) {
+      faceMovement(state, state.mouse, p);
       state.mouse = { ...p };
       if (state.snakes.some(s => same(s, state.mouse))) { catchMouse(state); break; }
       if (collect(state)) noises.push({ ...state.mouse });
