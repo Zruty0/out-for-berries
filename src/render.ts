@@ -224,10 +224,10 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   for (const plan of preyPlans) {
     if (!visible.has(key(plan.from))) continue;
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
+    if (plan.kind === 'beetle') { drawBeetle(ctx, cx, cy, tile); continue; }
     if (plan.to) { const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y; drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#8fc8fa', .27); }
     if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey);
-    else if (plan.kind === 'lizard') drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey);
-    else drawBeetle(ctx, cx, cy, tile);
+    else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey);
     awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
   }
   ctx.restore();

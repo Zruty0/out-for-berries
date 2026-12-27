@@ -13,7 +13,7 @@ async function start(page: Page, s: GameState): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('./');
   await press(page.getByRole('button', { name: 'Continue trip' }));
 }
-for (const kind of ['mouse', 'lizard', 'beetle'] as const) test(kind + ' stops when the player steps into its advertised destination', async ({ page }) => {
+for (const kind of ['mouse', 'lizard', 'beetle'] as const) test(kind + ' stops when the player steps into its planned destination', async ({ page }) => {
   const s = newGame(kind === 'beetle' ? 'mouse' : 'snake'); s.hidden = true;
   s.mouse = kind === 'beetle' ? { x: 3, y: 13 } : { x: 3, y: 17 };
   if (kind === 'beetle') s.turn = 2;
@@ -22,7 +22,8 @@ for (const kind of ['mouse', 'lizard', 'beetle'] as const) test(kind + ' stops w
   if (kind === 'mouse') Object.assign(prey, { roamTarget: { x: 4, y: 18 } });
   const plan = planPrey(s).find(p => p.id === prey.id)!; expect(plan.to).not.toBeNull();
   await start(page, s);
-  await expect(page.locator('#observations')).toContainText(kind + ': cannot see you, next step column ' + (plan.to!.x + 1) + ' row ' + (plan.to!.y + 1));
+  if (kind === 'beetle') await expect(page.locator('#observations')).not.toContainText('beetle:');
+  else await expect(page.locator('#observations')).toContainText(kind + ': cannot see you, next step column ' + (plan.to!.x + 1) + ' row ' + (plan.to!.y + 1));
   await press(page.getByRole('button', { name: kind === 'beetle' ? 'Move north' : 'Move east', exact: true }));
   const next = await saved(page), animal = [...next.beetles, ...(next.prey ?? [])].find(p => p.id === prey.id)!;
   expect(next.mouse).toEqual(plan.to); expect({ x: animal.x, y: animal.y }).toEqual(plan.from);
@@ -50,7 +51,7 @@ for (const diagonal of [false, true]) test('sniff detects hidden player ' + (dia
 });
 
 declare global { interface Window { reactionPaints: { text: string[]; rectangles: string[]; arrows: string[] } } }
-for (const species of ['mouse', 'snake'] as const) test(species + ' stationary animals have awareness marks but no pause glyphs or movement arrows', async ({ page }, info) => {
+async function trackPaints(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.reactionPaints = { text: [], rectangles: [], arrows: [] };
     const proto = CanvasRenderingContext2D.prototype;
@@ -67,6 +68,28 @@ for (const species of ['mouse', 'snake'] as const) test(species + ' stationary a
       } });
     }
   });
+}
+test('moving and resting beetles have no awareness marks, arrows or perception/intent text', async ({ page }, info) => {
+  await trackPaints(page);
+  const s = newGame(); s.mouse = { x: 3, y: 13 }; s.turn = 2;
+  Object.assign(s.beetles[0], { x: 4, y: 12 });
+  expect(planPrey(s)[0]).toMatchObject({ seesPlayer: false, to: { x: 3, y: 12 } });
+  await start(page, s);
+  const check = async () => {
+    const paints = await page.evaluate(() => window.reactionPaints);
+    expect(paints.text).toEqual([]); expect(paints.arrows).toEqual([]);
+    await expect(page.locator('#observations')).toContainText('beetle at column');
+    await expect(page.locator('#observations')).not.toContainText('beetle:');
+    await expect(page.locator('#observations')).not.toContainText('next step');
+  };
+  await check();
+  await page.screenshot({ path: info.outputPath('unaware-beetle-no-overlays.png'), fullPage: true });
+  await press(page.locator('[data-action="wait"]'));
+  expect((await saved(page)).beetles[0]).toMatchObject({ x: 3, y: 12 });
+  await check();
+});
+for (const species of ['mouse', 'snake'] as const) test(species + ' stationary animals have awareness marks but no pause glyphs or movement arrows', async ({ page }, info) => {
+  await trackPaints(page);
   const s = newGame(species); s.hidden = true;
   if (species === 'mouse') {
     s.turn = 3; s.mouse = { x: 7, y: 5 };

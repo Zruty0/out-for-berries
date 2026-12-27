@@ -188,9 +188,9 @@ function mouseRoam(state: GameState, prey: Prey, blocked: Set<string>): { to: Po
   return { to: choice.first, target: choice.p };
 }
 export function preySeesPlayer(state: GameState, prey: Point & { kind?: string }): boolean {
-  if (state.hidden || !lineOfSight(levelOf(state), prey, state.mouse)) return false;
+  if (prey.kind === 'beetle' || state.hidden || !lineOfSight(levelOf(state), prey, state.mouse)) return false;
   return prey.kind === 'mouse' ? squareDistance(prey, state.mouse) <= 2
-    : prey.kind === 'lizard' ? squareDistance(prey, state.mouse) <= 1 : distance(prey, state.mouse) <= 3;
+    : prey.kind === 'lizard' ? squareDistance(prey, state.mouse) <= 1 : false;
 }
 /** Prey commit before input, but stop if the player's new position blocks that step. */
 export function planPrey(state: GameState, predators = planSnakes(state)): PreyPlan[] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, key, newGame, planPrey, planSnakes, same, snakeSeesMouse } from '../../src/game/engine';
+import { act, key, newGame, planPrey, planSnakes, preySeesPlayer, same, snakeSeesMouse } from '../../src/game/engine';
 import { decodeSave } from '../../src/game/storage';
 import { soundForAction } from '../../src/sounds';
 
@@ -18,6 +18,23 @@ describe('prey stop instead of stepping into the player', () => {
     expect(next.prey!.find(a => a.id === p.id)!.roamRecent).toEqual(p.roamRecent);
     expect(s).toEqual(before); expect(decodeSave(JSON.stringify(next))).toEqual(next);
     expect(planPrey(next).find(a => a.id === p.id)!.to).not.toEqual(next.mouse);
+  });
+  it('beetles never detect even an exposed adjacent player', () => {
+    const s = newGame(); s.mouse = { x: 3, y: 13 };
+    for (const hidden of [false, true]) {
+      s.hidden = hidden;
+      for (const p of [{ x: 4, y: 13 }, { x: 3, y: 12 }, { x: 4, y: 12 }])
+        expect(preySeesPlayer(s, { ...p, kind: 'beetle' })).toBe(false);
+    }
+  });
+  it('beetles wander without fleeing, even toward an exposed player; hiding does not change their plan', () => {
+    const s = newGame(); s.mouse = { x: 3, y: 13 }; s.turn = 2;
+    Object.assign(s.beetles[0], { x: 4, y: 12 });
+    const plan = planPrey(s)[0];
+    expect(plan).toMatchObject({ seesPlayer: false, to: { x: 3, y: 12 } });
+    expect(act(s, wait).state.beetles[0]).toMatchObject({ x: 3, y: 12 });
+    s.hidden = true; expect(planPrey(s)[0]).toEqual(plan);
+    s.hidden = false; s.mouse = { x: 1, y: 14 }; expect(planPrey(s)[0]).toEqual(plan);
   });
   it('also stops a beetle when the mouse player intercepts its intended step', () => {
     const s = newGame(); s.mouse = { x: 3, y: 13 }; s.hidden = true; s.turn = 2;
