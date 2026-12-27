@@ -8,6 +8,9 @@ describe('direct generator experiment', () => {
       const a = generateDirect(species, d, 1), b = generateDirect(species, d, 2);
       expect(a.profile).toEqual(b.profile);
       expect(a.rockCount).toBe(b.rockCount); expect(a.grassCount).toBe(b.grassCount);
+      const interior = a.level.tiles.slice(1, -1).flatMap(row => row.slice(1, -1));
+      expect(interior.filter(t => t === 'rock')).toHaveLength(Math.round(interior.length * a.profile.rockDensity));
+      expect(interior.filter(t => t === 'grass')).toHaveLength(Math.round((interior.length - a.rockCount) * a.profile.grassDensity));
       expect(a.level.tiles).not.toEqual(b.level.tiles);
       expect(generateDirect(species, d, 1)).toEqual(a);
       expect(validateMap(a.level)).toEqual([]);

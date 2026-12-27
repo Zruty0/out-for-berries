@@ -139,6 +139,16 @@ export function generateDirect(species: Species, difficulty: number, seed: numbe
     width, height, start, exits: [exit], tiles, food: [], beetles: [], prey: [], snakes: [] };
   const pool = shuffle(open.map(point).filter(p => distance(p, start) > 1), rng);
   const remove = (p: Point) => { pool.splice(pool.findIndex(q => key(q) === key(p)), 1); return p; };
+  // Stable top-k selection preserves the old sorted choice and RNG sequence without sorting every cell.
+  const pick = (points: Point[], cost: (p: Point) => number, limit: number): Point => {
+    const best: { p: Point; cost: number }[] = [];
+    for (const p of points) {
+      const value = cost(p), at = best.findIndex(b => value < b.cost);
+      if (at >= 0) { best.splice(at, 0, { p, cost: value }); if (best.length > limit) best.pop(); }
+      else if (best.length < limit) best.push({ p, cost: value });
+    }
+    return best[Math.floor(rng() * best.length)].p;
+  };
   const territory = (origin: Point, radius: number): Point[] => {
     const result = [origin], seen = new Set([key(origin)]); let head = 0;
     while (head < result.length) {
@@ -156,12 +166,9 @@ export function generateDirect(species: Species, difficulty: number, seed: numbe
     const targetX = 1 + (width - 3) * side;
     const candidates = pool.filter(p => distance(p, start) >= 7 && distance(p, exit) >= 3
       && (!knobs.shelter || (left ? p.x >= Math.max(7, Math.floor(width * .60)) : p.x <= Math.min(width - 8, Math.ceil(width * .40)))));
-    candidates.sort((a, b) => {
-      const rank = (p: Point) => Math.abs(p.y - targetY) + knobs.placementSpread * Math.abs(p.x - targetX) + level.snakes.reduce((sum, s) => sum + Math.max(0, 5 - distance(s.start, p)) * 2, 0);
-      return rank(a) - rank(b);
-    });
+    const rank = (p: Point) => Math.abs(p.y - targetY) + knobs.placementSpread * Math.abs(p.x - targetX) + level.snakes.reduce((sum, s) => sum + Math.max(0, 5 - distance(s.start, p)) * 2, 0);
     if (!candidates.length) throw Error('Insufficient predator placement space');
-    const position = remove(candidates[Math.floor(rng() * Math.min(5, candidates.length))]);
+    const position = remove(pick(candidates, rank, 5));
     const roam = shuffle(territory(position, profile.patrolRadius).filter(p => key(p) !== key(position)
       && (!knobs.shelter || (left ? p.x >= Math.max(7, Math.floor(width * .60)) : p.x <= Math.min(width - 8, Math.ceil(width * .40))))), rng);
     roam.sort((a, b) => distance(b, position) - distance(a, position));
@@ -169,20 +176,24 @@ export function generateDirect(species: Species, difficulty: number, seed: numbe
   }
   const sectors = shuffle(Array.from({ length: 9 }, (_, i) => i), rng); let foodIndex = 0;
   const patrolPoints = level.snakes.flatMap(s => s.patrol);
-  const exposure = (p: Point) => Math.min(...patrolPoints.map(t => squareDistance(p, t)));
+  const exposure = new Float64Array(size), nearestPatrol = new Float64Array(size), nearestStart = new Float64Array(size);
+  for (const p of pool) {
+    const i = index(p);
+    exposure[i] = Math.min(...patrolPoints.map(t => squareDistance(p, t)));
+    nearestPatrol[i] = Math.min(...patrolPoints.map(t => distance(p, t)));
+    nearestStart[i] = Math.min(...level.snakes.map(s => squareDistance(p, s.start)));
+  }
   const take = (risky: boolean): Point => {
     if (!pool.length) throw Error('Food exceeds available terrain');
     const eligible = knobs.shelter ? pool.filter(p => risky
-      ? (left ? p.x > width / 2 : p.x < width / 2) && exposure(p) <= 3 && level.snakes.every(s => squareDistance(p, s.start) >= 2)
-      : exposure(p) >= 4) : pool;
+      ? (left ? p.x > width / 2 : p.x < width / 2) && exposure[index(p)] <= 3 && nearestStart[index(p)] >= 2
+      : exposure[index(p)] >= 4) : pool;
     if (!eligible.length) throw Error('Insufficient foraging region');
     if (knobs.foodSpread) {
       const sector = sectors[foodIndex++ % sectors.length];
       const target = { x: 1 + ((sector % 3 + .5) / 3) * (width - 3), y: 1 + ((Math.floor(sector / 3) + .5) / 3) * (height - 3) };
-      const guarded = risky, targets = level.snakes.flatMap(s => s.patrol);
-      const cost = (p: Point) => distance(p, target) + (guarded ? Math.min(...targets.map(t => distance(p, t))) * .7 : 0);
-      const candidates = [...eligible].sort((a, b) => cost(a) - cost(b));
-      return remove(candidates[Math.floor(rng() * Math.min(4, candidates.length))]);
+      const cost = (p: Point) => distance(p, target) + (risky ? nearestPatrol[index(p)] * .7 : 0);
+      return remove(pick(eligible, cost, 4));
     }
     if (risky) {
       const targets = level.snakes.flatMap(s => s.patrol);

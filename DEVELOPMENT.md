@@ -31,6 +31,10 @@ Linux first-time browser setup: npx playwright install --with-deps chromium fire
 - Reports/screenshots: playwright-report/ and test-results/ (ignored).
 - These are emulated phone viewports and browser engines, not physical-device certification.
 
+## Direct-generation research
+
+`npm run tune:direct` evaluates an unfiltered offline candidate; `node tools/direct-stress.mjs` checks construction/escape costs. See [DIRECT-GENERATOR.md](DIRECT-GENERATOR.md) for immutable holdout evidence, exact reproduction commands and remaining balance limitations. No live generator/save/progression change is implied.
+
 ## Deployment
 
 GitHub Actions verifies each main push and pull request. It uploads a tested static build on main. Deployment is gated by repository variable PAGES_ENABLED=true and requires Pages configured for GitHub Actions.

@@ -35,7 +35,7 @@ export async function main(args: string[]) {
       const target = .70 * .95 ** (difficulty - 1), low = Math.max(.10, target - .20), high = Math.min(.95, target + .20);
       const record = { species, difficulty, version, seed: mapSeed, checksum: createHash('sha256').update(JSON.stringify(map.level)).digest('hex'), profile: map.profile, foodValue: map.foodValue, generationMs, proofMs,
         escape: { status: escape.status, turns: escape.turns, actions: escape.actions }, samples, exits, yieldMean,
-        low, high, within: yieldMean >= low && yieldMean <= high, timeouts: samples.filter(t => t.status === 'timeout').length };
+        low, high, within: yieldMean >= low && yieldMean <= high && samples.every(t => t.status !== 'timeout'), timeouts: samples.filter(t => t.status === 'timeout').length };
       records.push(record); group.push(record);
     }
     const row = { species, difficulty, dimensions: group[0].profile.width + 'x' + group[0].profile.height, predators: group[0].profile.predators,
