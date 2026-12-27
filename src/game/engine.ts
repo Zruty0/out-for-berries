@@ -5,21 +5,37 @@ import type { Action, Facing, GameState, Level, Point, Prey, Receipt, Snake, Spe
 export const SIGHT = 3;
 export const VALUES = { berry: 10, seed: 5, beetle: 25, egg: 10, mouse: 30, lizard: 20 } as const;
 export const FOOD_KINDS = ['berry', 'seed', 'beetle', 'egg', 'mouse', 'lizard'] as const;
-export const levelsFor = (species: Species = 'mouse'): readonly Level[] => species === 'snake' ? SNAKE_LEVELS : LEVELS;
 export const isSnake = (state: GameState): boolean => state.species === 'snake';
 export const predatorName = (state: GameState): string => isSnake(state) ? 'raccoon' : 'snake';
 export const squareDistance = (a: Point, b: Point): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 export const key = (p: Point): string => p.x + ',' + p.y;
 export const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 export const distance = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-export const levelOf = (state: GameState): Level => levelsFor(state.species)[state.levelIndex];
 export const tileAt = (level: Level, p: Point) => level.tiles[p.y]?.[p.x];
 export const passable = (level: Level, p: Point): boolean => !!tileAt(level, p) && tileAt(level, p) !== 'rock';
 export const neighbors = (p: Point): Point[] => [{ x: p.x, y: p.y - 1 }, { x: p.x + 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x - 1, y: p.y }];
+export interface SnakePlan {
+  id: string;
+  from: Point;
+  to: Point | null;
+  target: Point;
+  seesMouse: boolean;
+  resting: boolean;
+  spotting: boolean;
+}
+export interface PreyPlan {
+  id: string; kind: 'beetle' | 'mouse' | 'lizard'; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
+  roamTarget?: Point | null;
+}
+
+/** Isolated catalogs let headless calibration use exactly the shipped rules, without global mutation. */
+export function createEngine(catalog: Readonly<Record<Species, readonly Level[]>> = { mouse: LEVELS, snake: SNAKE_LEVELS }) {
+const levelsFor = (species: Species = 'mouse'): readonly Level[] => catalog[species];
+const levelOf = (state: GameState): Level => levelsFor(state.species)[state.levelIndex];
 const emptyTally = (): Tally => ({ berry: 0, seed: 0, beetle: 0 });
 
 /** Supercover line of sight: opaque corners cannot be peeked through diagonally. */
-export function lineOfSight(level: Level, from: Point, to: Point): boolean {
+function lineOfSight(level: Level, from: Point, to: Point): boolean {
   let x = from.x, y = from.y;
   const dx = to.x - from.x, dy = to.y - from.y;
   const nx = Math.abs(dx), ny = Math.abs(dy);
@@ -38,7 +54,7 @@ export function lineOfSight(level: Level, from: Point, to: Point): boolean {
   return true;
 }
 
-export function visibleTiles(state: GameState): Set<string> {
+function visibleTiles(state: GameState): Set<string> {
   const level = levelOf(state), result = new Set<string>();
   for (let y = Math.max(0, state.mouse.y - SIGHT); y <= Math.min(level.height - 1, state.mouse.y + SIGHT); y++) {
     for (let x = Math.max(0, state.mouse.x - SIGHT); x <= Math.min(level.width - 1, state.mouse.x + SIGHT); x++) {
@@ -65,12 +81,12 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
   reveal(state);
   return state;
 }
-export const newGame = (species: Species = 'mouse'): GameState => beginLevel(0, [], 0, species);
-export const totalScore = (state: GameState): number => state.completed.reduce((sum, r) => sum + r.score, 0) + (state.status === 'playing' || state.status === 'caught' ? state.levelScore : 0);
-export const canHide = (state: GameState): boolean => state.status === 'playing' && tileAt(levelOf(state), state.mouse) === 'grass';
+const newGame = (species: Species = 'mouse'): GameState => beginLevel(0, [], 0, species);
+const totalScore = (state: GameState): number => state.completed.reduce((sum, r) => sum + r.score, 0) + (state.status === 'playing' || state.status === 'caught' ? state.levelScore : 0);
+const canHide = (state: GameState): boolean => state.status === 'playing' && tileAt(levelOf(state), state.mouse) === 'grass';
 
 /** One shortest-path step. The fixed neighbor order makes replays deterministic. */
-export function pathStep(level: Level, start: Point, target: Point, blocked: Set<string> = new Set()): Point | null {
+function pathStep(level: Level, start: Point, target: Point, blocked: Set<string> = new Set()): Point | null {
   if (same(start, target)) return null;
   const queue = [{ p: start, first: null as Point | null }];
   const visited = new Set([key(start)]);
@@ -89,16 +105,7 @@ function catchMouse(state: GameState): void {
   state.status = 'caught'; state.hidden = false;
   state.message = 'Caught in the open. Retry this trail; your earlier trails are safe.';
 }
-export interface SnakePlan {
-  id: string;
-  from: Point;
-  to: Point | null;
-  target: Point;
-  seesMouse: boolean;
-  resting: boolean;
-  spotting: boolean;
-}
-export function snakeSeesMouse(state: GameState, snake: Snake): boolean {
+function snakeSeesMouse(state: GameState, snake: Snake): boolean {
   const observed = snake.lastSeen !== null && same(snake.lastSeen, state.mouse);
   const near = isSnake(state) ? squareDistance(snake, state.mouse) <= 3 : distance(snake, state.mouse) <= 4;
   return near && lineOfSight(levelOf(state), snake, state.mouse) && (!state.hidden || observed);
@@ -107,7 +114,7 @@ export function snakeSeesMouse(state: GameState, snake: Snake): boolean {
  * Simulate snake reservations in execution order so arrows cannot promise colliding moves.
  * Derived from the existing save, so old v1 saves remain usable with no migration.
  */
-export function planSnakes(state: GameState): SnakePlan[] {
+function planSnakes(state: GameState): SnakePlan[] {
   if (state.status !== 'playing') return [];
   const level = levelOf(state), snakes = structuredClone(state.snakes), plans: SnakePlan[] = [];
   for (const snake of snakes) {
@@ -158,10 +165,6 @@ function moveSnakes(state: GameState, plans: SnakePlan[]): void {
     }
   }
 }
-export interface PreyPlan {
-  id: string; kind: 'beetle' | 'mouse' | 'lizard'; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
-  roamTarget?: Point | null;
-}
 /** Keep a destination across turns. Prefer fresh ground, never a hidden player's location. */
 function mouseRoam(state: GameState, prey: Prey, blocked: Set<string>): { to: Point | null; target: Point | null } {
   const level = levelOf(state);
@@ -190,13 +193,13 @@ function mouseRoam(state: GameState, prey: Prey, blocked: Set<string>): { to: Po
   const choice = fresh[seed % fresh.length];
   return { to: choice.first, target: choice.p };
 }
-export function preySeesPlayer(state: GameState, prey: Point & { kind?: string }): boolean {
+function preySeesPlayer(state: GameState, prey: Point & { kind?: string }): boolean {
   if (prey.kind === 'beetle' || state.hidden || !lineOfSight(levelOf(state), prey, state.mouse)) return false;
   return prey.kind === 'mouse' ? squareDistance(prey, state.mouse) <= 2
     : prey.kind === 'lizard' ? squareDistance(prey, state.mouse) <= 1 : false;
 }
 /** Prey commit before input, but stop if the player's new position blocks that step. */
-export function planPrey(state: GameState, predators = planSnakes(state)): PreyPlan[] {
+function planPrey(state: GameState, predators = planSnakes(state)): PreyPlan[] {
   if (state.status !== 'playing') return [];
   const level = levelOf(state);
   const animals = [...state.beetles.map(b => ({ ...b, kind: 'beetle' as const })), ...(state.prey ?? []).map(p => ({ ...p }))];
@@ -237,9 +240,9 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
     }
   }
 }
-export const canPounce = (state: GameState): boolean => isSnake(state) && state.status === 'playing' && (state.stillTurns ?? 0) >= 2;
+const canPounce = (state: GameState): boolean => isSnake(state) && state.status === 'playing' && (state.stillTurns ?? 0) >= 2;
 /** A charged pounce must land on current food/prey, never an empty or merely predicted position. */
-export function pouncePath(state: GameState, dx: number, dy: number): Point[] | null {
+function pouncePath(state: GameState, dx: number, dy: number): Point[] | null {
   if (!canPounce(state) || !Number.isInteger(dx) || !Number.isInteger(dy)) return null;
   const cardinal = (Math.abs(dx) === 2 && dy === 0) || (Math.abs(dy) === 2 && dx === 0);
   const diagonal = Math.abs(dx) === 1 && Math.abs(dy) === 1;
@@ -252,7 +255,7 @@ export function pouncePath(state: GameState, dx: number, dy: number): Point[] | 
   if (diagonal && (!passable(level, { x: end.x, y: start.y }) || !passable(level, { x: start.x, y: end.y }))) return null;
   return path;
 }
-export function pounceTargets(state: GameState): Point[] {
+function pounceTargets(state: GameState): Point[] {
   return [[0, -2], [2, 0], [0, 2], [-2, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]
     .flatMap(([dx, dy]) => { const path = pouncePath(state, dx, dy); return path ? [path.at(-1)!] : []; });
 }
@@ -273,7 +276,7 @@ function collect(state: GameState): boolean {
   if (state.prey) state.prey = state.prey.filter(p => !same(p, state.mouse));
   return before !== state.levelScore;
 }
-export function act(original: GameState, action: Action): Transition {
+function act(original: GameState, action: Action): Transition {
   if (action.type === 'retry') {
     if (original.status !== 'caught') return { state: original, accepted: false };
     return { state: beginLevel(original.levelIndex, original.completed, original.retries + 1, original.species), accepted: true };
@@ -334,15 +337,21 @@ export function act(original: GameState, action: Action): Transition {
 }
 
 /** Direction to the closest reachable exit, without revealing the map. */
-export function exitHint(state: GameState): string {
+function exitHint(state: GameState): string {
   const exits = levelOf(state).exits;
   const closest = [...exits].sort((a, b) => distance(a, state.mouse) - distance(b, state.mouse))[0];
   const dx = closest.x - state.mouse.x, dy = closest.y - state.mouse.y;
   return (dy < 0 ? 'N' : dy > 0 ? 'S' : '') + (dx < 0 ? 'W' : dx > 0 ? 'E' : '') || 'Here';
 }
-export function nearbyThreat(state: GameState): boolean {
+function nearbyThreat(state: GameState): boolean {
   return state.snakes.some(s => (isSnake(state) ? squareDistance(s, state.mouse) : distance(s, state.mouse)) <= 5);
 }
-export function tallyScore(tally: Tally): number {
+function tallyScore(tally: Tally): number {
   return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * VALUES[kind], 0);
 }
+
+return { levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
+}
+
+export type GameEngine = ReturnType<typeof createEngine>;
+export const { levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore } = createEngine();

@@ -23,6 +23,7 @@
   "include": [
     "src",
     "tests",
+    "tools/calibration-runner.ts",
     "*.ts"
   ]
 }

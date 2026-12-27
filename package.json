@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "test": "vitest run",
     "test:watch": "vitest",
+    "calibrate": "node tools/calibrate.mjs",
     "test:e2e": "playwright test",
     "check": "npm run build && npm test && npm run test:e2e"
   },
