@@ -46,3 +46,9 @@ Further playable species; climb; procedural maps; full food-chain simulation; up
 ## Balance
 
 Each trail has an obvious low-risk northern route. The complete direct mouse route scores 60 from twelve seed piles; the direct snake route can finish with zero food. Larger snake trails add grass pockets and rock corners for optional hunting; richer berry/prey detours are optional. Best scores are tracked separately per animal. This is an initial balance baseline, not a claim of ideal difficulty or an optimal-score solution.
+
+## Procedural calibration (offline prototype)
+- Requested: five difficulty tiers × three maps × Mouse/Snake = 30 specimens; future games should use fresh three-map trips. No procedural UI/save/scoring integration yet.
+- Animal behavior stays fixed. Difficulty comes from terrain, animal populations/positions and idle territories. Raw pre-multiplier p5/p50/p95 should not increase beyond tolerance; mean awarded score and maximum possible score should increase.
+- Calibration uses fixed −10 for death, zero for empty survival, collected food × one steady multiplier for success. These are experimental scoring rules, not a live-game change.
+- See CALIBRATION.md and calibration/training.md for measured selection, independent audits, witnessed maxima and limits. Human calibration, extreme tiers, production generation latency and accumulated trip/death/retry scoring remain open.

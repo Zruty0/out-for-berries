@@ -26,7 +26,7 @@ export async function main(args: string[]): Promise<void> {
     }
   }
   const option = (name: string, fallback: string): string => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
-  const count = Number(option('trials', '192')), screenCount = Number(option('screen', '48')), pilotCount = Number(option('pilot', '12'));
+  const count = Number(option('trials', '384')), screenCount = Number(option('screen', '192')), pilotCount = Number(option('pilot', '12'));
   const variants = Number(option('variants', '3')), seed = Number(option('seed', '20261226'));
   const tolerance = Number(option('tolerance', '10')), oracleTries = Number(option('oracle', '12'));
   const limit = Number(option('max-candidates', '150')), filtered = !args.includes('--unfiltered');

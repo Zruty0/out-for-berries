@@ -1,0 +1,63 @@
+# Procedural difficulty calibration
+
+Planning/experimental tooling only. The live game still uses its original three authored trails.
+No new scoring, death penalty, difficulty chooser or generated levels have been connected to saves/UI.
+
+## Fixed contract
+- Two animals × five difficulty tiers × three specimen maps = 30 calibration maps.
+- Animal behavior, perception, cadence, fleeing, sniffing and player abilities never scale.
+- Proposals vary terrain/cover, predator population, positions and idle patrol territories. Prey retain existing terrain-constrained roaming.
+- Each specimen contains exactly 160 raw food points, including moving prey. Same inventory at every tier makes raw scores directly comparable.
+- Successful completion: collected food value × multiplier. Death forfeits food and pays fixed −10, never multiplied. Empty-handed survival pays 0.
+- Raw p5/p50/p95 must not increase beyond a provisional 10-point tolerance. Compare to the running lower envelope, not merely the previous tier: tolerance cannot accumulate into upward drift.
+- Mean awarded payout and maximum possible reward increase. Quantiles use the empirical inverse CDF, preserving the death atom.
+- Maximum = food inventory × multiplier, certified by a successful full-clear action replay, not just assumed from connectivity.
+
+## Pipeline
+1. Deterministic proposal with connected terrain, valid distinct occupants, distant predator starts and legal patrol points.
+2. Twelve cheap pilot attempts screen implausible candidates.
+3. 192 selection attempts: same equal careful/balanced/ambitious player mixture at every tier. Players see only revealed terrain, remembered food, visible animals and advertised arrows.
+4. Accept a fixed raw-mean band and non-increasing raw percentiles; find a full-clear certificate. Oracle access is allowed ONLY for this feasibility certificate, never difficulty measurements.
+5. Freeze the map. Run 384 independent audit attempts, with disjoint player seeds. Do not reselect maps or fit multipliers using these audit results.
+6. Fit one steady score curve using selection attempts only. Validate means and raw percentiles on the untouched audits, both pooled and individual matched versions.
+7. Check new generator seeds with the SAME selection rules and frozen multiplier.
+
+The provisional target raw-mean band is ±10% around
+`(160 + 10) × 0.8 × 0.78^(difficulty − 1)`, then subtract 10.
+These are performance targets, not hidden behavior changes or per-tier score multipliers.
+
+Timeouts are explicitly censored and cause acceptance failure; never disguise them as death or survival.
+Confidence intervals use a two-stage bootstrap (maps, then attempts). Hundreds of attempts on three maps are not hundreds of independent maps.
+
+## Reproduce
+
+Use Node 24 and the installed dependencies:
+
+```sh
+npm run calibrate -- --out .local/calibration --strict
+```
+
+The 30-map calibration uses master seed 20261226. Current fitted curve:
+`multiplier(d) = 1.75^(d − 1)`. Maxima: 160, 280, 490, 857.5, 1500.625.
+Scoring is unrounded in calibration; eventual display/rounding is not decided.
+
+Fresh-seed checks must freeze that rate rather than refit:
+
+```sh
+npm run calibrate -- --seed 40261226 --variants 1 --rate 1.75 --out .local/calibration-holdout
+```
+
+Other controls: `--trials`, `--screen`, `--pilot` (multiples of three), `--tiers`,
+`--curve linear|exponential`, `--oracle`, `--max-candidates`, `--tolerance`.
+`--unfiltered` bypasses measured selection for proposal/stress diagnostics; it is NOT the calibrated generator.
+`--strict` returns a failing exit status if any audit, completeness, timeout or maximum-witness check fails.
+
+## Evidence and scope
+- [Training report and all 30 maps](calibration/training.md).
+- [Raw attempts, maps, confidence intervals and full-clear action certificates](calibration/training.json).
+- Unit tests regenerate every map and replay every certificate through the actual game engine.
+- Initial count/geometry-only proposals were unreliable and required excessive multipliers; retaining only a hand-picked sample would not solve that. The measured selector is part of the generator.
+- Training acceptance checks pass on independent audit attempts. Fresh-seed validation is recorded separately; this is not a claim of a universally calibrated endless curve.
+- Screening takes substantial offline simulation time. A production phone implementation needs a worker/background pipeline or separately validated fast approximation; this tool is not yet suitable for instant fresh-game generation.
+- Extreme tiers have not been calibrated. Proposal parameters saturate and numeric score multipliers eventually overflow; fail explicitly rather than claim infinite scaling.
+- Simulated-player rankings still require human playtesting. Level-wise payouts do not yet specify how a death affects an accumulated three-level trip or retry scoring.
