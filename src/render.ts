@@ -275,10 +275,10 @@ export function drawNest(canvas: HTMLCanvasElement, complete: boolean, species: 
   if (complete) {
     ellipse(ctx, 265, 130, 75, 38, '#766045');
     ellipse(ctx, 265, 126, 63, 30, '#342f25');
-    animal(ctx, 240, 121, 60); animal(ctx, 273, 128, 50); animal(ctx, 300, 116, 47);
+    animal(ctx, 240, 121, 60, false, 'left'); animal(ctx, 273, 128, 50, false, 'left'); animal(ctx, 300, 116, 47, false, 'left');
     ctx.strokeStyle = '#ae9567'; ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(265, 135 + i * 2, 70, 24 - i, 0, 0, Math.PI); ctx.stroke(); }
-    animal(ctx, 160, 125, 100);
+    animal(ctx, 160, 125, 100, false, 'right');
     dinner(ctx, 202, 153, 40); dinner(ctx, 221, 158, 34);
   } else {
     animal(ctx, 225, 115, 130);
