@@ -1,5 +1,7 @@
 # Out for Berries
 
+**LOCAL-ONLY SPRITE PREVIEW** — branch `preview/mouse-sprite`, worktree `D:/src/out-for-berries-mouse-preview`. Do not push or deploy this preview without explicit approval. Pete requested localhost comparison only; this overrides the normal automatic-publication rule below. Dev port 5175, test preview 4175; original game 5174 and Space Teamster 5173 stay untouched.
+
 Phone-first, turn-based woodland game. On 2026-12-26 Pete authorized his supplied Crunch Sound.wav for food pickups and Footstep Sound.wav for successful moves after removing all earlier sounds. Keep footsteps quiet; crunch replaces the footstep on food pickups. Prioritize low-latency mobile playback of predecoded clips, with no queued late sounds or snake/win/loss effects; do not restore synthesized effects. Original implementation/visuals inspired by Animal Quest; sound assets are user-provided.
 
 - Run browser tests silently: keep the test-only master output mute in fixtures, Chromium --mute-audio and Firefox media.volume_scale=0. Do not mute real gameplay or host system volume.

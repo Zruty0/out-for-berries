@@ -5,10 +5,25 @@ import { boardLayout } from './view';
 import type { BoardView } from './view';
 const C = { ground: '#334d3b', grass: '#416544', rock: '#23382f', unknown: '#172c27', ink: '#e9e9ce', berry: '#e79ba7', seed: '#edcd83', mouse: '#ddd1b6', snake: '#ed8d80' };
 
+// Local-only evaluation of Pete's supplied mouse.webp; the original file is retained unchanged.
+const mouseSprite = typeof Image === 'undefined' ? null : new Image();
+export const mouseSpriteReady = mouseSprite ? new Promise<void>(resolve => {
+  mouseSprite.onload = () => resolve();
+  mouseSprite.onerror = () => resolve(); // Keep the vector fallback if loading fails.
+  mouseSprite.src = import.meta.env.BASE_URL + 'sprites/mouse.webp';
+}) : Promise.resolve();
+
 function ellipse(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, fill: string, rotation = 0): void {
   ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2); ctx.fill();
 }
 export function drawMouse(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden = false): void {
+  if (mouseSprite?.complete && mouseSprite.naturalWidth > 0) {
+    // Crop empty margins, not the animal; preserve its proportions and existing player/prey scale.
+    const width = s * .92, height = width * 560 / 880;
+    ctx.save(); ctx.globalAlpha = hidden ? .62 : 1;
+    ctx.drawImage(mouseSprite, 80, 250, 880, 560, x - width / 2, y - height / 2, width, height);
+    ctx.restore(); return;
+  }
   ctx.save();
   ctx.globalAlpha = hidden ? 0.62 : 1;
   ctx.strokeStyle = '#c8a5a0'; ctx.lineWidth = s * 0.045; ctx.lineCap = 'round';
