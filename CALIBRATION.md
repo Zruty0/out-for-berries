@@ -55,9 +55,10 @@ Other controls: `--trials`, `--screen`, `--pilot` (multiples of three), `--tiers
 ## Evidence and scope
 - [Training report and all 30 maps](calibration/training.md).
 - [Raw attempts, maps, confidence intervals and full-clear action certificates](calibration/training.json).
+- [Fresh-seed holdout report](calibration/holdout.md) and [raw evidence](calibration/holdout.json): 10 additional maps, seed 40261226, same selector/settings and frozen 1.75 curve. All aggregate and individual independent-audit checks pass; all 10 full-clear certificates replayed. No refitting or reselection based on holdout audit results.
 - Unit tests regenerate every map and replay every certificate through the actual game engine.
 - Initial count/geometry-only proposals were unreliable and required excessive multipliers; retaining only a hand-picked sample would not solve that. The measured selector is part of the generator.
-- Training acceptance checks pass on independent audit attempts. Fresh-seed validation is recorded separately; this is not a claim of a universally calibrated endless curve.
+- Training and fresh-seed acceptance checks pass: 40 maps, 15,360 independent audit attempts, all 40 attainable maxima certified. Training used 38,502 total simulations / 462 s; holdout 23,341 / 341 s on this host (includes selection/certification work). These are initial five-tier results, not a claim of a universally calibrated endless curve.
 - Screening takes substantial offline simulation time. A production phone implementation needs a worker/background pipeline or separately validated fast approximation; this tool is not yet suitable for instant fresh-game generation.
 - Extreme tiers have not been calibrated. Proposal parameters saturate and numeric score multipliers eventually overflow; fail explicitly rather than claim infinite scaling.
 - Simulated-player rankings still require human playtesting. Level-wise payouts do not yet specify how a death affects an accumulated three-level trip or retry scoring.
