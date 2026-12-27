@@ -54,8 +54,8 @@ export const PROFILES = [
  * no hidden animals, future states, difficulty number, generator seed or food budget.
  * Oracle mode is a separate feasibility diagnostic, NEVER a difficulty observation.
  */
-export function createPlayer(species: Species, seed: number, profileIndex: number, oracle = false) {
-  const rng = random(seed), profile = PROFILES[profileIndex % PROFILES.length];
+export function createPlayer(species: Species, seed: number, profileIndex: number, oracle = false, exitOnly = false) {
+  const rng = random(seed), profile = exitOnly ? { name: 'exit', risk: 12, lapse: 0, effort: 0 } : PROFILES[profileIndex % PROFILES.length];
   const remembered = new Map<string, Point & { kind: FoodKind }>(), visits = new Map<string, number>();
   return (o: Observation): Action => {
     const index = (p: Point) => p.y * o.width + p.x;
@@ -70,7 +70,7 @@ export function createPlayer(species: Species, seed: number, profileIndex: numbe
       if (!lapse && o.predators.some(s => s.to && key(s.to) === key(p))) return 1e5;
       return o.predators.reduce((n, s) => n + Math.max(0, 4 - distance(p, s.to ?? s.from)) * (lapse ? 0 : profile.risk), 0);
     };
-    const returning = !oracle && o.turn >= o.width * o.height * profile.effort;
+    const returning = exitOnly || (!oracle && o.turn >= o.width * o.height * profile.effort);
     const costs = Array<number>(o.width * o.height).fill(Infinity);
     const first = Array<number>(costs.length).fill(-1), queue = new Heap();
     costs[index(o.position)] = 0; queue.push({ index: index(o.position), cost: 0 });

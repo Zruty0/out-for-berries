@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "calibrate": "node tools/calibrate.mjs",
+    "tune:direct": "node tools/direct.mjs",
     "test:e2e": "playwright test",
     "check": "npm run build && npm test && npm run test:e2e"
   },
