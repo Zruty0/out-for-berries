@@ -46,7 +46,7 @@ test('every new walk requires a fresh icon choice; cancel and resume protect the
   await startNewTrip(page, 'Snake');
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   expect((await saved(page)).species).toBe('snake');
-  await expect(page.getByRole('heading', { name: 'Woodland trail 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Woodland 1' })).toBeVisible();
   await expect(page.locator('.controls button')).toHaveCount(3);
 });
 test('icon chooser fits a small phone, supports keyboard selection and never starts without a choice', async ({ page }, info) => {

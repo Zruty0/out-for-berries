@@ -1,12 +1,12 @@
 import { createEngine } from '../game/engine';
-import type { Action } from '../game/types';
+import type { Action, GeneratedTrip } from '../game/types';
 import type { DirectMap } from './direct-generator';
 
 /** One bounded replay of the constructed escape path; no difficulty measurement or map selection. */
-export function certifyTrip(maps: readonly DirectMap[]) {
+export function certifyTrip(maps: readonly DirectMap[], trip?: GeneratedTrip) {
   if (!maps.length || maps.some(m => m.species !== maps[0].species)) throw Error('Invalid trip catalog');
   const engine = createEngine({ mouse: maps.map(m => m.level), snake: maps.map(m => m.level) });
-  let state = engine.newGame(maps[0].species);
+  let state = engine.newGame(maps[0].species, trip);
   const actions: Action[] = [];
   for (const [i, map] of maps.entries()) {
     if (map.escapeRoute.length < 2) return { status: 'uncertified', turns: actions.length, actions };

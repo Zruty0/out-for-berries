@@ -19,6 +19,7 @@ export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' = 'Mous
   await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
   await press(page.getByRole('button', { name: animal, exact: true }).locator('canvas'));
   await press(page.getByRole('button', { name: 'Go', exact: true }));
+  await expect(page.locator('#board, #confirm[open], [data-action="retry-generation"]:not([hidden])')).toBeVisible();
 }
 
 

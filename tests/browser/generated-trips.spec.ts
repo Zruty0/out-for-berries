@@ -6,8 +6,10 @@ import { test, startNewTrip } from './fixtures';
 import { act, newGame, totalScore } from '../../src/game/engine';
 import { decodeSave, SAVE_KEY, difficultyBestKey } from '../../src/game/storage';
 import { completionStar, maximumScore, formatScore, starLabel, starGlyphs } from '../../src/game/awards';
-import { POOL_KEY } from '../../src/trail-pool';
-import { TRAIL_PRESETS } from '../../src/game/trail-presets';
+import { directScoreCeiling } from '../../src/game/scoring';
+import { prepareTrip } from '../../src/game/prepare-trip';
+import { generateDirectTrip } from '../../src/calibration/direct-generator';
+import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { Action, GameState, Species } from '../../src/game/types';
 const evidence = JSON.parse(readFileSync(new URL('../../calibration/training.json', import.meta.url), 'utf8')) as {
   maps: { species: Species; difficulty: number; seed: number; fullClearWitness: { actions: Action[] } }[];
@@ -15,6 +17,9 @@ const evidence = JSON.parse(readFileSync(new URL('../../calibration/training.jso
 const saved = (page: Page): Promise<GameState> => page.evaluate(k => JSON.parse(localStorage.getItem(k)!), SAVE_KEY);
 async function seed(page: Page, state: GameState): Promise<void> {
   await page.addInitScript(({ key, raw }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, raw); }, { key: SAVE_KEY, raw: JSON.stringify(state) });
+}
+async function credit(page: Page, species: Species, level: number): Promise<void> {
+  await page.addInitScript(key => localStorage.setItem(key, 'bronze'), 'out-for-berries:best:' + species + ':d' + level + ':v1:star');
 }
 function completed(species: Species, difficulty: number): GameState {
   const maps = evidence.maps.filter(m => m.species === species && m.difficulty === difficulty);
@@ -26,7 +31,8 @@ function completed(species: Species, difficulty: number): GameState {
   expect(s.status).toBe('won'); return s;
 }
 for (const species of ['mouse', 'snake'] as const) {
-  test(species + ' difficulty selection creates a generated trip and reload/cancel preserve it', async ({ page }, info) => {
+  test(species + ' level selection creates an ascending trip and reload/cancel preserve it', async ({ page }, info) => {
+    await credit(page,species,4); // Existing completion migrates: levels through five are selectable.
     await page.goto('./'); await page.getByRole('button', { name: 'New trail' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
     for (let d = 1; d <= 5; d++) {
@@ -34,19 +40,21 @@ for (const species of ['mouse', 'snake'] as const) {
       await expect(page.locator('[data-level="' + d + '"]')).toHaveAttribute('aria-pressed', 'true');
       expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
     }
-    await expect(page.locator('.animal-choice')).not.toContainText(/fresh trails|Ready to go|Choose an icon|Choose an animal and difficulty|%|multiplier/i);
+    await expect(page.locator('[data-level="6"]')).toBeDisabled();
+    await expect(page.locator('.animal-choice')).not.toContainText(/fresh trails|Ready to go|Choose an icon|%|multiplier/i);
     await expect(page.locator('.choice-summary, .difficulty-summary')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.setViewportSize({ width: 320, height: 568 });
     const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
     expect(go.y + go.height).toBeLessThanOrEqual(568);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
-    await page.screenshot({ path: info.outputPath(species + '-difficulty-selector.png'), fullPage: true });
+    await page.screenshot({ path: info.outputPath(species + '-level-selector.png'), fullPage: true });
     await page.getByRole('button', { name: 'Go', exact: true }).click();
+    await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
-    expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
-    expect(maximumScore(before)).toBeCloseTo(480 * 1.025 ** 4, 10);
-    await expect(page.locator('#trail-number')).toHaveText('Difficulty 5 · Trail 1 / 3');
+    expect(before.trip?.version).toBe(2); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
+    expect(maximumScore(before)).toBeCloseTo(directScoreCeiling(species,5), 10);
+    await expect(page.locator('#trail-number')).toHaveText('Level 5 · Trail 1 / 3');
+    await expect(page.locator('#trail-name')).toHaveText('Woodland 5');
     await page.getByRole('button', { name: /^Wait/ }).click();
     const after = await saved(page); expect(after.turn).toBe(1);
     await page.reload(); await page.getByRole('button', { name: 'Continue trip' }).click();
@@ -94,52 +102,78 @@ for (const species of ['mouse', 'snake'] as const) {
     expect(await page.evaluate(k => Number(localStorage.getItem(k)), difficultyBestKey(species, 2))).toBe(totalScore(state));
   });
 
-  test(species + ' completes all three generated trails through actual controls', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Full generated input journey once per animal; other engines cover generated saves/endings and native workers.');
-    test.setTimeout(120000);
-    const maps = evidence.maps.filter(m => m.species === species && m.difficulty === 2);
-    await page.addInitScript(({ key, id, seeds }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ [id]: { ready: seeds, used: [] } })); },
-      { key: POOL_KEY, id: species + ':2', seeds: maps.map(m => m.seed) });
-    await page.goto('./');
-    await page.getByRole('button', { name: 'New trail' }).click();
-    await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
-    await page.locator('[data-level="2"]').click(); await page.getByRole('button', { name: 'Go', exact: true }).click();
-    for (let i = 0; i < 3; i++) {
-      for (const a of maps[i].fullClearWitness.actions) {
-        if (a.type === 'wait' || a.type === 'hide') await page.locator('[data-action="' + a.type + '"]').click();
-        else if (a.type === 'move') await page.keyboard.press(a.dy < 0 ? 'ArrowUp' : a.dy > 0 ? 'ArrowDown' : a.dx < 0 ? 'ArrowLeft' : 'ArrowRight');
-        else if (a.type === 'pounce') {
-          const key = a.dx && a.dy ? a.dy < 0 ? a.dx < 0 ? 'q' : 'e' : a.dx < 0 ? 'z' : 'c'
-            : 'Shift+' + (a.dy < 0 ? 'ArrowUp' : a.dy > 0 ? 'ArrowDown' : a.dx < 0 ? 'ArrowLeft' : 'ArrowRight');
-          await page.keyboard.press(key);
-        }
-      }
-      if (i < 2) {
-        await expect(page.getByRole('heading', { name: 'A little closer.' })).toBeVisible();
-        await expect(page.getByRole('img', { name: /stars?$/ })).toHaveCount(0);
-        await page.getByRole('button', { name: 'On to the next trail' }).click();
-        await expect(page.locator('#score')).toHaveText(String(160 * (i + 1)));
-        await expect(page.getByTestId('score-multiplier')).toHaveCount(0);
+
+  test(species + ' completes maps 2 3 4 through actual controls and unlocks only level 3', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'One real-input journey per animal; every engine covers selection, saves, awards and native workers.');
+    const trip = prepareTrip({ species, difficulty:2, baseSeed:90261227, exclude:[] });
+    const maps = generateDirectTrip(species,2,trip.seeds), proof = certifyTrip(maps,trip);
+    expect(proof.status).toBe('survived');
+    await credit(page,species,1);
+    await page.addInitScript(seeds => {
+      window.Worker = class {
+        onmessage: ((e:{data:unknown})=>void)|null=null; onerror=null;
+        postMessage(){ queueMicrotask(()=>this.onmessage?.({data:{type:'ready',seeds}})); } terminate(){}
+      } as unknown as typeof Worker;
+    },trip.seeds);
+    await page.goto('./'); await startNewTrip(page,species === 'mouse' ? 'Mouse' : 'Snake');
+    let expected = newGame(species,trip);
+    for (const action of proof.actions) {
+      if (action.type === 'continue') {
+        await expect(page.getByRole('heading',{name:'A little closer.'})).toBeVisible();
+        await expect(page.getByRole('img',{name:/stars?$/})).toHaveCount(0);
+        expect(await page.evaluate(k=>localStorage.getItem(k),'out-for-berries:best:'+species+':d2:v1:star')).toBeNull();
+        await page.getByRole('button',{name:'On to the next trail'}).click();
+      } else if (action.type === 'move') await page.keyboard.press(action.dy < 0 ? 'ArrowUp' : action.dy > 0 ? 'ArrowDown' : action.dx < 0 ? 'ArrowLeft' : 'ArrowRight');
+      else throw Error('Escape proof should only walk and continue');
+      expected = act(expected,action).state;
+      if (action.type === 'continue') {
+        await expect(page.locator('#trail-name')).toHaveText('Woodland '+(2+expected.levelIndex));
+        await expect(page.locator('#score')).toHaveText(formatScore(totalScore(expected)));
       }
     }
-    await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
-    await expect(page.getByRole('img', { name: '3 gold stars', exact: true })).toBeVisible();
-    await expect(page.getByTestId('final-score')).toHaveText('492');
+    await expect(page.getByRole('heading',{name:'Home, at last.'})).toBeVisible();
+    expect(await saved(page)).toEqual(expected);
+    await expect(page.getByTestId('final-score')).toHaveText(formatScore(totalScore(expected)));
+    await page.getByRole('button',{name:'New trail'}).click();
+    await page.getByRole('button',{name:species === 'mouse' ? 'Mouse' : 'Snake',exact:true}).click();
+    await expect(page.locator('[data-level="2"] .level-star')).toHaveText(starGlyphs(completionStar(expected)));
+    await expect(page.locator('[data-level="3"]')).toBeEnabled();
+    await expect(page.locator('[data-level="3"]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('[data-level="4"]')).toBeDisabled();
+    await page.getByRole('button',{name:species === 'mouse' ? 'Snake' : 'Mouse',exact:true}).click();
+    await expect(page.locator('[data-level="1"]')).toBeEnabled();
+    await expect(page.locator('[data-level="2"]')).toBeDisabled();
   });
 }
-
+test('a new player starts each animal at level one and cannot activate locked levels', async ({page})=>{
+  await page.goto('./'); await page.getByRole('button',{name:'New trail'}).click();
+  await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
+  for(const name of ['Mouse','Snake']) {
+    await page.getByRole('button',{name,exact:true}).click();
+    await expect(page.locator('[data-level="1"]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('[data-level="2"]')).toBeDisabled();
+    await expect(page.locator('[data-level="2"]')).toHaveAccessibleName('Level 2, locked');
+  }
+});
+test('many earned levels stay reachable without overflowing the small-screen chooser',async({page})=>{
+  await credit(page,'mouse',97); await page.goto('./'); await page.getByRole('button',{name:'New trail'}).click();
+  await page.getByRole('button',{name:'Mouse',exact:true}).click();
+  await page.setViewportSize({width:320,height:568});
+  await expect(page.locator('[data-level="98"]')).toBeEnabled();
+  await expect(page.locator('[data-level="98"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-level="1"]').click();
+  await expect(page.locator('[data-level="1"]')).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
+});
 test('pending generation can fail or be cancelled without replacing a saved trip', async ({ page }) => {
-  const old = newGame(), stock = TRAIL_PRESETS[0].seeds;
-  await seed(page, old);
-  await page.addInitScript(({ key, seeds }) => {
-    localStorage.setItem(key, JSON.stringify({ 'mouse:1': { ready: [], used: seeds } }));
+  const old = newGame(); await seed(page,old);
+  await page.addInitScript(() => {
     window.Worker = class {
-      onmessage: ((e: { data: unknown }) => void) | null = null;
-      onerror = null;
-      postMessage() { queueMicrotask(() => this.onmessage?.({ data: { type: 'error', message: 'Test generation unavailable' } })); }
-      terminate() {}
+      onmessage: ((e: { data: unknown }) => void) | null = null; onerror = null;
+      postMessage() { queueMicrotask(() => this.onmessage?.({ data: { type: 'error', message: 'Test generation unavailable' } })); } terminate() {}
     } as unknown as typeof Worker;
-  }, { key: POOL_KEY, seeds: [...stock] });
+  });
   await page.goto('./'); await startNewTrip(page);
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Finding fresh trails…' })).toBeVisible();
@@ -153,14 +187,15 @@ test('pending generation can fail or be cancelled without replacing a saved trip
   await page.getByRole('button', { name: 'Continue trip' }).click();
   expect(await saved(page)).toEqual(old);
 });
-
-test('fresh trips consume unused maps instead of cycling the calibration stock', async ({ page }) => {
+test('fresh trips never reuse consumed seeds across starts and reloads', async ({ page }) => {
   await page.addInitScript(() => {
     let next = 123456789;
     window.Worker = class {
-      onmessage: ((e: { data: unknown }) => void) | null = null;
-      onerror = null; stopped = false;
-      postMessage() { queueMicrotask(() => { if (!this.stopped) this.onmessage?.({ data: { type: 'ready', seed: next++ } }); }); }
+      onmessage: ((e: { data: unknown }) => void) | null = null; onerror = null; stopped = false;
+      postMessage(request:{exclude:number[]}) {
+        const seeds:number[]=[]; while(seeds.length<3) { const seed=next++; if(!request.exclude.includes(seed)) seeds.push(seed); }
+        queueMicrotask(() => { if (!this.stopped) this.onmessage?.({ data: { type: 'ready', seeds } }); });
+      }
       terminate() { this.stopped = true; }
     } as unknown as typeof Worker;
   });
@@ -168,50 +203,49 @@ test('fresh trips consume unused maps instead of cycling the calibration stock',
   const first = await saved(page);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
   await startNewTrip(page); await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await expect(page.locator('#board')).toBeVisible();
   const second = await saved(page);
   expect(second.trip!.seeds.some(s => first.trip!.seeds.includes(s))).toBe(false);
-  expect(second.trip!.seeds).toContain(123456789);
   await page.reload(); await page.getByRole('button', { name: 'Continue trip' }).click();
   expect(await saved(page)).toEqual(second);
+  await page.getByRole('button',{name:'Out for Berries home'}).click();
+  await startNewTrip(page); await page.getByRole('button',{name:'Start fresh',exact:true}).click();
+  await expect(page.locator('#board')).toBeVisible();
+  const third=await saved(page);
+  expect(third.trip!.seeds.some(s=>[...first.trip!.seeds,...second.trip!.seeds].includes(s))).toBe(false);
 });
-
-test('the shipped native worker simulates and certifies a map without blocking the page', async ({ page }) => {
-  test.setTimeout(120000);
-  await page.goto('./');
-  const workerEvent = page.waitForEvent('worker');
-  await startNewTrip(page);
-  const worker = await workerEvent, url = worker.url();
-  await page.getByRole('button', { name: 'Out for Berries home' }).click(); // stop background work before the controlled native run
-  const result = await page.evaluate(async url => {
-    return new Promise<{ seed: number; ticks: number }>((resolve, reject) => {
-      const worker = new Worker(url, { type: 'module' }); let ticks = 0;
-      const timer = setInterval(() => ticks++, 20);
-      const timeout = setTimeout(() => { worker.terminate(); clearInterval(timer); reject(Error('Worker budget exceeded')); }, 100000);
-      const stop = () => { worker.terminate(); clearInterval(timer); clearTimeout(timeout); };
-      worker.onerror = () => { stop(); reject(Error('Worker failed')); };
-      worker.onmessage = ({ data }) => {
-        if (data.type === 'ready') { stop(); resolve({ seed: data.seed, ticks }); }
-        if (data.type === 'error') { stop(); reject(Error(data.message)); }
-      };
-      worker.postMessage({ species: 'mouse', difficulty: 1, baseSeed: 20261226, exclude: [] });
-    });
-  }, url);
-  expect(result.seed).toBeGreaterThan(0); expect(result.ticks).toBeGreaterThan(5);
-  await expect(page.getByRole('heading', { name: 'Out for Berries' })).toBeVisible();
+test('the shipped direct worker prepares a high-level trip without blocking the page', async ({ page }) => {
+  test.setTimeout(90000); await page.goto('./');
+  const workerEvent=page.waitForEvent('worker'); await startNewTrip(page);
+  const url=(await workerEvent).url();
+  expect(url).toContain('direct.worker');
+  await page.getByRole('button',{name:'Out for Berries home'}).click();
+  const result=await page.evaluate(async url=>new Promise<{seeds:number[];ticks:number}>((resolve,reject)=>{
+    const worker=new Worker(url,{type:'module'}); let ticks=0;
+    const timer=setInterval(()=>ticks++,10);
+    const timeout=setTimeout(()=>{stop();reject(Error('Worker budget exceeded'));},45000);
+    const stop=()=>{worker.terminate();clearInterval(timer);clearTimeout(timeout);};
+    worker.onerror=()=>{stop();reject(Error('Worker failed'));};
+    worker.onmessage=({data})=>{
+      if(data.type==='ready'){stop();resolve({seeds:data.seeds,ticks});}
+      if(data.type==='error'){stop();reject(Error(data.message));}
+    };
+    worker.postMessage({species:'mouse',difficulty:98,baseSeed:20261227,exclude:[]});
+  }),url);
+  expect(result.seeds).toHaveLength(3); expect(result.ticks).toBeGreaterThan(0);
+  await expect(page.getByRole('heading',{name:'Out for Berries'})).toBeVisible();
 });
-
 test('another tab cannot be overwritten by a late generation result', async ({ page, context }) => {
   const old = newGame(); await seed(page, old);
-  await page.addInitScript(key => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ 'mouse:1': { ready: [101, 102], used: [] } }));
+  await page.addInitScript(() => {
     window.Worker = class {
       onmessage: ((event: { data: unknown }) => void) | null = null; onerror = null;
       postMessage() {
-        (window as unknown as { lateTrail: () => void }).lateTrail = () => this.onmessage?.({ data: { type: 'ready', seed: 103 } });
+        (window as unknown as { lateTrail: () => void }).lateTrail = () => this.onmessage?.({ data: { type: 'ready', seeds: [101,102,103] } });
       }
       terminate() {}
     } as unknown as typeof Worker;
-  }, POOL_KEY);
+  });
   await page.goto('./'); await startNewTrip(page);
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Finding fresh trails…' })).toBeVisible();
@@ -224,6 +258,5 @@ test('another tab cannot be overwritten by a late generation result', async ({ p
   expect(await saved(page)).toEqual(replacement);
   await page.getByRole('button', { name: 'Reload saved trip' }).click();
   await page.getByRole('button', { name: 'Continue trip' }).click();
-  await expect(page.locator('#pounce')).toBeVisible();
-  await other.close();
+  await expect(page.locator('#pounce')).toBeVisible(); await other.close();
 });

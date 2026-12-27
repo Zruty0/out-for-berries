@@ -1,0 +1,27 @@
+import { generateDirectTrip } from '../calibration/direct-generator';
+import { certifyTrip } from '../calibration/direct-viability';
+import { MAX_TRIP_LEVEL } from './generated';
+import type { GeneratedTrip, Species } from './types';
+
+export interface DirectRequest { species: Species; difficulty: number; baseSeed: number; exclude: number[] }
+export type DirectReply = { type: 'ready'; seeds: number[] } | { type: 'error'; message: string };
+const uint = (n: number) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+
+/** Bounded structural/escape checks only. No bot difficulty screening or full-clear claim. */
+export function prepareTrip(request: DirectRequest): GeneratedTrip {
+  if (!request || !['mouse', 'snake'].includes(request.species) || !Number.isInteger(request.difficulty)
+    || request.difficulty < 1 || request.difficulty > MAX_TRIP_LEVEL || !uint(request.baseSeed)
+    || !Array.isArray(request.exclude) || request.exclude.length > 10000 || !request.exclude.every(uint)) throw Error('Invalid trip request');
+  const excluded = new Set(request.exclude);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const seeds = [0, 1, 2].map(i => (request.baseSeed + attempt * 104729 + i * 99991) >>> 0);
+    if (seeds.some(seed => excluded.has(seed))) continue;
+    try {
+      const trip: GeneratedTrip = { version: 2, difficulty: request.difficulty, seeds };
+      const maps = generateDirectTrip(request.species, request.difficulty, seeds);
+      // Use real generated-trip state, including its deterministic prey phases.
+      if (certifyTrip(maps, trip).status === 'survived') return trip;
+    } catch { /* An invalid layout may be retried, never a measured difficulty miss. */ }
+  }
+  throw Error('This trip could not be prepared. Try again for fresh trails.');
+}

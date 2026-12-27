@@ -31,7 +31,7 @@ test('title and a fresh trip have no asset failures or removed help panel', asyn
   await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
   await expect(page.locator('#help')).toHaveCount(0);
   await startNewTrip(page);
-  await expect(page.getByRole('heading', { name: 'Woodland trail 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Woodland 1' })).toBeVisible();
   await expect(page.locator('#hide')).toBeEnabled();
   await page.screenshot({ path: info.outputPath('first-trail.png'), fullPage: true });
 });

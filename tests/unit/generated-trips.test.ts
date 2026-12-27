@@ -127,7 +127,7 @@ describe('generated three-trail progression and awards', () => {
     const state = newGame('mouse', { version: 1, difficulty: 1, seeds: TRAIL_PRESETS[0].seeds.slice(0, 3) });
     const before = levelOf(state);
     expect(decodeSave(JSON.stringify(state))).toEqual(state);
-    for (const bad of [{ version: 2, difficulty: 1, seeds: [1, 2, 3] }, { version: 1, difficulty: 6, seeds: [1, 2, 3] },
+    for (const bad of [{ version: 3, difficulty: 1, seeds: [1, 2, 3] }, { version: 1, difficulty: 6, seeds: [1, 2, 3] },
       { version: 1, difficulty: 1, seeds: [1, 1, 2] }, { version: 1, difficulty: 1, seeds: [-1, 2, 3] }, { version: 1, difficulty: 1, seeds: [1, 2] }])
       expect(decodeSave(JSON.stringify({ ...state, trip: bad }))).toBeNull();
     expect(decodeSave(JSON.stringify({ ...state, trip: { ...state.trip, seeds: [7, 8, 9] } }))).toBeNull();

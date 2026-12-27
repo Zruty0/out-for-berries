@@ -1,7 +1,8 @@
 import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleTiles } from './engine';
 import type { GameState, Level, Point, Species, Star, Tally } from './types';
-import { validTrip } from './generated';
-import { scoreMultiplier } from './scoring';
+import { MAX_TRIP_LEVEL, validTrip } from './generated';
+import { foodValue } from '../calibration/generator';
+import { directScoreCeiling, scoreMultiplier } from './scoring';
 import { completionStar, starRank } from './awards';
 
 export const SAVE_KEY = 'out-for-berries:run:v1';
@@ -45,7 +46,7 @@ export function decodeSave(raw: string): GameState | null {
         && (p.roamRecent === undefined || (Array.isArray(p.roamRecent) && p.roamRecent.length <= 12 && p.roamRecent.every(ground)));
     })) return null;
     if (!['playing', 'caught', 'between', 'won'].includes(String(v.status))) return null;
-    if (!point(v.mouse, level) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, MAX_SCORE)) return null;
+    if (!point(v.mouse, level) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
     if (!tally(v.tally, level) || tallyScore(v.tally) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
     if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && same(initial, f as unknown as Point)))) return null;
@@ -89,31 +90,55 @@ export function saveRun(storage: Store, state: GameState): boolean {
   try { storage.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
 // Keep obsolete steep-curve records untouched; they cannot be converted without their death counts.
-export const difficultyBestKey = (species: Species, difficulty?: number): string => difficulty === undefined ? bestKey(species) : 'out-for-berries:best:' + species + ':d' + difficulty + ':v2';
-export function loadBest(storage: Store, species: Species = 'mouse', difficulty?: number): number {
+export const difficultyBestKey = (species: Species, difficulty?: number, version = 1): string => difficulty === undefined ? bestKey(species) : 'out-for-berries:best:' + species + ':d' + difficulty + (version === 2 ? ':v3' : ':v2');
+export function loadBest(storage: Store, species: Species = 'mouse', difficulty?: number, version = 1): number {
   try {
-    const raw = storage.getItem(difficultyBestKey(species, difficulty));
+    const raw = storage.getItem(difficultyBestKey(species, difficulty, version));
     if (!raw || !/^\d+$/.test(raw)) return 0;
     const n = Number(raw);
     return difficulty === undefined ? integer(n, MAX_SCORE) ? n : 0
-      : integer(n, Math.round(480 * scoreMultiplier(difficulty))) ? n : 0;
+      : integer(n, Math.round(version === 2 ? directScoreCeiling(species, difficulty) : 480 * scoreMultiplier(difficulty))) ? n : 0;
   } catch { return 0; }
 }
 export function recordBest(storage: Store, state: GameState): number {
-  const previous = loadBest(storage, state.species, state.trip?.difficulty);
+  const previous = loadBest(storage, state.species, state.trip?.difficulty, state.trip?.version);
   if (state.status !== 'won') return previous;
   const best = Math.max(previous, totalScore(state));
-  try {
-    storage.setItem(difficultyBestKey(state.species ?? 'mouse', state.trip?.difficulty), String(best));
-    const star = completionStar(state), old = loadStar(storage, state.species ?? 'mouse', state.trip?.difficulty);
-    if (star && starRank(star) > starRank(old)) storage.setItem(starKey(state.species ?? 'mouse', state.trip?.difficulty), star);
-  } catch { /* A blocked store must not prevent the ending. */ }
+  const species = state.species ?? 'mouse', star = completionStar(state);
+  if (star) {
+    rememberStar(storage, species, state.trip?.difficulty, star);
+    // Classic authored homecomings also count as completing the first selectable level.
+    if (!state.trip) rememberStar(storage, species, 1, star);
+  }
+  try { storage.setItem(difficultyBestKey(species, state.trip?.difficulty, state.trip?.version), String(best)); }
+  catch { /* A blocked store must not prevent the ending. */ }
   return best;
 }
 // Earned completion awards remain valid across score-curve revisions.
 const starKey = (species: Species, difficulty?: number): string => (difficulty === undefined ? bestKey(species)
   : 'out-for-berries:best:' + species + ':d' + difficulty + ':v1') + ':star';
+const sessionStars = new WeakMap<Store, Map<string, Star>>();
 export function loadStar(storage: Store, species: Species, difficulty?: number): Star | null {
-  try { const s = storage.getItem(starKey(species, difficulty)); return s === 'bronze' || s === 'silver' || s === 'gold' ? s : null; } catch { return null; }
+  const key = starKey(species, difficulty), memory = sessionStars.get(storage)?.get(key) ?? null;
+  const classic = difficulty === 1 ? loadStar(storage, species) : null;
+  const cached = starRank(classic) > starRank(memory) ? classic : memory;
+  try {
+    const s = storage.getItem(key), saved = s === 'bronze' || s === 'silver' || s === 'gold' ? s : null;
+    return starRank(cached) > starRank(saved) ? cached : saved;
+  } catch { return cached; }
+}
+function rememberStar(storage: Store, species: Species, difficulty: number | undefined, star: Star): void {
+  const previous = loadStar(storage, species, difficulty), best = starRank(previous) > starRank(star) ? previous! : star;
+  let memory = sessionStars.get(storage);
+  if (!memory) { memory = new Map(); sessionStars.set(storage, memory); }
+  memory.set(starKey(species, difficulty), best);
+  try { storage.setItem(starKey(species, difficulty), best); } catch { /* Keep this session's completion even without storage. */ }
+}
+export function highestCompletedLevel(storage: Store, species: Species): number {
+  for (let level = MAX_TRIP_LEVEL; level >= 1; level--) if (loadStar(storage, species, level)) return level;
+  return loadStar(storage, species) ? 1 : 0;
+}
+export function unlockedLevel(storage: Store, species: Species): number {
+  return Math.min(MAX_TRIP_LEVEL, highestCompletedLevel(storage, species) + 1);
 }
 export function currentLevelName(state: GameState): string { return levelOf(state).name; }

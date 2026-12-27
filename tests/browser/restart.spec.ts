@@ -73,7 +73,7 @@ for (const species of ['mouse', 'snake'] as const) {
     expect(fresh.levelIndex).toBe(0); expect(fresh.turn).toBe(0); expect(fresh.retries).toBe(0);
     expect(fresh.completed).toEqual([]); expect(fresh.levelScore).toBe(0);
     expect(fresh.trip?.difficulty).toBe(1);
-    await expect(page.locator('#trail-number')).toHaveText('Difficulty 1 · Trail 1 / 3');
+    await expect(page.locator('#trail-number')).toHaveText('Level 1 · Trail 1 / 3');
   });
   test(species + ' death still supports retrying the current trail with the same animal and banked progress', async ({ page }) => {
     const before = await caught(page, species);
