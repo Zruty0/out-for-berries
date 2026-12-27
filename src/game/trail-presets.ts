@@ -1,4 +1,5 @@
-// Certified starter stock and measured raw-score ceilings; see calibration/{training,holdout}.json.
+// Certified starter stock and screening-only ceilings; see calibration/{training,holdout}.json.
+// Independent audit outcomes must never influence candidate acceptance.
 export const TRAIL_PRESETS = [
   {
     "species": "mouse",
@@ -10,10 +11,10 @@ export const TRAIL_PRESETS = [
       40262235
     ],
     "raw": {
-      "n": 1152,
-      "mean": 117.89930555555556,
+      "n": 576,
+      "mean": 121.953125,
       "p5": -10,
-      "p50": 150,
+      "p50": 155,
       "p95": 160,
       "min": -10,
       "max": 160
@@ -29,10 +30,10 @@ export const TRAIL_PRESETS = [
       41310534
     ],
     "raw": {
-      "n": 1152,
-      "mean": 102.39149305555556,
+      "n": 576,
+      "mean": 100.3125,
       "p5": -10,
-      "p50": 140,
+      "p50": 135,
       "p95": 160,
       "min": -10,
       "max": 160
@@ -48,8 +49,8 @@ export const TRAIL_PRESETS = [
       40683169
     ],
     "raw": {
-      "n": 1152,
-      "mean": 76.33680555555556,
+      "n": 576,
+      "mean": 75.46006944444444,
       "p5": -10,
       "p50": 95,
       "p95": 160,
@@ -67,10 +68,10 @@ export const TRAIL_PRESETS = [
       42045655
     ],
     "raw": {
-      "n": 1152,
-      "mean": 56.80555555555556,
+      "n": 576,
+      "mean": 56.05034722222222,
       "p5": -10,
-      "p50": 75,
+      "p50": 65,
       "p95": 160,
       "min": -10,
       "max": 160
@@ -86,8 +87,8 @@ export const TRAIL_PRESETS = [
       40580458
     ],
     "raw": {
-      "n": 1152,
-      "mean": 38.802083333333336,
+      "n": 576,
+      "mean": 39.626736111111114,
       "p5": -10,
       "p50": -10,
       "p95": 145,
@@ -105,8 +106,8 @@ export const TRAIL_PRESETS = [
       41366967
     ],
     "raw": {
-      "n": 1152,
-      "mean": 120.69444444444444,
+      "n": 576,
+      "mean": 121.68402777777777,
       "p5": -10,
       "p50": 130,
       "p95": 160,
@@ -124,8 +125,8 @@ export const TRAIL_PRESETS = [
       51631418
     ],
     "raw": {
-      "n": 1152,
-      "mean": 89.02777777777777,
+      "n": 576,
+      "mean": 89.91319444444444,
       "p5": -10,
       "p50": 120,
       "p95": 160,
@@ -143,8 +144,8 @@ export const TRAIL_PRESETS = [
       41787901
     ],
     "raw": {
-      "n": 1152,
-      "mean": 72.62152777777777,
+      "n": 576,
+      "mean": 74.47916666666667,
       "p5": -10,
       "p50": 90,
       "p95": 160,
@@ -162,8 +163,8 @@ export const TRAIL_PRESETS = [
       43569303
     ],
     "raw": {
-      "n": 1152,
-      "mean": 57.23090277777778,
+      "n": 576,
+      "mean": 55.39930555555556,
       "p5": -10,
       "p50": 40,
       "p95": 160,
@@ -181,8 +182,8 @@ export const TRAIL_PRESETS = [
       41475732
     ],
     "raw": {
-      "n": 1152,
-      "mean": 34.0625,
+      "n": 576,
+      "mean": 39.670138888888886,
       "p5": -10,
       "p50": -10,
       "p95": 160,

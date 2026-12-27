@@ -9,8 +9,9 @@ import { POOL_KEY, TrailPool } from '../../src/trail-pool';
 import type { TrailWorker } from '../../src/trail-pool';
 import type { GenerationReply, GenerationRequest } from '../../src/generation.worker';
 import { TRAIL_PRESETS } from '../../src/game/trail-presets';
+import { summarize } from '../../src/calibration/metrics';
 const evidence = JSON.parse(readFileSync(new URL('../../calibration/training.json', import.meta.url), 'utf8')) as {
-  maps: { species: Species; difficulty: number; seed: number; fullClearWitness: { actions: Action[] } }[];
+  maps: { species: Species; difficulty: number; seed: number; screeningTrials: { raw: number }[]; fullClearWitness: { actions: Action[] } }[];
 };
 const memoryStore = (): Store => {
   const data = new Map<string, string>();
@@ -94,6 +95,14 @@ class FakeWorker implements TrailWorker {
   send(data: GenerationReply) { this.onmessage?.({ data } as MessageEvent<GenerationReply>); }
 }
 describe('fresh seed stock', () => {
+  it('uses only screening data for runtime acceptance ceilings, never independent audits', () => {
+    for (const preset of TRAIL_PRESETS) {
+      const raw = evidence.maps.filter(m => m.species === preset.species && m.difficulty === preset.difficulty)
+        .flatMap(m => m.screeningTrials.map(t => t.raw));
+      expect(preset.raw).toEqual(summarize(raw));
+      expect(preset.raw.n).toBe(576);
+    }
+  });
   it('starts immediately from certified stock, refills in a worker and never reuses consumed seeds', () => {
     const store = memoryStore(), worker = new FakeWorker(), pool = new TrailPool(store, () => worker);
     const first = pool.take('mouse', 1)!; expect(first).toHaveLength(3);

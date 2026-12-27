@@ -2,7 +2,7 @@
 
 The game now offers difficulties 1–5 and three generated trails per trip. The offline tooling and evidence below calibrate those choices; old authored saves still resume unchanged.
 
-Runtime generation uses certified starter stock (training/holdout seeds), consumed without reuse, plus a background worker that screens fresh proposals and verifies a full clear. The worker retains the 12-pilot / 192-selection fixed-policy protocol and checks against the selected tier's measured raw percentile ceilings. Independent 384-attempt audits remain offline. A pending batch shows progress and supports cancellation/error recovery without replacing the existing trip. Seeds, not entire map snapshots, are saved with generator version 1.
+Runtime generation uses certified starter stock (training/holdout seeds), consumed without reuse, plus a background worker that screens fresh proposals and verifies a full clear. The worker retains the 12-pilot / 192-selection fixed-policy protocol and checks against the selected tier's screening-only raw percentile ceilings. Independent audit outcomes never select runtime candidates. Independent 384-attempt audits remain offline. A pending batch shows progress and supports cancellation/error recovery without replacing the existing trip. Seeds, not entire map snapshots, are saved with generator version 1.
 
 ## Fixed contract
 - Two animals × five difficulty tiers × three specimen maps = 30 calibration maps.
