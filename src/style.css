@@ -129,3 +129,19 @@ dialog::backdrop { background: #071812d9; }
   .app-shell { box-shadow: 0 0 100px #07181280; border-inline: 1px solid #3c503b; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+.difficulty-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px; }
+.difficulty-picker button { min-width: 0; min-height: 50px; padding: 5px 2px; display: flex; justify-content: center; align-items: center; gap: 5px; }
+.difficulty-picker [aria-pressed="true"] { border-color: #dfd59b; background: #405a3e; box-shadow: inset 0 0 0 1px #dfd59b; }
+.difficulty-summary { font-size: .85rem; line-height: 1.5; margin: 6px 0; }
+.level-star { font-size: 1.05rem; }
+.unearned { color: #96a395; }
+.bronze { color: #e3ae7e; }
+.silver { color: #d2dbe1; }
+.gold { color: #f0d07c; }
+.completion-award { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0; }
+.completion-award > span { font-size: 2rem; }
+@media (max-height: 650px) {
+  .animal-choice .choice-summary { margin: 6px 0; }
+  .difficulty-picker { margin-top: 8px; }
+}

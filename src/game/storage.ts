@@ -1,5 +1,7 @@
 import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleTiles } from './engine';
-import type { GameState, Level, Point, Species, Tally } from './types';
+import type { GameState, Level, Point, Species, Star, Tally } from './types';
+import { validTrip, scoreMultiplier } from './generated';
+import { completionStar, starRank } from './awards';
 
 export const SAVE_KEY = 'out-for-berries:run:v1';
 export const BEST_KEY = 'out-for-berries:best:v1';
@@ -27,7 +29,8 @@ export function decodeSave(raw: string): GameState | null {
     if (raw.length > 100_000) return null;
     const v: unknown = JSON.parse(raw);
     if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake')) return null;
-    const levels = levelsFor(v.species as Species | undefined);
+    if (v.trip !== undefined && !validTrip(v.trip)) return null;
+    const levels = levelsFor(v.species as Species | undefined, v.trip);
     if (!integer(v.levelIndex, levels.length - 1)) return null;
     const level = levels[v.levelIndex];
     if (v.species === 'snake') {
@@ -84,19 +87,29 @@ export function loadRun(storage: Store): { state: GameState | null; warning: str
 export function saveRun(storage: Store, state: GameState): boolean {
   try { storage.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
-export function loadBest(storage: Store, species: Species = 'mouse'): number {
+export const difficultyBestKey = (species: Species, difficulty?: number): string => difficulty === undefined ? bestKey(species) : 'out-for-berries:best:' + species + ':d' + difficulty + ':v1';
+export function loadBest(storage: Store, species: Species = 'mouse', difficulty?: number): number {
   try {
-    const raw = storage.getItem(bestKey(species));
-    if (!raw || !/^\d+$/.test(raw)) return 0;
+    const raw = storage.getItem(difficultyBestKey(species, difficulty));
+    if (!raw || !(difficulty === undefined ? /^\d+$/ : /^\d+(\.\d+)?$/).test(raw)) return 0;
     const n = Number(raw);
-    return integer(n, MAX_SCORE) ? n : 0;
+    return difficulty === undefined ? integer(n, MAX_SCORE) ? n : 0
+      : Number.isFinite(n) && n >= 0 && n <= 480 * scoreMultiplier(difficulty) ? n : 0;
   } catch { return 0; }
 }
 export function recordBest(storage: Store, state: GameState): number {
-  const previous = loadBest(storage, state.species);
+  const previous = loadBest(storage, state.species, state.trip?.difficulty);
   if (state.status !== 'won') return previous;
   const best = Math.max(previous, totalScore(state));
-  try { storage.setItem(bestKey(state.species), String(best)); } catch { /* A blocked store must not prevent the ending. */ }
+  try {
+    storage.setItem(difficultyBestKey(state.species ?? 'mouse', state.trip?.difficulty), String(best));
+    const star = completionStar(state), old = loadStar(storage, state.species ?? 'mouse', state.trip?.difficulty);
+    if (star && starRank(star) > starRank(old)) storage.setItem(starKey(state.species ?? 'mouse', state.trip?.difficulty), star);
+  } catch { /* A blocked store must not prevent the ending. */ }
   return best;
+}
+const starKey = (species: Species, difficulty?: number): string => difficultyBestKey(species, difficulty) + ':star';
+export function loadStar(storage: Store, species: Species, difficulty?: number): Star | null {
+  try { const s = storage.getItem(starKey(species, difficulty)); return s === 'bronze' || s === 'silver' || s === 'gold' ? s : null; } catch { return null; }
 }
 export function currentLevelName(state: GameState): string { return levelOf(state).name; }

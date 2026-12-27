@@ -2,13 +2,16 @@ import './style.css';
 import { GameSounds, soundForAction } from './sounds';
 import { act, canHide, canPounce, exitHint, FOOD_KINDS, isSnake, key, levelOf, levelsFor, nearbyThreat, newGame, passable, planPrey, planSnakes, pouncePath, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
-import { loadBest, loadRun, recordBest, SAVE_KEY, saveRun } from './game/storage';
+import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState, Species } from './game/types';
 import { spritesReady } from './sprites';
 import { drawBoard, drawNest, drawMouse, drawPlayerSnake } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
+import { completionStar, maximumScore, formatScore } from './game/awards';
+import { scoreMultiplier } from './game/generated';
+import { TrailPool } from './trail-pool';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
@@ -22,8 +25,11 @@ let state: GameState | null = loaded.state;
 let warning = loaded.warning;
 let saveConflict = false;
 let selectedSpecies: Species | null = null;
-let best = loadBest(storage, state?.species);
-let screen: 'title' | 'choose' | 'run' = 'title';
+let selectedDifficulty = state?.trip?.difficulty ?? 1;
+let best = loadBest(storage, state?.species, state?.trip?.difficulty);
+let screen: 'title' | 'choose' | 'generating' | 'run' = 'title';
+const trails = new TrailPool(storage, () => new Worker(new URL('./generation.worker.ts', import.meta.url), { type: 'module' }));
+let generationSave: string | null | undefined;
 let choiceReturn: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
@@ -65,7 +71,7 @@ function shell(body: string, playing = false): void {
 function renderChoice(): void {
   shell(`<section class="animal-choice">
     <span class="eyebrow">A new woodland walk</span><h1>Choose your animal</h1>
-    <p>Tap an animal, then Go.</p>
+    <p>Choose an animal and difficulty, then Go.</p>
     <div class="species-picker" role="group" aria-label="Animal for new trip">
       ${(['mouse', 'snake'] as const).map(species => `<button data-action="choose-${species}" aria-label="${species === 'mouse' ? 'Mouse' : 'Snake'}" aria-pressed="${selectedSpecies === species}">
         <canvas width="240" height="240" data-animal="${species}" aria-hidden="true"></canvas>
@@ -73,6 +79,11 @@ function renderChoice(): void {
         <span>${species === 'mouse' ? 'Berries, seeds & beetles' : 'Mice, eggs & lizards'}</span>
       </button>`).join('')}
     </div>
+    <div class="difficulty-picker" role="group" aria-label="Difficulty">${[1, 2, 3, 4, 5].map(d => {
+      const star = selectedSpecies ? loadStar(storage, selectedSpecies, d) : null;
+      return `<button data-action="difficulty" data-level="${d}" aria-label="Difficulty ${d}${star ? ', ' + star + ' star' : ''}" aria-pressed="${selectedDifficulty === d}">${d}<span class="level-star ${star ?? 'unearned'}" aria-hidden="true">${star ? '★' : '☆'}</span></button>`;
+    }).join('')}</div>
+    <p class="difficulty-summary">3 fresh trails · ×${formatScore(scoreMultiplier(selectedDifficulty))} points<br><span class="muted">★ Bronze: survive · Silver: 50% · Gold: 90%</span></p>
     <p class="choice-summary" aria-live="polite">${selectedSpecies ? (selectedSpecies === 'mouse' ? 'Mouse' : 'Snake') + ' selected. Ready to go.' : 'Choose an icon to get started.'}</p>
     <div class="button-row"><button class="quiet" data-action="cancel-choice">Back</button>
     <button class="primary" data-action="go" ${selectedSpecies ? '' : 'disabled'}>Go <span aria-hidden="true">→</span></button></div>
@@ -85,7 +96,7 @@ function renderChoice(): void {
 }
 function renderTitle(): void {
   const titleSpecies = state?.species ?? 'mouse';
-  best = loadBest(storage, titleSpecies);
+  best = loadBest(storage, titleSpecies, state?.trip?.difficulty);
   const resume = !!state;
   shell(`<section class="title-card">
     <span class="eyebrow">A woodland errand</span>
@@ -93,12 +104,12 @@ function renderTitle(): void {
     <p class="tagline">Little mouths. Big wilderness.</p>
     <canvas class="story-art" id="story-art" role="img" aria-label="${titleSpecies === 'snake' ? 'A snake among woodland leaves' : 'A little wood mouse among berries and woodland leaves'}"></canvas>
     <p class="intro-copy">Take the long way home.<br>Just remember who’s waiting.</p>
-    ${resume ? `<p class="saved-animal">Saved trip: ${state!.species ?? 'mouse'}</p>` : ''}
+    ${resume ? `<p class="saved-animal">Saved trip: ${state!.species ?? 'mouse'}${state!.trip ? ' · Difficulty ' + state!.trip.difficulty : ''}</p>` : ''}
     <div class="title-actions">
       ${resume ? `<button class="primary wide" data-action="resume">${state!.status === 'won' ? 'View homecoming' : 'Continue trip'} <span aria-hidden="true">→</span></button>
       <button class="quiet wide" data-action="new">New trail</button>` : '<button class="primary wide" data-action="new">New trail <span aria-hidden="true">→</span></button>'}
     </div>
-    <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${best}</strong></span>` : ''}</div>
+    <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${formatScore(best)}</strong></span>` : ''}</div>
     <span class="prototype-label">Two woodland lives · prototype 0.2</span>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
@@ -140,9 +151,9 @@ function updatePlaying(): void {
   if (!state) return;
   const level = levelOf(state);
   plans = planSnakes(state); preyPlans = planPrey(state, plans);
-  $('#trail-number').textContent = 'Trail ' + (state.levelIndex + 1) + ' / ' + levelsFor(state.species).length;
+  $('#trail-number').textContent = (state.trip ? 'Difficulty ' + state.trip.difficulty + ' · ' : '') + 'Trail ' + (state.levelIndex + 1) + ' / ' + levelsFor(state.species, state.trip).length;
   $('#trail-name').textContent = level.name;
-  $('#score').textContent = String(totalScore(state));
+  $('#score').textContent = formatScore(totalScore(state));
   $('#turn').textContent = String(state.turn);
   $('#exit-direction').textContent = exitHint(state);
   $('#cover').textContent = state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
@@ -216,12 +227,12 @@ function setZoom(next: number): void {
 function renderBetween(): void {
   const level = levelOf(state!);
   shell(`<section class="chapter-card">
-    <span class="eyebrow">Trail ${state!.levelIndex + 1} of ${levelsFor(state!.species).length} crossed</span>
+    <span class="eyebrow">Trail ${state!.levelIndex + 1} of ${levelsFor(state!.species, state!.trip).length} crossed</span>
     <div class="trail-glyph" aria-hidden="true">↟</div>
     <h1>A little closer.</h1>
     <p>${escape(level.name)} is behind you.<br>Your satchel is a little heavier.</p>
-    <div class="journey-dots" aria-label="${state!.levelIndex + 1} trails completed">${levelsFor(state!.species).map((_, i) => `<span class="${i <= state!.levelIndex ? 'done' : ''}"></span>`).join('')}</div>
-    <p class="muted">Next: ${escape(levelsFor(state!.species)[state!.levelIndex + 1].name)}<br>No nest yet. There’s more woodland ahead.</p>
+    <div class="journey-dots" aria-label="${state!.levelIndex + 1} trails completed">${levelsFor(state!.species, state!.trip).map((_, i) => `<span class="${i <= state!.levelIndex ? 'done' : ''}"></span>`).join('')}</div>
+    <p class="muted">Next: ${escape(levelsFor(state!.species, state!.trip)[state!.levelIndex + 1].name)}<br>No nest yet. There’s more woodland ahead.</p>
     <button class="primary wide" data-action="continue">On to the next trail →</button>
   </section>`);
 }
@@ -230,29 +241,43 @@ function renderCaught(): void {
     <span class="eyebrow">A close encounter</span><div class="trail-glyph danger" aria-hidden="true">!</div>
     <h1>Caught in the open.</h1>
     <p>The ${predatorName(state!)} found you.<br>Let’s try that trail another way.</p>
-    <p class="muted">Retry resets this trail’s food and points.<br>Your completed trails stay safe.</p>
+    <p class="muted">${state!.trip ? 'This attempt: −10 points. Collected food is lost.<br>' : ''}Retry resets this trail’s food and points.<br>Your completed trails stay safe.</p>
     <button class="primary wide" data-action="retry">Try this trail again →</button>
     <button class="quiet wide" data-action="new">Start from the beginning</button>
     <div class="note-card"><strong>A little field wisdom</strong><p>Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.</p></div>
   </section>`);
 }
 function renderWon(): void {
-  const s = state!;
+  const s = state!, star = completionStar(s)!, maximum = maximumScore(s);
+  const starName = star.charAt(0).toUpperCase() + star.slice(1);
   const food = Object.fromEntries(FOOD_KINDS.map(kind => [kind, s.completed.reduce((sum, r) => sum + (r.food[kind] ?? 0), 0)]));
   shell(`<section class="homecoming">
     <span class="eyebrow">The end of a very small adventure</span>
     <h1>Home, at last.</h1><p class="tagline">They heard you coming.</p>
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${isSnake(s) ? 'snake' : 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
-    <div class="final-score"><span>Dinner is served</span><strong data-testid="final-score">${totalScore(s)}</strong><span>foraging points</span></div>
+    <div class="completion-award ${star}" role="img" aria-label="${starName} star"><span aria-hidden="true">★</span><strong>${starName} star</strong></div>
+    <div class="final-score"><span>Dinner is served${s.trip ? ' · Difficulty ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong><span>of ${formatScore(maximum)} possible points</span></div>
     <div class="food-receipt">${isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
-    <p class="best-score">Best homecoming <strong>${best}</strong></p>
+    <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
     <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
   </section>`);
   drawNest($('#story-art'), true, s.species);
 }
+function renderGenerating(): void {
+  shell(`<section class="chapter-card"><span class="eyebrow">Difficulty ${selectedDifficulty}</span><h1>Finding fresh trails…</h1>
+    <p id="generation-status" role="status" aria-live="polite"></p><p class="muted">Checking the difficulty may take a minute.<br>Your saved trip stays safe until all three trails are ready.</p>
+    <button class="primary wide" data-action="retry-generation" hidden>Try again</button><button class="quiet wide" data-action="cancel-generation">Back</button></section>`);
+  updateGeneration();
+}
+function updateGeneration(): void {
+  if (screen !== 'generating' || !selectedSpecies) return;
+  $('#generation-status').textContent = saveConflict ? warning : trails.error || Math.min(3, trails.available(selectedSpecies, selectedDifficulty)) + ' of 3 trails ready.';
+  $<HTMLButtonElement>('[data-action="retry-generation"]').hidden = !trails.error || saveConflict;
+}
 function render(): void {
-  if (screen === 'choose') renderChoice();
+  if (screen === 'generating') renderGenerating();
+  else if (screen === 'choose') renderChoice();
   else if (screen === 'title' || !state) renderTitle();
   else if (state.status === 'playing') renderPlaying();
   else if (state.status === 'between') renderBetween();
@@ -274,7 +299,28 @@ function focusHeading(): void {
   const heading = app.querySelector<HTMLElement>('h1');
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
-function startFresh(): void { if (screen !== 'choose' || !selectedSpecies) return; if (saveConflict) { window.location.reload(); return; } stopSounds(); prepareSounds(); state = newGame(selectedSpecies); best = loadBest(storage, selectedSpecies); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
+function savedRaw(): string | null | undefined { try { return storage.getItem(SAVE_KEY); } catch { return undefined; } }
+function finishFresh(): boolean {
+  if (screen !== 'generating' || !selectedSpecies || saveConflict) return false;
+  if (savedRaw() !== generationSave) {
+    saveConflict = true; trails.stop(); warning = 'Another tab changed this trip. Reload its saved progress.'; render(); return false;
+  }
+  const seeds = trails.take(selectedSpecies, selectedDifficulty);
+  if (!seeds) return false;
+  stopSounds(); prepareSounds();
+  state = newGame(selectedSpecies, { version: 1, difficulty: selectedDifficulty, seeds });
+  best = loadBest(storage, selectedSpecies, selectedDifficulty); screen = 'run'; warning = '';
+  persist(); render(); focusHeading();
+  if (!document.hidden) trails.warm(selectedSpecies, selectedDifficulty);
+  return true;
+}
+function startFresh(): void {
+  if (screen !== 'choose' || !selectedSpecies) return;
+  if (saveConflict) { window.location.reload(); return; }
+  stopSounds(); generationSave = savedRaw(); screen = 'generating';
+  if (!finishFresh()) { render(); focusHeading(); trails.warm(selectedSpecies, selectedDifficulty); }
+}
+trails.onchange = () => { if (screen === 'generating' && !finishFresh()) updateGeneration(); };
 function directionInput(dx: number, dy: number): void { perform({ type: 'move', dx, dy }); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
@@ -296,13 +342,19 @@ app.addEventListener('click', event => {
     renderChoice();
     app.querySelector<HTMLButtonElement>('[data-action="' + action + '"]')?.focus({ preventScroll: true });
   }
+  else if (action === 'difficulty' && screen === 'choose') {
+    selectedDifficulty = Number(button.dataset.level); renderChoice();
+    app.querySelector<HTMLButtonElement>('[data-level="' + selectedDifficulty + '"]')?.focus({ preventScroll: true });
+  }
+  else if (action === 'cancel-generation') { trails.stop(); screen = 'choose'; render(); focusHeading(); }
+  else if (action === 'retry-generation' && selectedSpecies && !saveConflict) { trails.warm(selectedSpecies, selectedDifficulty); updateGeneration(); }
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
-  else if (action === 'home') { stopSounds(); screen = 'title'; render(); focusHeading(); }
-  else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
+  else if (action === 'home') { stopSounds(); trails.stop(); screen = 'title'; render(); focusHeading(); }
+  else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies, state?.trip?.difficulty); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
-    stopSounds(); choiceReturn = screen === 'run' ? 'run' : 'title';
+    stopSounds(); trails.stop(); choiceReturn = screen === 'run' ? 'run' : 'title';
     selectedSpecies = null; screen = 'choose'; render(); focusHeading();
   } else if (action === 'cancel-choice') { screen = choiceReturn; render(); focusHeading(); }
   else if (action === 'go' && screen === 'choose' && selectedSpecies) {
@@ -355,12 +407,18 @@ app.addEventListener('pointerup', event => {
 });
 app.addEventListener('close', () => { gesture.clear(); syncAnimation(); }, true);
 window.addEventListener('blur', () => gesture.clear());
-document.addEventListener('visibilitychange', () => { gesture.clear(); if (document.hidden) stopSounds(); syncAnimation(); });
+document.addEventListener('visibilitychange', () => {
+  gesture.clear();
+  if (document.hidden) { stopSounds(); trails.stop(); }
+  else if (screen === 'generating' && selectedSpecies && !saveConflict && !finishFresh()) trails.warm(selectedSpecies, selectedDifficulty);
+  else if (screen === 'run' && state?.trip && !saveConflict) trails.warm(state.species ?? 'mouse', state.trip.difficulty);
+  syncAnimation();
+});
 motion.addEventListener('change', () => { redrawBoard(); syncAnimation(); });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
   if (event.key === SAVE_KEY || event.key === null) {
-    saveConflict = true; stopSounds();
+    saveConflict = true; stopSounds(); trails.stop();
     warning = 'Another tab changed this trip. Play is paused to protect its progress.';
     const el = app.querySelector<HTMLElement>('.storage-warning');
     if (el) {

@@ -1,4 +1,5 @@
-import { distance, key, neighbors, passable, VALUES } from '../game/engine';
+import { distance, key, neighbors, passable } from '../game/geometry';
+import { VALUES } from '../game/food';
 import type { Level, Point, Species, Tile } from '../game/types';
 import { random, shuffle } from './random';
 

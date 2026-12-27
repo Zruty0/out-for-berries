@@ -37,8 +37,11 @@ export interface Level {
 export type Status = 'playing' | 'caught' | 'between' | 'won';
 export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
+export interface GeneratedTrip { version: 1; difficulty: number; seeds: number[] }
+export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState {
   version: 1;
+  trip?: GeneratedTrip;
   species?: Species;
   stillTurns?: number;
   prey?: Prey[];
