@@ -161,6 +161,8 @@ test('many earned levels stay reachable without overflowing the small-screen cho
   await page.setViewportSize({width:320,height:568});
   await expect(page.locator('[data-level="98"]')).toBeEnabled();
   await expect(page.locator('[data-level="98"]')).toHaveAttribute('aria-pressed','true');
+  const go = (await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;
+  expect(go.y+go.height).toBeLessThanOrEqual(568);
   await page.locator('[data-level="1"]').click();
   await expect(page.locator('[data-level="1"]')).toHaveAttribute('aria-pressed','true');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

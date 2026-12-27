@@ -68,6 +68,7 @@ for (const species of ['mouse', 'snake'] as const) {
     expect(await saved(page)).toEqual(before);
     await press(page.getByRole('button', { name: 'Go', exact: true }));
     await press(page.getByRole('button', { name: 'Start fresh', exact: true }));
+    await expect(page.locator('#board')).toBeVisible();
     const fresh = await saved(page);
     expect(fresh.species ?? 'mouse').toBe(species === 'mouse' ? 'snake' : 'mouse');
     expect(fresh.levelIndex).toBe(0); expect(fresh.turn).toBe(0); expect(fresh.retries).toBe(0);

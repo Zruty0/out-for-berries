@@ -45,6 +45,7 @@ test('every new walk requires a fresh icon choice; cancel and resume protect the
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
   await startNewTrip(page, 'Snake');
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).species).toBe('snake');
   await expect(page.getByRole('heading', { name: 'Woodland 1' })).toBeVisible();
   await expect(page.locator('.controls button')).toHaveCount(3);
@@ -67,6 +68,7 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
   await page.screenshot({ path: info.outputPath('animal-choice-320.png'), fullPage: true });
   await page.getByRole('button', { name: 'Go', exact: true }).focus(); await page.keyboard.press('Enter');
+  await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).species).toBe('snake');
 });
 test('roaming mice leave small loops and retain exact routes through browser reload', async ({ page }) => {

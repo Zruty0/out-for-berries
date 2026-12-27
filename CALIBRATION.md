@@ -1,10 +1,8 @@
-# Procedural difficulty calibration
+# Historical screened-generator calibration
 
-**Next-generator research:** [direct-generation experiment](DIRECT-GENERATOR.md) is offline and unfiltered, with fixed per-level terrain recipes and N/N+1/N+2 catalogs. It has not replaced the shipped pipeline below; its provisional difficulty-reliability goal is not yet met.
+New trips now use the [direct generator and per-animal progression](DIRECT-GENERATOR.md), approved by Pete for human testing on 2026-12-27. Version-1 generated saves retain their original maps/scoring. **Everything below describes the historical screened v1 pipeline**, not current new-trip generation.
 
-The game now offers difficulties 1–5 and three generated trails per trip. The offline tooling and evidence below calibrate those choices; old authored saves still resume unchanged.
-
-Runtime generation uses certified starter stock (training/holdout seeds), consumed without reuse, plus a background worker that screens fresh proposals and verifies a full clear. The worker retains the 12-pilot / 192-selection fixed-policy protocol and checks against the selected tier's screening-only raw percentile ceilings. Independent audit outcomes never select runtime candidates. Independent 384-attempt audits remain offline. A pending batch shows progress and supports cancellation/error recovery without replacing the existing trip. Seeds, not entire map snapshots, are saved with generator version 1.
+The previous runtime offered five difficulties with three maps at the selected difficulty, using certified stock plus background simulation-based screening/full-clear verification. Its source and evidence remain for regression/reproduction; the app no longer starts that worker or consumes that stock.
 
 ## Fixed contract
 - Two animals × five difficulty tiers × three specimen maps = 30 calibration maps.

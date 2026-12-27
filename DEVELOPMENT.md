@@ -33,7 +33,7 @@ Linux first-time browser setup: npx playwright install --with-deps chromium fire
 
 ## Direct-generation research
 
-`npm run tune:direct` evaluates an unfiltered offline candidate; `node tools/direct-stress.mjs` checks construction/escape costs. See [DIRECT-GENERATOR.md](DIRECT-GENERATOR.md) for immutable holdout evidence, exact reproduction commands and remaining balance limitations. No live generator/save/progression change is implied.
+`npm run tune:direct` evaluates unfiltered maps offline; `node tools/direct-stress.mjs` checks construction/escape costs. The same frozen direct constructor now powers new version-2 trips, as approved for human testing. See [DIRECT-GENERATOR.md](DIRECT-GENERATOR.md) for evidence, reproduction and known balance limits.
 
 ## Deployment
 
@@ -68,11 +68,14 @@ No service worker in this prototype: a reload requests the latest deployment ins
 - `npm run calibrate -- --strict` creates 30 specimens and JSON/Markdown reports under ignored .local/calibration. Defaults: 192 screening + 384 independent audit attempts/map, fixed player mixture, full-clear replay witnesses. This is an intentional simulation workload (minutes), not browser testing.
 - `src/calibration/` owns proposals, visible-information players, actual-engine simulation, measured selection and raw/awarded statistics. `createEngine(catalog)` isolates custom maps without mutating the live catalog.
 - CALIBRATION.md describes reproduction/fresh-seed checks. `calibration/training.json` retains all maps, samples and witnesses; unit tests regenerate maps and replay certificates. Keep audit data independent from selection/fitting.
-- Full local browser regression already covers the engine-catalog refactor; focused live smoke is sufficient after CI for these offline-only additions.
+- Runtime/progression changes require the full silent local check plus CI; use focused actual-Pages checks after deployment rather than repeating the full live matrix. Pure offline research does not require a runtime release.
 
 ## Generated trips / completion stars
 - Runtime: game/generated.ts resolves validated versioned seed triples; awards.ts computes exact thresholds/maxima. Legacy saves still use authored catalogs. Generated map roaming is independent of its position in the trip, preserving calibration certificates.
-- trail-pool.ts persists consumed/ready seeds, starts from certified stock and isolates worker lifecycle/cross-tab races. generation.worker.ts performs full screening off the UI thread, never a behavior-scaled shortcut.
+- `fresh-trips.ts` owns on-demand generation/history/cancellation; `direct.worker.ts` calls `game/prepare-trip.ts`, using bounded structural and actual-engine escape checks only. No bot difficulty screening or certified stock in the live path. `trail-pool.ts` / `generation.worker.ts` remain historical code covered by legacy tests, not imported by the app.
+- Trip metadata v2 maps to frozen direct-v6, with map difficulties N/N+1/N+2; v1 still resolves the original generator. Selection is per species through highest completed+1 (cap98), derived from persistent earned stars; any medal qualifies. A recovered won save repairs missing award writes. Blocked storage retains this session's completions.
+- New best-score keys use `out-for-berries:best:<species>:d<N>:v3`, isolating old scores. Existing `:d<N>:v1:star` awards carry forward; authored stars count as level-one completion. The save envelope/key remains v1. Each v2 map is weighted by its own difficulty only at final settlement, with unmultiplied death deductions and one rounding.
+- `campaign.test.ts` covers ascending live-state escape replay, growth boundaries, final-only weighted scoring, star/progression migration, storage denial, highest-level saves and worker history/cancellation. All historical direct-map checksums/witnesses still replay.
 - generated-trips.test.ts replays all 30 maximum-score witnesses in actual three-stage trips, validates saves/death/retry/best/star rules, and tests pool errors/history.
 - generated-trips.spec.ts covers selector/320px/accessibility, all medals/species, reload/cancel, unused-map handoff, pending-worker errors/cross-tab safety, real three-stage generated input journeys and native worker responsiveness in all engines.
 - Existing control/audio tests use explicitly resumed legacy saves where they need authored coordinates; new-game tests use the actual generated flow. All browser checks remain silent.

@@ -174,6 +174,7 @@ test('new-trip confirmation protects progress, and cancel preserves it', async (
   expect((await saved(page)).turn).toBe(2);
   await page.getByRole('button', { name: 'Go', exact: true }).click();
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).turn).toBe(0);
 });
 test('corrupt saves show a recovery message rather than a blank screen', async ({ page }) => {
