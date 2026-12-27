@@ -130,8 +130,8 @@ test('danger animation advances no turns and respects reduced motion', async ({ 
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await start(page, hunting());
   const before = await saved(page);
   const first = await page.locator('#board').screenshot();
-  await page.waitForTimeout(350);
-  expect(await page.locator('#board').screenshot()).not.toEqual(first);
+  // Two fixed samples can land on equal quantized pulse brightness; observe multiple real frames.
+  await expect.poll(async () => (await page.locator('#board').screenshot()).equals(first), { timeout: 3000, intervals: [80, 130, 210] }).toBe(false);
   expect(await saved(page)).toEqual(before);
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(100);
   const still = await page.locator('#board').screenshot();
