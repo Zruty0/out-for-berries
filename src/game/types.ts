@@ -1,12 +1,15 @@
 export interface Point { x: number; y: number }
 export type Tile = 'ground' | 'grass' | 'rock' | 'exit';
-export type FoodKind = 'berry' | 'seed' | 'beetle';
-export interface Food extends Point { id: string; kind: 'berry' | 'seed' }
+export type Species = 'mouse' | 'snake';
+export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard';
+export interface Prey extends Point { id: string; kind: 'mouse' | 'lizard' }
+export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' }
 export interface Beetle extends Point { id: string }
 export interface Snake extends Point {
   id: string;
   patrolIndex: number;
   lastSeen: Point | null;
+  lastHeard?: Point | null;
   searchTurns: number;
   alert: boolean;
 }
@@ -22,13 +25,18 @@ export interface Level {
   exits: Point[];
   food: Food[];
   beetles: Beetle[];
+  prey?: Prey[];
   snakes: { id: string; start: Point; patrol: Point[] }[];
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won';
-export interface Tally { berry: number; seed: number; beetle: number }
+export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
 export interface GameState {
   version: 1;
+  species?: Species;
+  stillTurns?: number;
+  prey?: Prey[];
+  // Legacy names retained for v1 saves: mouse is the player; snakes are this mode's predators.
   levelIndex: number;
   status: Status;
   mouse: Point;
@@ -46,6 +54,7 @@ export interface GameState {
 }
 export type Action =
   | { type: 'move'; dx: number; dy: number }
+  | { type: 'pounce'; dx: number; dy: number }
   | { type: 'wait' }
   | { type: 'hide' }
   | { type: 'retry' }

@@ -1,15 +1,16 @@
 import type { Action, GameState } from './game/types';
+import { FOOD_KINDS } from './game/engine';
 
 /** One crunch per accepted food-pickup turn; never for retries, sightings or endings. */
 export function collectedFood(before: GameState, after: GameState): boolean {
   return before !== after && before.status === 'playing' && after.status === 'playing'
     && before.levelIndex === after.levelIndex
-    && (['berry', 'seed', 'beetle'] as const).some(kind => after.tally[kind] > before.tally[kind]);
+    && FOOD_KINDS.some(kind => (after.tally[kind] ?? 0) > (before.tally[kind] ?? 0));
 }
 
 /** Actual successful movement only: no walls, waiting, hiding, retries or fatal moves. */
 export function tookStep(before: GameState, after: GameState, action: Action): boolean {
-  return action.type === 'move' && before !== after && before.status === 'playing' && after.status !== 'caught'
+  return (action.type === 'move' || action.type === 'pounce') && before !== after && before.status === 'playing' && after.status !== 'caught'
     && before.levelIndex === after.levelIndex && (before.mouse.x !== after.mouse.x || before.mouse.y !== after.mouse.y);
 }
 

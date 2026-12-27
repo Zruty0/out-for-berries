@@ -20,11 +20,12 @@ npx playwright install chromium firefox webkit
 npm run check
 ```
 
-Linux first-time browser setup: npx playwright install --with-deps chromium firefox webkit. CI starts a PulseAudio null sink for native Firefox audio output. Windows WebKit omits Web Audio: six native-audio cases skip locally, but run on Linux CI; the unavailable-audio fallback is tested everywhere.
+Linux first-time browser setup: npx playwright install --with-deps chromium firefox webkit. CI starts a PulseAudio null sink for native Firefox audio output. Windows WebKit omits Web Audio: eight native-audio cases skip locally, but run on Linux CI; the unavailable-audio fallback is tested everywhere.
 
+- **Silent testing:** shared context fixture routes native output through a zero-gain master and mutes HTML media in every tab/frame; Chromium also uses --mute-audio and Firefox media.volume_scale=0. Native decoding/startup/source scheduling stay tested. This is test-only: never mute production clips or Pete's host volume. Use the shared fixture for new browser tests and one-off checks.
 - Build: strict TypeScript and Vite production bundle.
-- Unit: deterministic engine, map reachability, scoring, sight, hiding, AI, retries, save validation, 12,000-action invariant simulation and 4,000-action committed snake-plan checks. Pure gesture/zoom/hit-test tests cover cancellation and multi-touch release.
-- Browser: production build on port 4174; Chromium Android-style touch, WebKit iPhone-style touch, desktop Firefox. Real CDP swipe/pinch on Chromium, real taps on touch contexts, synthetic multi-touch handler checks across all engines; four CDP-only combinations intentionally skip outside Chromium. Includes reduced-motion animation, full-sight Fit layout checks and pixel equality proving rock neighbors have no movement paint. Audio regressions permit only decoded supplied buffers, prohibit media-player/synthesized playback, and assert one exclusive cue per move, real touch activation, synchronous zero-offset scheduling before deliberately slow saves, no late-cue queue, silent non-moves/endings, failure tolerance, asset hashes and native decoding. These measure application scheduling, not physical speaker/Bluetooth latency.
+- Unit: deterministic engine, map reachability, scoring, sight, hiding, AI, retries, save validation, 12,000-action invariant simulation and 4,000-action committed predator-plan checks, plus 8,000 snake-mode actions checking prey/predator previews, pounce, occupancy, scoring and exact save restoration. Pure gesture/zoom/hit-test tests cover cancellation and multi-touch release.
+- Browser: production build on port 4174; Chromium Android-style touch, WebKit iPhone-style touch, desktop Firefox. Real CDP swipe/pinch on Chromium, real taps on touch contexts, synthetic multi-touch handler checks across all engines; four CDP-only combinations intentionally skip outside Chromium. Includes snake selection/save replacement protection, full journeys in both modes, real-touch/keyboard pounces, blocked corners, two-turn charge/reload/cancel, armed pinch suppression, new-mode accessibility, arrow color/opacity and native sample-only audio. Includes reduced-motion animation, full-sight Fit layout checks and pixel equality proving rock neighbors have no movement paint. Audio regressions permit only decoded supplied buffers, prohibit media-player/synthesized playback, and assert one exclusive cue per move, real touch activation, synchronous zero-offset scheduling before deliberately slow saves, no late-cue queue, silent non-moves/endings, failure tolerance, asset hashes and native decoding. These measure application scheduling, not physical speaker/Bluetooth latency.
 - Reports/screenshots: playwright-report/ and test-results/ (ignored).
 - These are emulated phone viewports and browser engines, not physical-device certification.
 
@@ -39,7 +40,8 @@ No deployment should be claimed until the Pages job and public URL have both bee
 ## Structure
 
 - src/game/: deterministic, DOM-free rules, hand-authored maps and validated saves.
-- src/render.ts: original Canvas illustrations, on-map direction hints and snake threat overlays.
+- src/game/snake-levels.ts: three hand-authored 14×20 hunting maps; mouse maps remain unchanged in levels.ts.
+- src/render.ts: original Canvas illustrations, smaller snake-mode prey, red/blue committed-move previews and pounce landing highlights.
 - src/view.ts: pure camera geometry, cardinal hit testing, zoom bounds and multi-touch lifecycle.
 - src/main.ts: screens, touch/keyboard controls, persistence.
 - src/sounds.ts: exclusive pickup/step selection, offline preload/decode, gesture unlock and immediate single-voice buffer playback.
@@ -49,6 +51,6 @@ No deployment should be claimed until the Pages job and public URL have both bee
 
 ## Saves
 
-Local storage keys: out-for-berries:run:v1 and out-for-berries:best:v1. Map zoom uses separate out-for-berries:zoom:v1. The retired out-for-berries:sound:v1 preference is ignored; the supplied clips do not change or erase game saves. Snake plans derive from existing v1 state, so the phone-control update needs no save migration. Progress is local to this browser/origin, not synced. Each accepted turn saves immediately. Old/corrupt saves show recovery UI; denied/full storage degrades to an in-memory session. New Trip requires confirmation unless the previous trip is complete.
+One active trip: out-for-berries:run:v1. Mouse best remains out-for-berries:best:v1; snake best uses out-for-berries:best:snake:v1. Map zoom uses separate out-for-berries:zoom:v1. The retired out-for-berries:sound:v1 preference is ignored; the supplied clips do not change or erase game saves. Existing v1 mouse saves need no migration: absent species means mouse. Snake saves extend v1 with species, stillTurns, prey, new tally fields and optional lastHeard predator memory; validators use the appropriate mode's maps, IDs, bounds and exact food accounting. Legacy mouse/snakes state property names now mean player/predators. Both prey and predator plans derive from saved state; UI-only pounce arming is not persisted, but earned charge is. Progress is local to this browser/origin, not synced. Each accepted turn saves immediately. Old/corrupt saves show recovery UI; denied/full storage degrades to an in-memory session. New Trip requires confirmation unless the previous trip is complete.
 
 No service worker in this prototype: a reload requests the latest deployment instead of leaving an old offline build installed.

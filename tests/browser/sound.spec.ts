@@ -10,6 +10,7 @@ import type { GameState } from '../../src/game/types';
 
 declare global {
   interface Window {
+    muteTestGains: GainNode[];
     audioTest: {
       supported: boolean; buffers: AudioBuffer[]; contexts: AudioContext[];
       plays: { cue: string; when: number; synchronous: boolean; delayMs: number; supplied: boolean }[];
@@ -135,6 +136,11 @@ test('native touch/click schedules sound inside the input event, before slow sav
   await expect.poll(() => page.evaluate(() => window.audioTest.buffers.length)).toBe(2);
   expect(await page.evaluate(() => window.audioTest.contexts.length)).toBe(0); // offline preload, no autoplay
   await enter(page, false);
+  await page.evaluate(() => {
+    window.muteTestGains = [];
+    const context = window.audioTest.contexts[0], create = context.createGain.bind(context);
+    context.createGain = () => { const gain = create(); window.muteTestGains.push(gain); return gain; };
+  });
   for (const cue of ['footstep', 'crunch']) {
     await page.evaluate(() => { window.audioTest.order = []; window.audioTest.slowSave = true; });
     const north = page.getByRole('button', { name: 'Move north', exact: true });
@@ -146,6 +152,8 @@ test('native touch/click schedules sound inside the input event, before slow sav
     expect(result.decoded).toBe(2); // no decoding during the input event
   }
   expect(await playCount(page)).toBe(2);
+  // Native sources really start, but the shared test fixture routes them through a silent master output.
+  expect(await page.evaluate(() => window.muteTestGains.map(gain => gain.gain.value))).toEqual([0]);
 });
 test('walls, wait and hide never create a footstep', async ({ page }) => {
   await start(page);
@@ -182,6 +190,24 @@ test('unavailable Web Audio leaves gameplay, food scoring and saves usable witho
   expect(await playCount(page)).toBe(0);
 });
 
+test('snake pounce pickup plays a single supplied crunch instead of a footstep', async ({ page, hasTouch }) => {
+  const s = newGame('snake'); s.turn = 2; s.stillTurns = 2; s.mouse = { x: 4, y: 16 };
+  await start(page, s); await page.locator('#pounce').click();
+  expect(await playCount(page)).toBe(0);
+  const target = page.getByRole('button', { name: 'Pounce north', exact: true });
+  if (hasTouch) await target.tap(); else await target.click();
+  expect((await save(page)).tally.egg).toBe(1);
+  expect(await playCount(page, 'crunch')).toBe(1); expect(await playCount(page, 'footstep')).toBe(0);
+});
+test('snake full journey retains exclusive supplied audio and no ending effect', async ({ page }) => {
+  await start(page, newGame('snake'));
+  for (let level = 0; level < 3; level++) {
+    for (let step = 0; step < 18; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
+    if (level < 2) await page.getByRole('button', { name: 'On to the next trail', exact: false }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
+  expect(await playCount(page)).toBe(54);
+});
 test('rock neighbors have neither movement targets nor painted glow/arrows', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await start(page, undefined, false);

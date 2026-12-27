@@ -108,11 +108,10 @@ test('visible snake advertises a committed move and the mouse can dodge it', asy
   expect(s.status).toBe('playing'); expect(s.mouse).toEqual({ x: 6, y: 4 });
   expect({ x: s.snakes[0].x, y: s.snakes[0].y }).toEqual({ x: 7, y: 4 });
 });
-test('visible lost-sight snake uses ? without a next-step arrow', async ({ page }, info) => {
+test('visible lost-sight snake uses ? and still advertises its next step', async ({ page }, info) => {
   const s = hunting(); s.mouse = { x: 7, y: 5 }; s.hidden = true; s.snakes[0].alert = false;
   await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, s);
-  await expect(page.locator('#observations')).toContainText('snake: cannot see you');
-  await expect(page.locator('#observations')).not.toContainText('next step');
+  await expect(page.locator('#observations')).toContainText('snake: cannot see you, next step column 8 row 5');
   await page.screenshot({ path: info.outputPath('snake-lost-sight.png'), fullPage: true });
 });
 test('fourth-turn pause removes the arrow but preserves sight information', async ({ page }, info) => {

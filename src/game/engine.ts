@@ -1,12 +1,18 @@
 import { LEVELS } from './levels';
-import type { Action, GameState, Level, Point, Receipt, Snake, Tally, Transition } from './types';
+import { SNAKE_LEVELS } from './snake-levels';
+import type { Action, GameState, Level, Point, Receipt, Snake, Species, Tally, Transition } from './types';
 
 export const SIGHT = 3;
-export const VALUES = { berry: 10, seed: 5, beetle: 25 } as const;
+export const VALUES = { berry: 10, seed: 5, beetle: 25, egg: 10, mouse: 30, lizard: 20 } as const;
+export const FOOD_KINDS = ['berry', 'seed', 'beetle', 'egg', 'mouse', 'lizard'] as const;
+export const levelsFor = (species: Species = 'mouse'): readonly Level[] => species === 'snake' ? SNAKE_LEVELS : LEVELS;
+export const isSnake = (state: GameState): boolean => state.species === 'snake';
+export const predatorName = (state: GameState): string => isSnake(state) ? 'raccoon' : 'snake';
+export const squareDistance = (a: Point, b: Point): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 export const key = (p: Point): string => p.x + ',' + p.y;
 export const same = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
 export const distance = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-export const levelOf = (state: GameState): Level => LEVELS[state.levelIndex];
+export const levelOf = (state: GameState): Level => levelsFor(state.species)[state.levelIndex];
 export const tileAt = (level: Level, p: Point) => level.tiles[p.y]?.[p.x];
 export const passable = (level: Level, p: Point): boolean => !!tileAt(level, p) && tileAt(level, p) !== 'rock';
 export const neighbors = (p: Point): Point[] => [{ x: p.x, y: p.y - 1 }, { x: p.x + 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x - 1, y: p.y }];
@@ -45,8 +51,8 @@ export function visibleTiles(state: GameState): Set<string> {
 function reveal(state: GameState): void {
   state.seen = [...new Set([...state.seen, ...visibleTiles(state)])].sort();
 }
-function beginLevel(index: number, completed: Receipt[], retries: number): GameState {
-  const level = LEVELS[index];
+function beginLevel(index: number, completed: Receipt[], retries: number, species: Species = 'mouse'): GameState {
+  const level = levelsFor(species)[index];
   const state: GameState = {
     version: 1, levelIndex: index, status: 'playing', mouse: { ...level.start },
     hidden: false, turn: 0, retries, food: structuredClone(level.food),
@@ -55,10 +61,11 @@ function beginLevel(index: number, completed: Receipt[], retries: number): GameS
     seen: [], levelScore: 0, tally: emptyTally(), completed: structuredClone(completed),
     message: level.intro,
   };
+  if (species === 'snake') { state.species = species; state.stillTurns = 0; state.prey = structuredClone(level.prey ?? []); state.tally = { ...emptyTally(), egg: 0, mouse: 0, lizard: 0 }; }
   reveal(state);
   return state;
 }
-export const newGame = (): GameState => beginLevel(0, [], 0);
+export const newGame = (species: Species = 'mouse'): GameState => beginLevel(0, [], 0, species);
 export const totalScore = (state: GameState): number => state.completed.reduce((sum, r) => sum + r.score, 0) + (state.status === 'playing' || state.status === 'caught' ? state.levelScore : 0);
 export const canHide = (state: GameState): boolean => state.status === 'playing' && tileAt(levelOf(state), state.mouse) === 'grass';
 
@@ -93,7 +100,8 @@ export interface SnakePlan {
 }
 export function snakeSeesMouse(state: GameState, snake: Snake): boolean {
   const observed = snake.lastSeen !== null && same(snake.lastSeen, state.mouse);
-  return distance(snake, state.mouse) <= 4 && lineOfSight(levelOf(state), snake, state.mouse) && (!state.hidden || observed);
+  const near = isSnake(state) ? squareDistance(snake, state.mouse) <= 3 : distance(snake, state.mouse) <= 4;
+  return near && lineOfSight(levelOf(state), snake, state.mouse) && (!state.hidden || observed);
 }
 /** Shared by the preview and execution. Plans commit BEFORE the player's next action.
  * Simulate snake reservations in execution order so arrows cannot promise colliding moves.
@@ -107,8 +115,8 @@ export function planSnakes(state: GameState): SnakePlan[] {
     const resting = (state.turn + 1) % 4 === 0;
     const spotting = seesMouse && snake.lastSeen === null;
     const definition = level.snakes.find(s => s.id === snake.id)!;
-    const target = seesMouse ? state.mouse : snake.lastSeen ?? definition.patrol[snake.patrolIndex];
-    const blocked = new Set([...snakes.filter(s => s.id !== snake.id), ...state.beetles, ...level.exits].map(key));
+    const target = seesMouse ? state.mouse : snake.lastSeen ?? snake.lastHeard ?? definition.patrol[snake.patrolIndex];
+    const blocked = new Set([...snakes.filter(s => s.id !== snake.id), ...state.beetles, ...(state.prey ?? []), ...level.exits].map(key));
     const to = resting || spotting ? null : pathStep(level, snake, target, blocked);
     plans.push({ id: snake.id, from: { x: snake.x, y: snake.y }, to, target: { ...target }, seesMouse, resting, spotting });
     if (to) { snake.x = to.x; snake.y = to.y; }
@@ -116,23 +124,27 @@ export function planSnakes(state: GameState): SnakePlan[] {
   return plans;
 }
 function moveSnakes(state: GameState, plans: SnakePlan[]): void {
-  const level = levelOf(state);
+  const level = levelOf(state), raccoon = isSnake(state);
   for (const snake of state.snakes) {
     const plan = plans.find(p => p.id === snake.id)!;
     const wasHunting = snake.lastSeen !== null;
-    // Remember a sighting even if the mouse dodges out of sight during this turn.
-    if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.searchTurns = 4; }
+    if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
     if (plan.to) { snake.x = plan.to.x; snake.y = plan.to.y; }
     if (same(snake, state.mouse)) { catchMouse(state); return; }
     const detects = snakeSeesMouse(state, snake);
-    snake.alert = detects; // actual post-move sight, not a stale pre-move indicator
+    snake.alert = detects;
     if (detects) {
-      snake.lastSeen = { ...state.mouse }; snake.searchTurns = 4;
-      if (!wasHunting) state.message = 'A snake spots you! Its red arrow shows the next step.';
-    } else if (snake.lastSeen) {
-      if (!plan.resting) snake.searchTurns--;
-      if (same(snake, snake.lastSeen) || snake.searchTurns <= 0) {
-        snake.lastSeen = null; snake.searchTurns = 0;
+      snake.lastSeen = { ...state.mouse }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4;
+      if (!wasHunting) state.message = 'A ' + predatorName(state) + ' spots you! Its red arrow shows the next step.';
+    } else if (snake.lastSeen || snake.lastHeard) {
+      const target = snake.lastSeen ?? snake.lastHeard!;
+      if (raccoon) {
+        // Travel to the last known location, then spend two turns searching. Never track a hidden position.
+        if (!plan.resting && (same(snake, target) || !plan.to)) snake.searchTurns--;
+        if (snake.searchTurns <= 0) { snake.lastSeen = null; snake.lastHeard = null; snake.searchTurns = 0; }
+      } else {
+        if (!plan.resting) snake.searchTurns--;
+        if (same(snake, target) || snake.searchTurns <= 0) { snake.lastSeen = null; snake.searchTurns = 0; }
       }
     } else {
       const definition = level.snakes.find(s => s.id === snake.id)!;
@@ -140,70 +152,136 @@ function moveSnakes(state: GameState, plans: SnakePlan[]): void {
     }
   }
 }
-function moveBeetles(state: GameState): void {
+export interface PreyPlan {
+  id: string; kind: 'beetle' | 'mouse' | 'lizard'; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
+}
+export function preySeesPlayer(state: GameState, prey: Point & { kind?: string }): boolean {
+  if (state.hidden || !lineOfSight(levelOf(state), prey, state.mouse)) return false;
+  return prey.kind === 'mouse' ? squareDistance(prey, state.mouse) <= 2
+    : prey.kind === 'lizard' ? squareDistance(prey, state.mouse) <= 1 : distance(prey, state.mouse) <= 3;
+}
+/** Every prey move, including wandering, commits before input just like predator moves. */
+export function planPrey(state: GameState, predators = planSnakes(state)): PreyPlan[] {
+  if (state.status !== 'playing') return [];
   const level = levelOf(state);
-  // Beetles pause every other turn: catching one is a deliberate pursuit, not an endless chase.
-  if (state.turn % 2 === 0) return;
-  for (let i = 0; i < state.beetles.length; i++) {
-    const beetle = state.beetles[i];
-    const occupied = new Set([...state.snakes, ...state.beetles.filter(b => b.id !== beetle.id), state.mouse].map(key));
-    const options = neighbors(beetle).filter(p => passable(level, p) && tileAt(level, p) !== 'exit' && !occupied.has(key(p)));
-    if (!options.length) continue;
-    let target: Point;
-    if (distance(beetle, state.mouse) <= 3 && !state.hidden) {
-      options.sort((a, b) => distance(b, state.mouse) - distance(a, state.mouse));
-      if (distance(options[0], state.mouse) <= distance(beetle, state.mouse)) continue;
-      target = options[0];
-    } else target = options[(state.turn + i) % options.length];
-    beetle.x = target.x; beetle.y = target.y;
+  const animals = [...state.beetles.map(b => ({ ...b, kind: 'beetle' as const })), ...(state.prey ?? []).map(p => ({ ...p }))];
+  const plans: PreyPlan[] = [];
+  for (let i = 0; i < animals.length; i++) {
+    const prey = animals[i], from = { x: prey.x, y: prey.y };
+    const seesPlayer = preySeesPlayer(state, prey);
+    const resting = prey.kind === 'lizard' ? (state.turn + 1) % 3 === 0 : prey.kind === 'beetle' && (state.turn + 1) % 2 === 0;
+    const blocked = new Set([...state.snakes, ...predators.flatMap(p => p.to ? [p.to] : []),
+      ...animals.filter(a => a.id !== prey.id), ...level.exits].map(key));
+    const options = neighbors(prey).filter(p => passable(level, p) && !blocked.has(key(p)));
+    let to: Point | null = null;
+    if (!resting && options.length) {
+      if (seesPlayer) {
+        options.sort((a, b) => distance(b, state.mouse) - distance(a, state.mouse));
+        if (distance(options[0], state.mouse) > distance(prey, state.mouse)) to = options[0];
+      } else to = options[(state.turn + 1 + i) % options.length];
+    }
+    plans.push({ id: prey.id, kind: prey.kind, from, to, seesPlayer, resting });
+    if (to) { prey.x = to.x; prey.y = to.y; }
+  }
+  return plans;
+}
+function movePrey(state: GameState, plans: PreyPlan[]): void {
+  for (const plan of plans) {
+    const prey = [...state.beetles, ...(state.prey ?? [])].find(p => p.id === plan.id);
+    if (prey && plan.to) { prey.x = plan.to.x; prey.y = plan.to.y; }
   }
 }
-function collect(state: GameState): void {
+export const canPounce = (state: GameState): boolean => isSnake(state) && state.status === 'playing' && (state.stillTurns ?? 0) >= 2;
+/** Cardinal pounces traverse both squares; diagonal pounces cannot squeeze through rock corners. */
+export function pouncePath(state: GameState, dx: number, dy: number): Point[] | null {
+  if (!canPounce(state) || !Number.isInteger(dx) || !Number.isInteger(dy)) return null;
+  const cardinal = (Math.abs(dx) === 2 && dy === 0) || (Math.abs(dy) === 2 && dx === 0);
+  const diagonal = Math.abs(dx) === 1 && Math.abs(dy) === 1;
+  if (!cardinal && !diagonal) return null;
+  const start = state.mouse, level = levelOf(state);
+  const end = { x: start.x + dx, y: start.y + dy };
+  const path = cardinal ? [{ x: start.x + dx / 2, y: start.y + dy / 2 }, end] : [end];
+  if (!path.every(p => passable(level, p)) || path.slice(0, -1).some(p => tileAt(level, p) === 'exit')) return null;
+  if (diagonal && (!passable(level, { x: end.x, y: start.y }) || !passable(level, { x: start.x, y: end.y }))) return null;
+  return path;
+}
+export function pounceTargets(state: GameState): Point[] {
+  return [[0, -2], [2, 0], [0, 2], [-2, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]
+    .flatMap(([dx, dy]) => { const path = pouncePath(state, dx, dy); return path ? [path.at(-1)!] : []; });
+}
+function collect(state: GameState): boolean {
+  const before = state.levelScore;
   for (const food of state.food.filter(f => same(f, state.mouse))) {
-    state.tally[food.kind]++; state.levelScore += VALUES[food.kind];
-    state.message = food.kind === 'berry' ? 'A berry for the little ones. +10' : 'Seeds in your satchel. +5';
+    state.tally[food.kind] = (state.tally[food.kind] ?? 0) + 1; state.levelScore += VALUES[food.kind];
+    state.message = food.kind === 'berry' ? 'A berry for the little ones. +10' : food.kind === 'egg' ? 'An egg for the little ones. +10' : 'Seeds in your satchel. +5';
   }
   state.food = state.food.filter(f => !same(f, state.mouse));
   const beetle = state.beetles.find(b => same(b, state.mouse));
   if (beetle) { state.tally.beetle++; state.levelScore += VALUES.beetle; state.message = 'Caught a beetle! A proper dinner. +25'; }
   state.beetles = state.beetles.filter(b => !same(b, state.mouse));
+  for (const prey of (state.prey ?? []).filter(p => same(p, state.mouse))) {
+    state.tally[prey.kind] = (state.tally[prey.kind] ?? 0) + 1; state.levelScore += VALUES[prey.kind];
+    state.message = 'Caught a ' + prey.kind + '! Dinner for the little ones. +' + VALUES[prey.kind];
+  }
+  if (state.prey) state.prey = state.prey.filter(p => !same(p, state.mouse));
+  return before !== state.levelScore;
 }
 export function act(original: GameState, action: Action): Transition {
   if (action.type === 'retry') {
     if (original.status !== 'caught') return { state: original, accepted: false };
-    return { state: beginLevel(original.levelIndex, original.completed, original.retries + 1), accepted: true };
+    return { state: beginLevel(original.levelIndex, original.completed, original.retries + 1, original.species), accepted: true };
   }
   if (action.type === 'continue') {
     if (original.status !== 'between') return { state: original, accepted: false };
-    return { state: beginLevel(original.levelIndex + 1, original.completed, original.retries), accepted: true };
+    return { state: beginLevel(original.levelIndex + 1, original.completed, original.retries, original.species), accepted: true };
   }
   if (original.status !== 'playing') return { state: original, accepted: false };
   const level = levelOf(original);
+  let path: Point[] = [];
   if (action.type === 'move') {
     if (!Number.isInteger(action.dx) || !Number.isInteger(action.dy) || Math.abs(action.dx) + Math.abs(action.dy) !== 1) return { state: original, accepted: false };
-    if (!passable(level, { x: original.mouse.x + action.dx, y: original.mouse.y + action.dy })) return { state: original, accepted: false };
+    path = [{ x: original.mouse.x + action.dx, y: original.mouse.y + action.dy }];
+    if (!passable(level, path[0])) return { state: original, accepted: false };
+  }
+  if (action.type === 'pounce') {
+    const valid = pouncePath(original, action.dx, action.dy);
+    if (!valid) return { state: original, accepted: false };
+    path = valid;
   }
   if (action.type === 'hide' && !canHide(original)) return { state: original, accepted: false };
-  const plans = planSnakes(original);
+  const plans = planSnakes(original), preyPlans = planPrey(original, plans), noises: Point[] = [];
   const state = structuredClone(original);
   state.turn++;
-  if (action.type === 'move') {
-    state.mouse.x += action.dx; state.mouse.y += action.dy; state.hidden = false;
-    state.message = 'A small step closer to home.';
-    if (state.snakes.some(s => same(s, state.mouse))) catchMouse(state);
-    else {
-      collect(state);
+  if (isSnake(state)) state.stillTurns = path.length ? 0 : Math.min(2, (state.stillTurns ?? 0) + 1);
+  if (path.length) {
+    state.hidden = false;
+    state.message = action.type === 'pounce' ? 'A quick pounce through the woodland.' : 'A small step closer to home.';
+    for (const p of path) {
+      state.mouse = { ...p };
+      if (state.snakes.some(s => same(s, state.mouse))) { catchMouse(state); break; }
+      if (collect(state)) noises.push({ ...state.mouse });
       if (tileAt(level, state.mouse) === 'exit') {
         state.completed.push({ levelId: level.id, score: state.levelScore, food: { ...state.tally }, turns: state.turn });
-        state.status = state.levelIndex === LEVELS.length - 1 ? 'won' : 'between';
+        state.status = state.levelIndex === levelsFor(state.species).length - 1 ? 'won' : 'between';
         state.message = state.status === 'won' ? 'Home. They heard you coming.' : 'One trail behind you. A little closer to home.';
+        break;
       }
     }
   } else if (action.type === 'hide') {
     state.hidden = true;
     state.message = 'Still as a leaf. Moving will reveal you; waiting keeps you hidden.';
   } else state.message = state.hidden ? 'You stay hidden while the woodland moves.' : 'You wait. The woodland takes a turn.';
-  if (state.status === 'playing') { moveSnakes(state, plans); if (state.status === 'playing') moveBeetles(state); }
+  if (state.status === 'playing') {
+    moveSnakes(state, plans);
+    if (state.status === 'playing') {
+      movePrey(state, preyPlans);
+      if (collect(state)) noises.push({ ...state.mouse }); // hidden ambush: prey can walk into the waiting snake
+      if (isSnake(state)) for (const predator of state.snakes) {
+        const heard = noises.find(p => squareDistance(p, predator) <= 3);
+        if (heard && !snakeSeesMouse(state, predator)) { predator.lastHeard = { ...heard }; predator.searchTurns = 2; }
+      }
+    }
+  }
   reveal(state);
   return { state, accepted: true };
 }
@@ -216,8 +294,8 @@ export function exitHint(state: GameState): string {
   return (dy < 0 ? 'N' : dy > 0 ? 'S' : '') + (dx < 0 ? 'W' : dx > 0 ? 'E' : '') || 'Here';
 }
 export function nearbyThreat(state: GameState): boolean {
-  return state.snakes.some(s => distance(s, state.mouse) <= 5);
+  return state.snakes.some(s => (isSnake(state) ? squareDistance(s, state.mouse) : distance(s, state.mouse)) <= 5);
 }
 export function tallyScore(tally: Tally): number {
-  return tally.berry * VALUES.berry + tally.seed * VALUES.seed + tally.beetle * VALUES.beetle;
+  return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * VALUES[kind], 0);
 }

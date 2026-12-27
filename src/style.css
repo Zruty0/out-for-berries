@@ -36,6 +36,13 @@ p { line-height: 1.6; }
 .quiet { border-color: transparent; background: transparent; color: #cdd5bd; font-weight: 500; }
 .title-actions { max-width: 320px; margin: auto; display: grid; gap: 8px; }
 .title-actions .primary { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; }
+.species-picker { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0; }
+.species-picker > span { font-size: 12px; color: var(--muted); }
+.species-picker button { min-width: 80px; padding: 8px 12px; }
+.species-picker button[aria-pressed="true"] { background: #d0df9e; border-color: #d0df9e; color: #23352b; }
+.saved-animal { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+#pounce[aria-pressed="true"] { background: #3b5536; border-color: #dbe799; }
+.pounce-target:focus-visible { outline-color: #dbe799; }
 .title-meta { font-size: 12px; color: var(--muted); display: grid; gap: 6px; margin-top: 20px; }
 .prototype-label { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #a5b798; margin: 28px 0 12px; }
 .is-playing { height: 100dvh; min-height: 540px; display: flex; flex-direction: column; padding-left: 12px; padding-right: 12px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
@@ -67,7 +74,7 @@ p { line-height: 1.6; }
 .danger, .trail-message > .danger { color: #f3c889; }
 .controls { flex: 0 0 auto; }
 .abilities { display: flex; gap: 10px; width: 100%; }
-.abilities button { flex: 1; font-size: 13px; text-align: center; padding: 8px 14px; min-height: 50px; }
+.abilities button { flex: 1; min-width: 0; font-size: 13px; text-align: center; padding: 8px 14px; min-height: 50px; }
 .abilities small { display: block; font-size: 9px; font-weight: 450; color: #c5d1b8; padding-top: 3px; }
 .abilities button[aria-pressed="true"] { border-color: #b8cf85; }
 .chapter-card { padding-top: clamp(30px, 8vh, 90px); text-align: center; }

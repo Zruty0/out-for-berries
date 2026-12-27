@@ -1,42 +1,45 @@
-# Out for Berries — first forage
+# Out for Berries — two woodland lives
 
 ## Confirmed direction
 
 An animal parent ventures out for food and eventually reaches its babies. Phone-first web game inspired by Animal Quest; original implementation and visuals.
 
-- Three distinct 12 × 16 maps, not an open world.
+- Choose Mouse or Snake at the start. Three discrete maps per mode: 12 × 16 for mouse, 14 × 20 for snake, not an open world. Both keep the stylized food-to-babies ending.
 - Free exit squares lead from trail to trail. No quota, delivery or nest between levels.
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Easy completion, optional risky foraging for high scores.
 
 ## Prototype rules
 
-Wood mouse only. Four-directional steps, Wait and Hide; one player action advances the woodland once. Blocked/invalid moves cost no turn. No clock, hunger or inventory limit.
+Wood mouse and snake. Four-directional steps, Wait and Hide; one player action advances the woodland once. Blocked/invalid moves cost no turn. No clock, hunger or inventory limit.
 
 - Berry 10, seed pile 5, beetle 25.
 - Moving onto food/prey collects it once. Beetles wander/flee and pause every other turn.
 - Moving onto a snake or being reached by one ends that attempt.
 - Snakes patrol, signal first detection, pursue and search their last-seen position. They skip movement on every fourth accepted trail turn but still observe. They do not occupy exit tiles.
-- Snake moves commit before the mouse acts. A visible tracking snake shows its actual next-step red arrow; dodging does not retarget that move. ! means it currently sees the mouse; ? means it cannot. Rest/first-alert pauses show Ⅱ, with no movement arrow; lost-sight snakes also have no arrow. Sight is refreshed after movement.
-- Grass permits Hide. Waiting preserves hiding; movement reveals the mouse. An animal that already observed the hiding square can investigate it.
-- Mouse sight: three-square Chebyshev radius, rock-occluded. Previously explored terrain stays dim; unseen dynamic entities/food are not drawn. Nearby snakes trigger a non-directional text rustle warning.
+- Snake moves commit before the mouse acts. Every visible predator/prey shows its actual next-step arrow (red/blue, 27% opacity), including non-tracking animals; dodging does not retarget that move. ! means it currently sees the mouse; ? means it cannot. Rest/first-alert/blocked turns show Ⅱ with no fabricated movement arrow. Wandering and last-known-location moves retain their arrows. Sight is refreshed after movement.
+- Snake food: eggs 10, mice 30, lizards 20. Mice have player speed and two-square sight; lizards skip every third turn and see one square including diagonals. Both use square-radius, rock-blocked sight. Hidden players are unseen; unalert prey wanders and can walk into a waiting ambush. All prey moves, including mouse-mode beetles, commit before input.
+- Raccoons are the snake's only predator: purposeful patrols, three-square rock-blocked sight, first-sighting warning pause, every-fourth-turn sniff pause. Food pickups within three squares provide a last-heard target (not updated player tracking). They pursue visible snakes, search their last seen/heard location for two turns, and resume patrol. Hiding does not erase a prior sighting. No persistent scent system or food stealing.
+- Snake Pounce: two consecutive Wait/Hide actions (mixed allowed) charge it. A pounce takes one world turn and travels two cardinal cells or one diagonal cell. Straight pounces interact with both cells, including food and predators; no crossing rocks/exits or cutting blocked diagonal corners. Ordinary movement/pounce resets charge; invalid actions preserve it. Waiting while ready retains charge; retry/new trail resets it.
+- Grass permits Hide. Waiting preserves hiding; movement reveals the player. An animal that already observed the hiding square can investigate it.
+- Player sight in either mode: three-square Chebyshev radius, rock-occluded. Previously explored terrain stays dim; unseen dynamic entities/food are not drawn. Nearby snakes trigger a non-directional text rustle warning.
 - Retry restores the current trail, removing its attempt's points and collected items. Earlier completed-trail points remain.
 - Entering an exit resolves before enemies move. Intermediate exits bank the trail once; the last exit completes the trip.
 
 ## Controls and presentation
 
-Portrait primary. Walkable adjacent map squares glow with translucent direction arrows; rocks have neither glow, arrows nor interactive movement targets; no bottom direction pad. Tap a neighbor or farther along the same row/column for exactly one step. Diagonal taps and ambiguous diagonal swipes are ignored. Swipe-to-step and keyboard arrows/WASD, Space, H remain available; map controls also support keyboard/assistive activation. Bottom bar contains only Hide and Wait. Help pauses input.
+Portrait primary. Walkable adjacent map squares glow with translucent direction arrows; rocks have neither glow, arrows nor interactive movement targets; no bottom direction pad. Tap a neighbor or farther along the same row/column for exactly one step. Diagonal taps and ambiguous diagonal swipes are ignored. Swipe-to-step and keyboard arrows/WASD, Space, H remain available; map controls also support keyboard/assistive activation. Bottom bar has Hide and Wait, plus Pounce for snake. Ready Pounce arms highlighted landing cells; arming/canceling costs no turn and does not replace ordinary movement unless selected. P toggles, arrows/WASD choose a straight pounce, Q/E/Z/C choose diagonals; landing buttons support assistive activation. Help pauses input.
 
 Pinch zooms the map without spending turns or triggering a release move. − / + / Fit provide accessible alternatives. Fit sizes the camera to show the full sight diameter vertically and horizontally; zoom preference persists locally. Zooming changes neither animal sight nor explored terrain. Map tiles scale with zoom; ability/zoom controls retain 44+ pixel targets. Landscape can scroll vertically on short screens.
 
-Visible snakes have a reddish outline and gentle pulsing/slithering accent, disabled under reduced-motion preferences. Animation pauses offscreen/in hidden tabs and never advances the game. Original Canvas woodland artwork.
+Visible snakes have a reddish outline and gentle pulsing/slithering accent, disabled under reduced-motion preferences. Animation pauses offscreen/in hidden tabs and never advances the game. Original Canvas woodland artwork: green player snake, masked/ring-tailed raccoon, small mice/lizards and eggs. Mouse-mode player size stays unchanged; prey uses 55% mouse / 60% lizard art scale without shrinking world cells or hit targets. Both modes have family nest artwork.
 
-Only two supplied clips play (Pete, 2026-12-26): Crunch Sound.wav, unchanged, for berry/seed/beetle pickups; Footstep Sound.wav for successful moves, including exits. The step file is attenuated to 15% amplitude for a subtle tap on phones too (iOS ignores element volume); its duration, channels and rate are preserved. No step for walls, waiting, hiding, retrying or fatal moves. Crunch replaces the step on food pickups. Both WAVs fetch and decode offline at page load; a low-latency Web Audio output warms on the first gesture, including touch-up activation on phones. A single buffer voice starts synchronously in the accepted input handler, before saving/drawing, with no media seek/startup or added scheduling delay. Each new cue stops the previous voice. If loading/output is not ready, skip that cue rather than replaying it late; gameplay never waits. Device/Bluetooth output latency is outside application scheduling. No snake/win/loss/UI effects; previous synthesized effects and speaker toggle stay removed. Visual warnings, rock-overlay fix and game saves are unchanged. The retired sound preference remains ignored. Playback failures never block turns; help/home/backgrounding stop playback.
+Only two supplied clips play (Pete, 2026-12-26): Crunch Sound.wav, unchanged, for all food/prey pickups; Footstep Sound.wav for successful movement/pounces, including exits. The step file is attenuated to 15% amplitude for a subtle tap on phones too (iOS ignores element volume); its duration, channels and rate are preserved. No step for walls, waiting, hiding, retrying or fatal moves. A waiting ambush that catches prey can crunch. Crunch replaces the step on food pickups. Both WAVs fetch and decode offline at page load; a low-latency Web Audio output warms on the first gesture, including touch-up activation on phones. A single buffer voice starts synchronously in the accepted input handler, before saving/drawing, with no media seek/startup or added scheduling delay. Each new cue stops the previous voice. If loading/output is not ready, skip that cue rather than replaying it late; gameplay never waits. Device/Bluetooth output latency is outside application scheduling. No snake/win/loss/UI effects; previous synthesized effects and speaker toggle stay removed. Visual warnings, rock-overlay fix and game saves are unchanged. The retired sound preference remains ignored. Playback failures never block turns; help/home/backgrounding stop playback.
 
 ## Deliberately deferred
 
-Additional playable species and sight ranges; chase/pounce/climb; procedural maps; full food-chain simulation; upgrades; online leaderboards; multiplayer; installable/offline PWA.
+Further playable species; climb; procedural maps; full food-chain simulation; upgrades; online leaderboards; multiplayer; installable/offline PWA.
 
 ## Balance
 
-Each trail has an obvious low-risk northern route. The complete direct route scores 60 from twelve seed piles; richer berry/prey detours are optional. This is an initial balance baseline, not a claim of ideal difficulty or an optimal-score solution.
+Each trail has an obvious low-risk northern route. The complete direct mouse route scores 60 from twelve seed piles; the direct snake route can finish with zero food. Larger snake trails add grass pockets and rock corners for optional hunting; richer berry/prey detours are optional. Best scores are tracked separately per animal. This is an initial balance baseline, not a claim of ideal difficulty or an optimal-score solution.
