@@ -9,8 +9,8 @@ import { spritesReady } from './sprites';
 import { drawBoard, drawNest, drawMouse, drawPlayerSnake } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
-import { completionStar, maximumScore, formatScore } from './game/awards';
-import { scoreMultiplier } from './game/generated';
+import { completionStar, maximumScore, formatScore, formatMultiplier, starGlyphs, starLabel } from './game/awards';
+import { scoreMultiplier, settlement } from './game/scoring';
 import { TrailPool } from './trail-pool';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -81,9 +81,9 @@ function renderChoice(): void {
     </div>
     <div class="difficulty-picker" role="group" aria-label="Difficulty">${[1, 2, 3, 4, 5].map(d => {
       const star = selectedSpecies ? loadStar(storage, selectedSpecies, d) : null;
-      return `<button data-action="difficulty" data-level="${d}" aria-label="Difficulty ${d}${star ? ', ' + star + ' star' : ''}" aria-pressed="${selectedDifficulty === d}">${d}<span class="level-star ${star ?? 'unearned'}" aria-hidden="true">${star ? '★' : '☆'}</span></button>`;
+      return `<button data-action="difficulty" data-level="${d}" aria-label="Difficulty ${d}${star ? ', ' + starLabel(star) : ''}" aria-pressed="${selectedDifficulty === d}">${d}<span class="level-star ${star ?? 'unearned'}" aria-hidden="true">${starGlyphs(star)}</span></button>`;
     }).join('')}</div>
-    <p class="difficulty-summary">3 fresh trails · ×${formatScore(scoreMultiplier(selectedDifficulty))} points<br><span class="muted">★ Bronze: survive · Silver: 50% · Gold: 90%</span></p>
+    <p class="difficulty-summary">3 fresh trails · ${formatMultiplier(scoreMultiplier(selectedDifficulty))} at home<br><span class="muted" aria-label="Bronze: survive. Silver: 50%. Gold: 90%."><span class="bronze">★ Survive</span> · <span class="silver">★★ 50%</span> · <span class="gold">★★★ 90%</span></span></p>
     <p class="choice-summary" aria-live="polite">${selectedSpecies ? (selectedSpecies === 'mouse' ? 'Mouse' : 'Snake') + ' selected. Ready to go.' : 'Choose an icon to get started.'}</p>
     <div class="button-row"><button class="quiet" data-action="cancel-choice">Back</button>
     <button class="primary" data-action="go" ${selectedSpecies ? '' : 'disabled'}>Go <span aria-hidden="true">→</span></button></div>
@@ -248,14 +248,15 @@ function renderCaught(): void {
   </section>`);
 }
 function renderWon(): void {
-  const s = state!, star = completionStar(s)!, maximum = maximumScore(s);
+  const s = state!, star = completionStar(s)!, maximum = maximumScore(s), result = settlement(s);
   const starName = star.charAt(0).toUpperCase() + star.slice(1);
   const food = Object.fromEntries(FOOD_KINDS.map(kind => [kind, s.completed.reduce((sum, r) => sum + (r.food[kind] ?? 0), 0)]));
   shell(`<section class="homecoming">
     <span class="eyebrow">The end of a very small adventure</span>
     <h1>Home, at last.</h1><p class="tagline">They heard you coming.</p>
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${isSnake(s) ? 'snake' : 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
-    <div class="completion-award ${star}" role="img" aria-label="${starName} star"><span aria-hidden="true">★</span><strong>${starName} star</strong></div>
+    <div class="completion-award ${star}" role="img" aria-label="${starLabel(star)}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
+    ${s.trip ? `<dl class="score-breakdown"><div><dt>Foraged points</dt><dd data-testid="raw-score">${formatScore(result.raw)}</dd></div><div><dt>Difficulty multiplier</dt><dd data-testid="score-multiplier">${formatMultiplier(result.multiplier)}</dd></div>${result.penalties ? `<div><dt>Death penalties</dt><dd>−${formatScore(result.penalties)}</dd></div>` : ''}</dl>` : ''}
     <div class="final-score"><span>Dinner is served${s.trip ? ' · Difficulty ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong><span>of ${formatScore(maximum)} possible points</span></div>
     <div class="food-receipt">${isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>

@@ -21,4 +21,3 @@ export function generatedLevels(species: Species, trip: GeneratedTrip): readonly
   }
   return levels;
 }
-export const scoreMultiplier = (difficulty = 1): number => 1.75 ** (difficulty - 1);

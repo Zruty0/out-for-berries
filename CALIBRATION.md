@@ -11,7 +11,7 @@ Runtime generation uses certified starter stock (training/holdout seeds), consum
 - Each specimen contains exactly 160 raw food points, including moving prey. Same inventory at every tier makes raw scores directly comparable.
 - Successful completion: collected food value × multiplier. Death forfeits food and pays fixed −10, never multiplied. Empty-handed survival pays 0.
 - Raw p5/p50/p95 must not increase beyond a provisional 10-point tolerance. Compare to the running lower envelope, not merely the previous tier: tolerance cannot accumulate into upward drift.
-- Mean awarded payout and maximum possible reward increase. Quantiles use the empirical inverse CDF, preserving the death atom.
+- Only maximum possible reward must increase. Awarded mean may fall; the player's skill should determine their most profitable difficulty. Use the fixed shallow curve 1.025^(difficulty−1), not a curve fitted to force increasing means. Quantiles use the empirical inverse CDF, preserving the death atom.
 - Maximum = food inventory × multiplier, certified by a successful full-clear action replay, not just assumed from connectivity.
 
 ## Pipeline
@@ -20,7 +20,7 @@ Runtime generation uses certified starter stock (training/holdout seeds), consum
 3. 192 selection attempts: same equal careful/balanced/ambitious player mixture at every tier. Players see only revealed terrain, remembered food, visible animals and advertised arrows.
 4. Accept a fixed raw-mean band and non-increasing raw percentiles; find a full-clear certificate. Oracle access is allowed ONLY for this feasibility certificate, never difficulty measurements.
 5. Freeze the map. Run 384 independent audit attempts, with disjoint player seeds. Do not reselect maps or fit multipliers using these audit results.
-6. Fit one steady score curve using selection attempts only. Validate means and raw percentiles on the untouched audits, both pooled and individual matched versions.
+6. Apply the fixed score curve. Validate maximum growth and raw percentiles on untouched audits, both pooled and individual matched versions. Report mean rewards descriptively; do not require them to rise.
 7. Check new generator seeds with the SAME selection rules and frozen multiplier.
 
 The provisional target raw-mean band is ±10% around
@@ -38,14 +38,14 @@ Use Node 24 and the installed dependencies:
 npm run calibrate -- --out .local/calibration --strict
 ```
 
-The 30-map calibration uses master seed 20261226. Current fitted curve:
-`multiplier(d) = 1.75^(d − 1)`. Maxima: 160, 280, 490, 857.5, 1500.625.
-Scoring stays unrounded internally; the game displays up to two decimal places. Each failed generated-trail attempt forfeits its food and deducts −10 from the trip total, including after retry. Full-trip maximum is 480 × multiplier. Final homecoming earns bronze for completion, silver at ≥50% of maximum, gold at ≥90%; highest star and best score persist per animal/difficulty.
+The 30-map calibration uses master seed 20261226. Current fixed curve:
+`multiplier(d) = 1.025^(d − 1)`. Rounded single-map maxima: 160, 164, 168, 172, 177. Rounded three-trail maxima: 480, 492, 504, 517, 530.
+Live and intermediate scores stay raw. At final homecoming, collected food × multiplier minus fixed death penalties is rounded once to an integer (not per pickup/trail). Display the multiplier as 100%, 102.5%, 105.06%, 107.69%, 110.38%. Each failed attempt forfeits its food and deducts −10, retained after retry and never multiplied. Final homecoming earns one bronze star for completion, two silver at ≥50% of maximum, three gold at ≥90%, evaluated before display rounding. Highest stars persist; shallow-curve best scores use a separate v2 key, preserving but not comparing obsolete steep-curve records.
 
 Fresh-seed checks must freeze that rate rather than refit:
 
 ```sh
-npm run calibrate -- --seed 40261226 --variants 1 --rate 1.75 --out .local/calibration-holdout
+npm run calibrate -- --seed 40261226 --variants 1 --rate 1.025 --out .local/calibration-holdout
 ```
 
 Other controls: `--trials`, `--screen`, `--pilot` (multiples of three), `--tiers`,
@@ -54,6 +54,7 @@ Other controls: `--trials`, `--screen`, `--pilot` (multiples of three), `--tiers
 `--strict` returns a failing exit status if any audit, completeness, timeout or maximum-witness check fails.
 
 ## Evidence and scope
+- The preserved training/holdout reports used the superseded requirement that mean reward rise, and therefore the old 1.75 curve. Their raw trials, map geometry and full-clear certificates remain valid; their awarded-score tables are historical, not current gameplay scores. Current CLI defaults to 1.025 and treats mean growth only as a diagnostic. No regeneration is needed to change the score curve.
 - [Training report and all 30 maps](calibration/training.md).
 - [Raw attempts, maps, confidence intervals and full-clear action certificates](calibration/training.json).
 - [Fresh-seed holdout report](calibration/holdout.md) and [raw evidence](calibration/holdout.json): 10 additional maps, seed 40261226, same selector/settings and frozen 1.75 curve. All aggregate and individual independent-audit checks pass; all 10 full-clear certificates replayed. No refitting or reselection based on holdout audit results.

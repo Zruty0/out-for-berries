@@ -4,8 +4,9 @@ import { generateMap, GENERATOR_VERSION } from '../src/calibration/generator';
 import type { GeneratedMap } from '../src/calibration/generator';
 import { simulate } from '../src/calibration/simulate';
 import type { Trial } from '../src/calibration/simulate';
-import { fitCurve, hardening, multiplier, payout, summarize } from '../src/calibration/metrics';
+import { hardening, multiplier, payout, summarize } from '../src/calibration/metrics';
 import type { Curve, Summary } from '../src/calibration/metrics';
+import { SCORE_RATE } from '../src/game/scoring';
 import { accepts, envelope, SELECTOR_VERSION, targetBand, withinBand } from '../src/calibration/selection';
 import { intervals } from '../src/calibration/uncertainty';
 import { PLAYER_VERSION } from '../src/calibration/player';
@@ -87,9 +88,8 @@ export async function main(args: string[]): Promise<void> {
     species, difficulty, maps: maps.filter(m => m.species === species && m.difficulty === difficulty),
   }))).filter(g => g.maps.length);
   let curve: Curve | null = null, fittingError: string | null = null;
-  // Fitting sees SCREENING summaries only, not independent audit results.
-  try { curve = args.includes('--rate') ? { kind: curveKind as Curve['kind'], rate: Number(option('rate', '2')) }
-    : fitCurve(groups.map(g => ({ difficulty: g.difficulty, raw: g.maps.flatMap(m => rawOf(m.screeningTrials)) })), curveKind as Curve['kind'], .30);
+  // Maximum reward grows steadily; mean reward is descriptive, never a fitting/acceptance target.
+  try { curve = { kind: curveKind as Curve['kind'], rate: Number(option('rate', curveKind === 'linear' ? '0.025' : String(SCORE_RATE))) };
     for (const tier of tiers) multiplier(tier, curve);
   } catch (error) { fittingError = String(error); curve = null; }
   const rows = groups.map(g => {
@@ -118,12 +118,12 @@ export async function main(args: string[]): Promise<void> {
       rawHardening: hardening(reference, map.rawSummary, tolerance) }] : [];
   });
   const passed = !fittingError && !failures.length && maps.length === tiers.length * variants * 2
-    && rows.every(r => r.timeouts === 0) && checks.every(c => c.rawHardening && c.meanRewardIncreasing && c.maximumIncreasing)
+    && rows.every(r => r.timeouts === 0) && checks.every(c => c.rawHardening && c.maximumIncreasing)
     && individualChecks.every(c => c.rawHardening) && maps.every(m => m.fullClearWitness);
   const report = { generator: GENERATOR_VERSION, selector: filtered ? SELECTOR_VERSION : null, player: PLAYER_VERSION,
     seed, count, screenCount, pilotCount, variants, tiers, tolerance, oracleTries, limit, proposals, simulatedAttempts,
     curve, fittingError, failures, elapsedSeconds: (performance.now() - started) / 1000, passed,
-    note: 'Measured rejection generator, not a human difficulty guarantee. Audit attempts never affect map acceptance or curve fitting. Timeouts are censored and fail acceptance. Full-clear action witnesses certify the food ceiling. Confidence intervals resample maps then attempts. Three calibration specimens do not validate arbitrary unseen seeds or extreme tiers.',
+    note: 'Measured rejection generator, not a human difficulty guarantee. Audit attempts never affect map acceptance. The score curve is fixed in advance; awarded mean may decline with difficulty and is not an acceptance criterion. Timeouts are censored and fail acceptance. Full-clear action witnesses certify the food ceiling. Confidence intervals resample maps then attempts. Three calibration specimens do not validate arbitrary unseen seeds or extreme tiers.',
     rows, checks, individualChecks, maps };
   await mkdir(directory, { recursive: true });
   await writeFile(resolve(directory, 'report.json'), JSON.stringify(report, null, 2) + '\n');
@@ -139,7 +139,7 @@ export async function main(args: string[]): Promise<void> {
     'Candidates: ' + proposals + '; simulated attempts: ' + simulatedAttempts + '; elapsed: ' + report.elapsedSeconds.toFixed(1) + ' seconds.',
     '', report.note, '', '## Aggregate audit checks', ...checks.map(c => '- ' + JSON.stringify(c)),
     '', '## Individual specimen audit checks', ...individualChecks.map(c => '- ' + JSON.stringify(c)),
-    '', '## Failures', ...failures.map(f => '- ' + f), fittingError ?? 'No curve-fitting error.',
+    '', '## Failures', ...failures.map(f => '- ' + f), fittingError ?? 'No score-curve error.',
     '', '## Maps', ...maps.flatMap(m => ['### ' + m.species + ' D' + m.difficulty + ' version ' + m.version + ' seed ' + m.seed,
       'Screening target mean: ' + JSON.stringify(targetBand(m.difficulty, m.foodValue)) + '; audit p5/p50/p95: ' + [m.rawSummary.p5, m.rawSummary.p50, m.rawSummary.p95].join('/'), '',
       '\`\`\`', ...m.level.tiles.map((row, y) => row.map((tile, x) => {

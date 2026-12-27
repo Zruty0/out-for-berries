@@ -25,7 +25,8 @@ export function hardening(previous: Summary, next: Summary, tolerance: number): 
   if (!Number.isFinite(tolerance) || tolerance < 0) throw Error('Invalid tolerance');
   return (['p5', 'p50', 'p95'] as const).every(q => next[q] <= previous[q] + tolerance);
 }
-/** Fit ONE curve to training means, never change bot policies or per-tier multipliers.
+/** Historical mean-growth experiment only; runtime and CLI no longer fit to means.
+ * Fit ONE curve to training means, never change bot policies or per-tier multipliers.
  * A safety margin is explicit; validation is performed later on disjoint seeds.
  */
 export function fitCurve(groups: readonly { difficulty: number; raw: readonly number[] }[], kind: Curve['kind'], growth = .10): Curve {

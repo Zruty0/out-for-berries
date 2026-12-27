@@ -41,16 +41,16 @@ Only two supplied clips play (Pete, 2026-12-26): Crunch Sound.wav, unchanged, fo
 
 ## Deliberately deferred
 
-Further playable species; climb; procedural maps; full food-chain simulation; upgrades; online leaderboards; multiplayer; installable/offline PWA.
+Further playable species; climb; full food-chain simulation; upgrades; online leaderboards; multiplayer; installable/offline PWA.
 
-## Balance
+## Legacy authored-map balance
 
-Each trail has an obvious low-risk northern route. The complete direct mouse route scores 60 from twelve seed piles; the direct snake route can finish with zero food. Larger snake trails add grass pockets and rock corners for optional hunting; richer berry/prey detours are optional. Best scores are tracked separately per animal. This is an initial balance baseline, not a claim of ideal difficulty or an optimal-score solution.
+Each authored trail has an obvious low-risk northern route. The complete direct mouse route scores 60 from twelve seed piles; the direct snake route can finish with zero food. Larger snake trails add grass pockets and rock corners for optional hunting; richer berry/prey detours are optional. Best scores are tracked separately per animal. This is an initial balance baseline, not a claim of ideal difficulty or an optimal-score solution.
 
 ## Generated difficulty trips
 - New walks select Mouse/Snake and difficulty 1–5, then play three seed-generated maps. Final exit alone returns home; animal and difficulty stay fixed between maps.
 - Calibrated starter maps permit immediate play; used seeds are never recycled while history is retained. Workers replenish fresh maps with fixed-behavior screening and full-clear verification. Wait/cancel/error states protect the previous save; background/hidden-tab work is bounded.
 - Versioned seed triples preserve exact maps through reload/retry. Legacy authored saves retain their original maps and scoring.
-- Food inventory is 160 raw points per map. Generated-trip points multiply by 1.75^(difficulty−1); death loses current food and costs −10, retained through retries. Completed receipts remain safe. Scores display up to two decimals.
-- Final homecoming awards one colored star: bronze for completion, silver for ≥50%, gold for ≥90% of full-trip maximum (480 × multiplier), after death penalties. Highest stars and best scores persist separately per animal/difficulty and appear on the selector.
+- Food inventory is 160 raw points per map. Only the attainable maximum must increase, not mean reward: multiplier 1.025^(difficulty−1), so players can find the difficulty most profitable for their skill. Live points stay raw; only final homecoming applies the multiplier, subtracts fixed −10 death penalties and rounds once to an integer. Display the multiplier as a percentage, alongside raw points and penalties. Completed receipts remain safe through retries.
+- Final homecoming awards one bronze star for completion, two silver for ≥50%, three gold for ≥90% of full-trip maximum (480 × multiplier), after death penalties and before display rounding. Highest stars and best scores persist separately per animal/difficulty and appear on the selector.
 - See CALIBRATION.md for baseline calibration/evidence; higher-than-five difficulty and broader human balance validation remain future work.

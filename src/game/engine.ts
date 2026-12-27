@@ -1,7 +1,8 @@
 import { LEVELS } from './levels';
 import { SNAKE_LEVELS } from './snake-levels';
 import type { Action, Facing, GameState, GeneratedTrip, Level, Point, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
-import { generatedLevels, scoreMultiplier } from './generated';
+import { generatedLevels } from './generated';
+import { settlement } from './scoring';
 import { VALUES, FOOD_KINDS } from './food';
 import { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
 export { VALUES, FOOD_KINDS } from './food';
@@ -80,10 +81,8 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
 }
 const newGame = (species: Species = 'mouse', trip?: GeneratedTrip): GameState => beginLevel(0, [], 0, species, trip);
 const totalScore = (state: GameState): number => {
-  const banked = state.completed.reduce((sum, r) => sum + r.score, 0);
-  if (!state.trip) return banked + (state.status === 'playing' || state.status === 'caught' ? state.levelScore : 0);
-  return (banked + (state.status === 'playing' ? state.levelScore : 0)) * scoreMultiplier(state.trip.difficulty)
-    - 10 * (state.retries + (state.status === 'caught' ? 1 : 0));
+  const result = settlement(state);
+  return state.status === 'won' ? result.score : result.raw - result.penalties;
 };
 const canHide = (state: GameState): boolean => state.status === 'playing' && tileAt(levelOf(state), state.mouse) === 'grass';
 

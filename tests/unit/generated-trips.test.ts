@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { act, newGame, totalScore, levelOf } from '../../src/game/engine';
-import { completionStar, maximumScore } from '../../src/game/awards';
+import { completionStar, maximumScore, formatScore, formatMultiplier, starGlyphs } from '../../src/game/awards';
 import { decodeSave, recordBest, loadBest, loadStar } from '../../src/game/storage';
 import type { Store } from '../../src/game/storage';
 import type { Action, GameState, GeneratedTrip, Species } from '../../src/game/types';
@@ -9,7 +9,8 @@ import { POOL_KEY, TrailPool } from '../../src/trail-pool';
 import type { TrailWorker } from '../../src/trail-pool';
 import type { GenerationReply, GenerationRequest } from '../../src/generation.worker';
 import { TRAIL_PRESETS } from '../../src/game/trail-presets';
-import { summarize } from '../../src/calibration/metrics';
+import { summarize, payout } from '../../src/calibration/metrics';
+import { SCORE_RATE, scoreMultiplier, settlement } from '../../src/game/scoring';
 const evidence = JSON.parse(readFileSync(new URL('../../calibration/training.json', import.meta.url), 'utf8')) as {
   maps: { species: Species; difficulty: number; seed: number; screeningTrials: { raw: number }[]; fullClearWitness: { actions: Action[] } }[];
 };
@@ -26,7 +27,11 @@ function won(species: Species, difficulty: number): GameState {
     }
     expect(state.levelScore).toBe(160);
     expect(decodeSave(JSON.stringify(state))).toEqual(state);
-    if (i < 2) { expect(state.status).toBe('between'); state = act(state, { type: 'continue' }).state; }
+    if (i < 2) {
+      expect(state.status).toBe('between'); expect(totalScore(state)).toBe(160 * (i + 1));
+      state = act(state, { type: 'continue' }).state;
+      expect(totalScore(state)).toBe(160 * (i + 1));
+    }
   }
   expect(state.status).toBe('won');
   return state;
@@ -35,8 +40,8 @@ describe('generated three-trail progression and awards', () => {
   it.each(['mouse', 'snake'] as const)('%s all five difficulties retain certified behavior through all three stages', species => {
     for (let d = 1; d <= 5; d++) {
       const state = won(species, d);
-      expect(totalScore(state)).toBe(480 * 1.75 ** (d - 1));
-      expect(maximumScore(state)).toBe(totalScore(state));
+      expect(totalScore(state)).toBe(Math.round(480 * 1.025 ** (d - 1)));
+      expect(maximumScore(state)).toBe(480 * 1.025 ** (d - 1));
       expect(completionStar(state)).toBe('gold');
     }
   });
@@ -60,20 +65,63 @@ describe('generated three-trail progression and awards', () => {
     expect(totalScore(state)).toBe(-10); expect(state.trip).toEqual(trip);
     expect(decodeSave(JSON.stringify(state))).toEqual(state);
     state.levelScore = 20;
-    expect(totalScore(state)).toBe(20 * 1.75 ** 4 - 10);
+    expect(totalScore(state)).toBe(10); // No multiplier during play.
     state.status = 'caught'; expect(totalScore(state)).toBe(-20);
     state = act(state, { type: 'retry' }).state; expect(totalScore(state)).toBe(-20);
   });
   it('keeps best score and highest star separate for every animal and difficulty', () => {
     const storage = memoryStore(), state = won('snake', 3);
     recordBest(storage, state);
-    expect(loadBest(storage, 'snake', 3)).toBe(1470);
+    expect(loadBest(storage, 'snake', 3)).toBe(504);
     expect(loadStar(storage, 'snake', 3)).toBe('gold');
     expect(loadBest(storage, 'snake', 2)).toBe(0);
     expect(loadStar(storage, 'mouse', 3)).toBeNull();
     state.completed.forEach(r => { r.score = 0; });
     recordBest(storage, state); expect(loadStar(storage, 'snake', 3)).toBe('gold');
-    expect(loadBest(storage, 'snake', 3)).toBe(1470);
+    expect(loadBest(storage, 'snake', 3)).toBe(504);
+  });
+  it('settles once, keeps penalties unmultiplied and grades before integer rounding', () => {
+    const state = won('mouse', 5);
+    state.retries = 1;
+    expect(settlement(state)).toMatchObject({ raw: 480, penalties: 10, score: 520 });
+    expect(totalScore(state)).toBe(Math.round(480 * 1.025 ** 4 - 10));
+    expect(totalScore(decodeSave(JSON.stringify(state))!)).toBe(520);
+    state.retries = 0;
+    for (let difficulty = 1; difficulty <= 5; difficulty++) {
+      state.trip!.difficulty = difficulty;
+      for (const [raw, grade] of [[239, 'bronze'], [240, 'silver'], [431, 'silver'], [432, 'gold']] as const) {
+        state.completed[0].score = raw; state.completed[1].score = 0; state.completed[2].score = 0;
+        expect(completionStar(state)).toBe(grade);
+      }
+    }
+    expect(formatScore(529.8301875)).toBe('530');
+    expect(formatScore(-.1)).toBe('0');
+    expect(formatMultiplier(scoreMultiplier(1))).toBe('100%');
+    expect(formatMultiplier(scoreMultiplier(2))).toBe('102.5%');
+    expect(formatMultiplier(scoreMultiplier(5))).toBe('110.38%');
+    expect(['bronze', 'silver', 'gold'].map(s => starGlyphs(s as 'bronze' | 'silver' | 'gold'))).toEqual(['★', '★★', '★★★']);
+  });
+  it('does not mix obsolete steep-curve records with new scores, but retains earned stars', () => {
+    const storage = memoryStore();
+    storage.setItem('out-for-berries:best:snake:d3:v1', '300');
+    storage.setItem('out-for-berries:best:snake:d3:v1:star', 'silver');
+    expect(loadBest(storage, 'snake', 3)).toBe(0);
+    expect(loadStar(storage, 'snake', 3)).toBe('silver');
+    recordBest(storage, won('snake', 3));
+    expect(loadBest(storage, 'snake', 3)).toBe(504);
+    expect(storage.getItem('out-for-berries:best:snake:d3:v1')).toBe('300');
+  });
+  it('steadily increases the attainable maximum without forcing average rewards upward', () => {
+    expect(SCORE_RATE).toBe(1.025);
+    for (const species of ['mouse', 'snake'] as const) {
+      const means: number[] = [];
+      for (let d = 1; d <= 5; d++) {
+        const raw = evidence.maps.filter(m => m.species === species && m.difficulty === d).flatMap(m => m.screeningTrials.map(t => t.raw));
+        means.push(summarize(raw.map(x => payout(x, d, { kind: 'exponential', rate: SCORE_RATE }))).mean);
+        if (d > 1) expect(Math.round(480 * scoreMultiplier(d))).toBeGreaterThan(Math.round(480 * scoreMultiplier(d - 1)));
+      }
+      expect(means.at(-1)).toBeLessThan(means[0]);
+    }
   });
   it('validates trip metadata and rejects catalog substitutions while retaining old saves', () => {
     const state = newGame('mouse', { version: 1, difficulty: 1, seeds: TRAIL_PRESETS[0].seeds.slice(0, 3) });

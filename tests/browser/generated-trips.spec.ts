@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, startNewTrip } from './fixtures';
 import { act, newGame, totalScore } from '../../src/game/engine';
 import { decodeSave, SAVE_KEY, difficultyBestKey } from '../../src/game/storage';
-import { completionStar, maximumScore, formatScore } from '../../src/game/awards';
+import { completionStar, maximumScore, formatScore, starLabel, starGlyphs } from '../../src/game/awards';
 import { POOL_KEY } from '../../src/trail-pool';
 import { TRAIL_PRESETS } from '../../src/game/trail-presets';
 import type { Action, GameState, Species } from '../../src/game/types';
@@ -42,7 +42,7 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button', { name: 'Go', exact: true }).click();
     const before = await saved(page);
     expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
-    expect(maximumScore(before)).toBe(4501.875);
+    expect(maximumScore(before)).toBeCloseTo(480 * 1.025 ** 4, 10);
     await expect(page.locator('#trail-number')).toHaveText('Difficulty 5 · Trail 1 / 3');
     await page.getByRole('button', { name: /^Wait/ }).click();
     const after = await saved(page); expect(after.turn).toBe(1);
@@ -68,10 +68,13 @@ for (const species of ['mouse', 'snake'] as const) {
     expect(completionStar(state)).toBe(star);
     await seed(page, state); await page.goto('./');
     await page.getByRole('button', { name: 'View homecoming' }).click();
-    const name = star.charAt(0).toUpperCase() + star.slice(1) + ' star';
+    const name = starLabel(star);
     await expect(page.getByRole('img', { name, exact: true })).toBeVisible();
     await expect(page.getByTestId('final-score')).toHaveText(formatScore(totalScore(state)));
-    await expect(page.getByText('of 840 possible points')).toBeVisible();
+    await expect(page.getByText('of 492 possible points')).toBeVisible();
+    await expect(page.getByTestId('score-multiplier')).toHaveText('102.5%');
+    await expect(page.getByTestId('raw-score')).toHaveText(String(state.completed.reduce((n, receipt) => n + receipt.score, 0)));
+    await expect(page.locator('.completion-award > span')).toHaveText(starGlyphs(star));
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
     if (star === 'gold') await page.screenshot({ path: info.outputPath(species + '-gold-homecoming.png'), fullPage: true });
     await page.reload(); await page.getByRole('button', { name: 'View homecoming' }).click();
@@ -79,6 +82,12 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button', { name: 'New trail' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
     await expect(page.locator('[data-level="2"] .level-star')).toHaveClass(new RegExp(star));
+    await expect(page.locator('[data-level="2"] .level-star')).toHaveText(starGlyphs(star));
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const stars = (await page.locator('[data-level="2"] .level-star').boundingBox())!;
+    const button = (await page.locator('[data-level="2"]').boundingBox())!;
+    expect(stars.width).toBeLessThanOrEqual(button.width - 4);
     await expect(page.locator('[data-level="1"] .level-star')).toHaveClass(/unearned/);
     expect(await page.evaluate(k => Number(localStorage.getItem(k)), difficultyBestKey(species, 2))).toBe(totalScore(state));
   });
@@ -105,13 +114,15 @@ for (const species of ['mouse', 'snake'] as const) {
       }
       if (i < 2) {
         await expect(page.getByRole('heading', { name: 'A little closer.' })).toBeVisible();
-        await expect(page.getByRole('img', { name: /star$/ })).toHaveCount(0);
+        await expect(page.getByRole('img', { name: /stars?$/ })).toHaveCount(0);
         await page.getByRole('button', { name: 'On to the next trail' }).click();
+        await expect(page.locator('#score')).toHaveText(String(160 * (i + 1)));
+        await expect(page.getByTestId('score-multiplier')).toHaveCount(0);
       }
     }
     await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Gold star', exact: true })).toBeVisible();
-    await expect(page.getByTestId('final-score')).toHaveText('840');
+    await expect(page.getByRole('img', { name: '3 gold stars', exact: true })).toBeVisible();
+    await expect(page.getByTestId('final-score')).toHaveText('492');
   });
 }
 
