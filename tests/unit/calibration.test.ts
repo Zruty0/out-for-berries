@@ -8,6 +8,8 @@ import { DEATH_SCORE, fitCurve, hardening, multiplier, payout, summarize } from 
 import { createPlayer, observe } from '../../src/calibration/player';
 import { simulate } from '../../src/calibration/simulate';
 import { random, shuffle } from '../../src/calibration/random';
+import { accepts, envelope, targetBand } from '../../src/calibration/selection';
+import { intervals } from '../../src/calibration/uncertainty';
 
 describe('isolated real-engine catalogs', () => {
   it.each(['mouse', 'snake'] as const)('%s default catalog retains identical transitions', species => {
@@ -94,6 +96,25 @@ describe('payout calibration statistics', () => {
     expect(means[1]).toBeGreaterThan(means[0]);
     expect(means[2]).toBeGreaterThan(means[1]);
     expect(() => fitCurve([{ difficulty: 1, raw: [10] }, { difficulty: 2, raw: [-10] }], 'exponential')).toThrow();
+  });
+});
+
+describe('measured selection and independent uncertainty', () => {
+  it('uses fixed decreasing performance bands without changing food values', () => {
+    expect(targetBand(1, 160).low).toBeGreaterThan(targetBand(2, 160).high);
+    expect(accepts(summarize([120, 125, 130]), 1, 160, [], 10)).toBe(true);
+    expect(accepts(summarize([160, 160, 160]), 1, 160, [], 10)).toBe(false);
+    const history = [summarize([10, 20, 30]), summarize([15, 25, 35])];
+    expect(envelope(history)).toMatchObject({ p5: 10, p50: 20, p95: 30 });
+    expect(envelope([])).toBeNull();
+  });
+  it('resamples maps as well as attempts and reproduces its confidence intervals', () => {
+    const blocks = [[-10, 20, 100], [-10, -10, 80]], curve = { kind: 'exponential' as const, rate: 2 };
+    const result = intervals(blocks, 2, curve, 44, 100);
+    expect(intervals(blocks, 2, curve, 44, 100)).toEqual(result);
+    expect(result.rawMean[0]).toBeLessThan(result.rawMean[1]);
+    expect(result.awardedMean[1]).toBeGreaterThan(result.rawMean[1]);
+    expect(() => intervals([], 1, curve, 1)).toThrow();
   });
 });
 
