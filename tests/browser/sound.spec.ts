@@ -153,7 +153,10 @@ test('native touch/click schedules sound inside the input event, before slow sav
   }
   expect(await playCount(page)).toBe(2);
   // Native sources really start, but the shared test fixture routes them through a silent master output.
-  expect(await page.evaluate(() => window.muteTestGains.map(gain => gain.gain.value))).toEqual([0]);
+  const outputs = await page.evaluate(() => window.muteTestGains.map(gain => gain.gain.value));
+  // WebKit can expose distinct destination wrappers across starts; every output must still be silent.
+  expect(outputs.length).toBeGreaterThan(0);
+  expect(outputs.every(gain => gain === 0)).toBe(true);
 });
 test('walls, wait and hide never create a footstep', async ({ page }) => {
   await start(page);
