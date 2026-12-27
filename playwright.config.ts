@@ -8,9 +8,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL: 'http://127.0.0.1:4174/out-for-berries/', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
-    { name: 'phone-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'phone-chromium', use: { ...devices['Pixel 7'], launchOptions: { args: ['--mute-audio'] } } },
     { name: 'phone-webkit', use: { ...devices['iPhone 13'] } },
-    { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'desktop-firefox', use: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs: { 'media.volume_scale': '0.0' } } } },
   ],
   webServer: { command: 'npm run preview', url: 'http://127.0.0.1:4174/out-for-berries/', reuseExistingServer: !process.env.CI, timeout: 60000 },
 });
