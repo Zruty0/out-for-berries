@@ -24,7 +24,7 @@ Wood mouse and snake. Four-directional steps, Wait and Hide; one player action a
 - Snake Pounce: two consecutive Wait/Hide actions (mixed allowed) charge it. A pounce takes one world turn and travels two cardinal cells or one diagonal cell, landing on a currently present egg/mouse/lizard. Empty cells, exits and predicted future prey positions are not pounce targets; food solely in the intermediate cell is insufficient. Straight pounces interact with both cells, including food and predators; no crossing rocks/exits or cutting blocked diagonal corners. Ordinary movement/pounce resets charge; invalid actions preserve it. Waiting while ready retains charge; retry/new trail resets it.
 - Grass permits Hide. Waiting preserves hiding; movement reveals the player. An animal that already observed the hiding square can investigate it.
 - Player sight in either mode: three-square Chebyshev radius, rock-occluded. Previously explored terrain stays dim; unseen dynamic entities/food are not drawn. Nearby snakes trigger a non-directional text rustle warning.
-- Retry restores the current trail, removing its attempt's points and collected items. Earlier completed-trail points remain.
+- Retry restores the current trail, removing its attempt's points and collected items. Earlier completed-trail points remain. The death screen also offers Start from the beginning: open the unselected animal chooser, then Go/confirmation starts at trail one with a new trip. Back/cancel preserves the caught trip and its retry option.
 - Entering an exit resolves before enemies move. Intermediate exits bank the trail once; the last exit completes the trip.
 
 ## Controls and presentation

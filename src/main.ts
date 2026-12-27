@@ -27,6 +27,7 @@ let choiceReturn: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
 const gesture = new MapGesture();
+let mapClickPending = false;
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame: number | null = null;
 let lastFrame = 0;
@@ -248,9 +249,10 @@ function renderCaught(): void {
     <span class="eyebrow">A close encounter</span><div class="trail-glyph danger" aria-hidden="true">!</div>
     <h1>Caught in the open.</h1>
     <p>The ${predatorName(state!)} found you.<br>Let’s try that trail another way.</p>
-    <div class="note-card"><strong>A little field wisdom</strong><p>Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.</p></div>
     <p class="muted">Retry resets this trail’s food and points.<br>Your completed trails stay safe.</p>
     <button class="primary wide" data-action="retry">Try this trail again →</button>
+    <button class="quiet wide" data-action="new">Start from the beginning</button>
+    <div class="note-card"><strong>A little field wisdom</strong><p>Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.</p></div>
   </section>`);
 }
 function renderWon(): void {
@@ -296,6 +298,8 @@ function directionInput(dx: number, dy: number): void { perform({ type: 'move', 
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
 app.addEventListener('click', event => {
+  // A map release can replace the DOM. Its compatibility click must not activate a new death/ending button.
+  if (mapClickPending && event.detail !== 0) { mapClickPending = false; event.preventDefault(); return; }
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
   if (!button || button.disabled) return;
   prepareSounds(); // Also supports keyboard/assistive button activation without pointer events.
@@ -344,9 +348,11 @@ document.addEventListener('keydown', event => {
   }
 });
 app.addEventListener('pointerdown', event => {
+  mapClickPending = false; // A fresh press may deliberately activate the newly shown controls.
   if (!document.hidden) prepareSounds();
   const stage = (event.target as Element).closest<HTMLElement>('.map-stage');
   if (!stage || event.button !== 0 || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
+  mapClickPending = true;
   gesture.down(event.pointerId, { x: event.clientX, y: event.clientY }, zoom);
   stage.setPointerCapture(event.pointerId);
 });
