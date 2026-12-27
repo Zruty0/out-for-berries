@@ -132,7 +132,11 @@ function drawSnake(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
     ellipse(ctx, x + s * .22, y - s * .17, s * .022, s * .022, '#302321');
   }
   ctx.fillStyle = '#ffe3d6'; ctx.font = 'bold ' + Math.max(9, s * .3) + 'px sans-serif';
-  ctx.textAlign = 'center'; ctx.fillText(plan.seesMouse ? '!' : '?', x - s * .27, y - s * .19);
+  ctx.textAlign = 'center';
+  // Supplied artwork can sit beneath this mark; retain contrast against pale scales.
+  ctx.strokeStyle = C.unknown; ctx.lineWidth = Math.max(2, s * .07); ctx.lineJoin = 'round';
+  ctx.strokeText(plan.seesMouse ? '!' : '?', x - s * .27, y - s * .19);
+  ctx.fillText(plan.seesMouse ? '!' : '?', x - s * .27, y - s * .19);
 }
 function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ctx.lineWidth = s * .035; ctx.strokeStyle = '#dac49c';
