@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test } from './fixtures';
+import { test, startNewTrip } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 import { newGame } from '../../src/game/engine';
 import { SAVE_KEY } from '../../src/game/storage';
@@ -10,7 +10,7 @@ test('title, board, help and nest pass automated WCAG A/AA checks', async ({ pag
     expect(report.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
   };
   await page.goto('./'); await check();
-  await page.getByRole('button', { name: 'Out we go' }).click(); await check();
+  await startNewTrip(page); await check();
   await page.getByRole('button', { name: 'How to play' }).click(); await check();
   await page.getByRole('button', { name: 'Back to the woodland' }).click();
   for (let level = 0; level < 3; level++) {
@@ -31,7 +31,7 @@ test('saved text is rendered as text, never markup or script', async ({ page }) 
 });
 
 test('another tab pauses a stale trip instead of overwriting its progress', async ({ page, context }) => {
-  await page.goto('./'); await page.getByRole('button', { name: 'Out we go' }).click();
+  await page.goto('./'); await startNewTrip(page);
   const other = await context.newPage(); await other.goto('./');
   await other.getByRole('button', { name: 'Continue trip' }).click();
   await other.getByRole('button', { name: 'Move north', exact: true }).click();
@@ -45,7 +45,7 @@ test('another tab pauses a stale trip instead of overwriting its progress', asyn
 });
 
 test('cancelled touch gesture does not accidentally move the mouse', async ({ page }) => {
-  await page.goto('./'); await page.getByRole('button', { name: 'Out we go' }).click();
+  await page.goto('./'); await startNewTrip(page);
   const box = (await page.locator('#board').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.locator('.map-stage').evaluate(stage => {

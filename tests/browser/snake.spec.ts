@@ -1,8 +1,8 @@
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { test } from './fixtures';
-import { newGame, levelOf, planPrey, planSnakes, visibleTiles } from '../../src/game/engine';
+import { test, startNewTrip } from './fixtures';
+import { act, newGame, levelOf, planPrey, planSnakes, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY } from '../../src/game/storage';
 import { boardLayout } from '../../src/view';
 import type { GameState, Point } from '../../src/game/types';
@@ -14,8 +14,8 @@ async function start(page: Page, state?: GameState): Promise<void> {
     await page.addInitScript(({ k, s }) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, { k: SAVE_KEY, s: JSON.stringify(state) });
   }
   await page.goto('./');
-  if (!state) await press(page.getByRole('button', { name: 'Snake', exact: true }));
-  await press(page.getByRole('button', { name: state ? 'Continue trip' : 'Out we go' }));
+  if (state) await press(page.getByRole('button', { name: 'Continue trip' }));
+  else await startNewTrip(page, 'Snake');
 }
 async function square(page: Page, p: Point): Promise<void> {
   const s = await saved(page), box = (await page.locator('#board').boundingBox())!;
@@ -28,19 +28,62 @@ function ready(kind: 'mouse' | 'lizard' = 'mouse', dx = 0, dy = -2): GameState {
   const s = newGame('snake'); s.turn = 2; s.stillTurns = 2;
   Object.assign(s.prey!.find(p => p.kind === kind)!, { x: s.mouse.x + dx, y: s.mouse.y + dy }); return s;
 }
-test('start choice preserves the old mouse trip until replacement is confirmed', async ({ page }) => {
-  await page.goto('./'); await page.getByRole('button', { name: 'Out we go' }).click();
+test('every new walk requires a fresh icon choice; cancel and resume protect the old animal and progress', async ({ page }) => {
+  await page.goto('./'); await startNewTrip(page);
   const before = await saved(page);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
-  await press(page.getByRole('button', { name: 'Snake', exact: true }));
+  await press(page.getByRole('button', { name: 'New trail', exact: true }));
+  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+  await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
+  await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect(await saved(page)).toEqual(before);
-  await page.getByRole('button', { name: 'Start a new trip' }).click();
+  await press(page.getByRole('button', { name: 'Go', exact: true }));
   await page.getByRole('button', { name: 'Keep this trip' }).click(); expect(await saved(page)).toEqual(before);
-  await page.getByRole('button', { name: 'Start a new trip' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue trip' }).click(); expect(await saved(page)).toEqual(before);
+  await expect(page.locator('#pounce')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Out for Berries home' }).click();
+  await startNewTrip(page, 'Snake');
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   expect((await saved(page)).species).toBe('snake');
   await expect(page.getByRole('heading', { name: 'The Long Hedge' })).toBeVisible();
   await expect(page.locator('.controls button')).toHaveCount(3);
+});
+test('icon chooser fits a small phone, supports keyboard selection and never starts without a choice', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 568 }); await page.goto('./');
+  await press(page.getByRole('button', { name: 'New trail' }));
+  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+  await page.keyboard.press('Enter'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Space');
+  expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
+  for (const animal of ['Mouse','Snake']) {
+    const box = (await page.getByRole('button', { name: animal, exact: true }).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(100); expect(box.height).toBeGreaterThanOrEqual(100);
+  }
+  const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
+  expect(go.y + go.height).toBeLessThanOrEqual(568);
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Snake', exact: true }).focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Snake', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
+  await page.screenshot({ path: info.outputPath('animal-choice-320.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Go', exact: true }).focus(); await page.keyboard.press('Enter');
+  expect((await saved(page)).species).toBe('snake');
+});
+test('roaming mice leave small loops and retain exact routes through browser reload', async ({ page }) => {
+  await start(page);
+  const initial = await saved(page), id = initial.prey!.find(p => p.kind === 'mouse')!.id;
+  const visited = new Set<string>();
+  for (let i = 0; i < 7; i++) {
+    const p = (await saved(page)).prey!.find(p => p.id === id)!; visited.add(p.x + ',' + p.y);
+    await press(page.locator('[data-action="wait"]'));
+  }
+  expect(visited.size).toBeGreaterThan(4);
+  const before = await saved(page);
+  expect(before.prey!.find(p => p.id === id)!.roamRecent!.length).toBeGreaterThan(0);
+  await page.reload(); await press(page.getByRole('button', { name: 'Continue trip' }));
+  expect(await saved(page)).toEqual(before);
+  await press(page.locator('[data-action="wait"]'));
+  expect(await saved(page)).toEqual(act(before, { type: 'wait' }).state);
 });
 test('charge indicator stays; food arrows appear automatically and survive reload without an arming step', async ({ page }) => {
   const s = newGame('snake'); s.mouse = { x: 4, y: 17 }; // static egg two squares north
@@ -159,9 +202,10 @@ test('non-tracking predators and prey paint faint red/blue committed arrows with
   }
 });
 test('snake mode fits small phones and its choice, pounce, help and family ending pass accessibility checks', async ({ page }, info) => {
-  await page.goto('./'); await press(page.getByRole('button', { name: 'Snake', exact: true }));
+  await page.goto('./'); await press(page.getByRole('button', { name: 'New trail' }));
+  await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
-  await press(page.getByRole('button', { name: 'Out we go' }));
+  await press(page.getByRole('button', { name: 'Go', exact: true }));
   for (let i = 0; i < 2; i++) await press(page.locator('[data-action="wait"]'));
   for (const [width, height] of [[320,568],[390,844],[412,915]]) {
     await page.setViewportSize({ width, height });
@@ -188,8 +232,7 @@ test('three larger trails finish with food to snake babies, and a fresh trip can
   await expect(page.getByRole('img', { name: 'A snake returns to its babies in a cozy nest with dinner' })).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
   await page.screenshot({ path: info.outputPath('snake-family-homecoming.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Mouse', exact: true }).click();
-  await page.getByRole('button', { name: 'Another trip?' }).click();
+  await startNewTrip(page, 'Mouse');
   expect((await saved(page)).species).toBeUndefined();
   await expect(page.locator('#pounce')).toHaveCount(0);
 });

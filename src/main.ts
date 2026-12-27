@@ -5,7 +5,7 @@ import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, recordBest, SAVE_KEY, saveRun } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState, Species } from './game/types';
-import { drawBoard, drawNest } from './render';
+import { drawBoard, drawNest, drawMouse, drawPlayerSnake } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
 
@@ -20,9 +20,10 @@ const loaded = loadRun(storage);
 let state: GameState | null = loaded.state;
 let warning = loaded.warning;
 let saveConflict = false;
-let selectedSpecies: Species = state?.species ?? 'mouse';
-let best = loadBest(storage, selectedSpecies);
-let screen: 'title' | 'run' = 'title';
+let selectedSpecies: Species | null = null;
+let best = loadBest(storage, state?.species);
+let screen: 'title' | 'choose' | 'run' = 'title';
+let choiceReturn: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
 const gesture = new MapGesture();
@@ -42,7 +43,7 @@ function persist(): void {
   if (state.status === 'won') best = recordBest(storage, state);
 }
 function dialogMarkup(): string {
-  const snake = screen === 'run' && state ? isSnake(state) : selectedSpecies === 'snake';
+  const snake = screen === 'choose' ? selectedSpecies === 'snake' : !!state && isSnake(state);
   const enemy = snake ? 'raccoon' : 'snake';
   return `<dialog id="help" aria-labelledby="help-title">
     <div class="dialog-inner">
@@ -55,7 +56,7 @@ function dialogMarkup(): string {
       <p><strong>Hide:</strong> step into grass, then choose Hide. Wait to stay hidden; moving reveals you. A ${enemy} that saw where you hid can still find you. Break its line of sight first.</p>
       <p><strong>Look around:</strong> your animal sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A text rustle warning signals nearby predators—even beyond sight.</p>
       <p><strong>Animal intentions:</strong> the reddish glow means danger. <strong>!</strong> means an animal sees you; <strong>?</strong> means it cannot currently see you. Faint <strong>red arrows</strong> show predator steps; <strong>blue arrows</strong> show prey steps, even while wandering. These moves commit before your action. <strong>Ⅱ</strong> means staying put. Predators pause every fourth turn but still look for you.</p>
-      ${snake ? '<p><strong>Snake hunting:</strong> mice see two squares away (including diagonals) and move every turn. Lizards see one square including diagonals and pause every third turn. Rocks block sight. Hide before prey spots you and wait for an ambush, or herd mice into corners.</p><p><strong>Pounce:</strong> two consecutive Wait/Hide turns charge a pounce; mixing them counts. When charged, gold arrows automatically appear on reachable food or prey: two squares straight or one diagonally. Tap an arrow to pounce directly. The Pounce button only displays charge; it does not need pressing. Empty squares and predicted future prey positions cannot be pounced to. A pounce takes one turn and reveals you. It crosses both straight-line squares, collecting food and encountering danger along the way. No rocks or blocked diagonal corners. Moving or pouncing resets the charge. Ordinary neighboring taps, swipes and arrows/WASD still walk one square. Keyboard pounces: Shift+arrows/WASD straight, Q/E/Z/C diagonally, or focus a gold target and press Enter.</p><p><strong>Raccoons:</strong> forage between nesting and cover spots. A food pickup within three squares attracts investigation. They chase visible snakes, search the last known location for two turns, then return to foraging. Hiding does not erase a sighting; a ? raccoon may still remember where you were.</p>' : ''}
+      ${snake ? '<p><strong>Snake hunting:</strong> mice see two squares away (including diagonals) and move every turn. When unaware, they follow roaming destinations several squares away and prefer less recently visited ground. Spotting you interrupts roaming to flee. Lizards see one square including diagonals and pause every third turn. Rocks block sight. Hide before prey spots you and wait for an ambush, or herd mice into corners.</p><p><strong>Pounce:</strong> two consecutive Wait/Hide turns charge a pounce; mixing them counts. When charged, gold arrows automatically appear on reachable food or prey: two squares straight or one diagonally. Tap an arrow to pounce directly. The Pounce button only displays charge; it does not need pressing. Empty squares and predicted future prey positions cannot be pounced to. A pounce takes one turn and reveals you. It crosses both straight-line squares, collecting food and encountering danger along the way. No rocks or blocked diagonal corners. Moving or pouncing resets the charge. Ordinary neighboring taps, swipes and arrows/WASD still walk one square. Keyboard pounces: Shift+arrows/WASD straight, Q/E/Z/C diagonally, or focus a gold target and press Enter.</p><p><strong>Raccoons:</strong> forage between nesting and cover spots. A food pickup within three squares attracts investigation. They chase visible snakes, search the last known location for two turns, then return to foraging. Hiding does not erase a sighting; a ? raccoon may still remember where you were.</p>' : ''}
       <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
       <p class="muted">Food pickups crunch instead of playing a footstep; other successful steps make a quiet tap. No other sound effects. Progress saves after each turn on this browser; it does not sync between devices.</p>
       <button class="primary wide" data-action="close-help">Back to the woodland</button>
@@ -79,29 +80,46 @@ function shell(body: string, playing = false): void {
     ${dialogMarkup()}
   </div>`;
 }
-function speciesPicker(): string {
-  return '<div class="species-picker" role="group" aria-label="Animal for new trip"><span>New trip as</span>' +
-    (['mouse', 'snake'] as const).map(species => '<button data-action="choose-' + species + '" aria-pressed="' + (selectedSpecies === species) + '">' + (species === 'mouse' ? 'Mouse' : 'Snake') + '</button>').join('') + '</div>';
+function renderChoice(): void {
+  shell(`<section class="animal-choice">
+    <span class="eyebrow">A new woodland walk</span><h1>Choose your animal</h1>
+    <p>Tap an animal, then Go.</p>
+    <div class="species-picker" role="group" aria-label="Animal for new trip">
+      ${(['mouse', 'snake'] as const).map(species => `<button data-action="choose-${species}" aria-label="${species === 'mouse' ? 'Mouse' : 'Snake'}" aria-pressed="${selectedSpecies === species}">
+        <canvas width="240" height="240" data-animal="${species}" aria-hidden="true"></canvas>
+        <strong>${species === 'mouse' ? 'Mouse' : 'Snake'}</strong>
+        <span>${species === 'mouse' ? 'Berries, seeds & beetles' : 'Mice, eggs & lizards'}</span>
+      </button>`).join('')}
+    </div>
+    <p class="choice-summary" aria-live="polite">${selectedSpecies ? (selectedSpecies === 'mouse' ? 'Mouse' : 'Snake') + ' selected. Ready to go.' : 'Choose an icon to get started.'}</p>
+    <div class="button-row"><button class="quiet" data-action="cancel-choice">Back</button>
+    <button class="primary" data-action="go" ${selectedSpecies ? '' : 'disabled'}>Go <span aria-hidden="true">→</span></button></div>
+  </section>`);
+  for (const species of ['mouse', 'snake'] as const) {
+    const canvas = $<HTMLCanvasElement>('canvas[data-animal="' + species + '"]');
+    const ctx = canvas.getContext('2d')!;
+    (species === 'mouse' ? drawMouse : drawPlayerSnake)(ctx, 120, 108, 190);
+  }
 }
 function renderTitle(): void {
-  best = loadBest(storage, selectedSpecies);
+  const titleSpecies = state?.species ?? 'mouse';
+  best = loadBest(storage, titleSpecies);
   const resume = !!state;
   shell(`<section class="title-card">
     <span class="eyebrow">A woodland errand</span>
     <h1>Out for<br><em>Berries</em></h1>
     <p class="tagline">Little mouths. Big wilderness.</p>
-    <canvas class="story-art" id="story-art" role="img" aria-label="${selectedSpecies === 'snake' ? 'A snake among woodland leaves' : 'A little wood mouse among berries and woodland leaves'}"></canvas>
+    <canvas class="story-art" id="story-art" role="img" aria-label="${titleSpecies === 'snake' ? 'A snake among woodland leaves' : 'A little wood mouse among berries and woodland leaves'}"></canvas>
     <p class="intro-copy">Take the long way home.<br>Just remember who’s waiting.</p>
-    ${speciesPicker()}
     ${resume ? `<p class="saved-animal">Saved trip: ${state!.species ?? 'mouse'}</p>` : ''}
     <div class="title-actions">
       ${resume ? `<button class="primary wide" data-action="resume">${state!.status === 'won' ? 'View homecoming' : 'Continue trip'} <span aria-hidden="true">→</span></button>
-      <button class="quiet wide" data-action="new">Start a new trip</button>` : '<button class="primary wide" data-action="new">Out we go <span aria-hidden="true">→</span></button>'}
+      <button class="quiet wide" data-action="new">New trail</button>` : '<button class="primary wide" data-action="new">New trail <span aria-hidden="true">→</span></button>'}
     </div>
     <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${best}</strong></span>` : ''}</div>
     <span class="prototype-label">Two woodland lives · prototype 0.2</span>
   </section>`);
-  drawNest($('#story-art'), false, selectedSpecies);
+  drawNest($('#story-art'), false, titleSpecies);
 }
 function renderPlaying(): void {
   shell(`<section class="trail-head">
@@ -245,14 +263,14 @@ function renderWon(): void {
     <div class="final-score"><span>Dinner is served</span><strong data-testid="final-score">${totalScore(s)}</strong><span>foraging points</span></div>
     <div class="food-receipt">${isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${best}</strong></p>
-    ${speciesPicker()}
-    <button class="primary wide" data-action="new">Another trip? →</button>
+    <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
   </section>`);
   drawNest($('#story-art'), true, s.species);
 }
 function render(): void {
-  if (screen === 'title' || !state) renderTitle();
+  if (screen === 'choose') renderChoice();
+  else if (screen === 'title' || !state) renderTitle();
   else if (state.status === 'playing') renderPlaying();
   else if (state.status === 'between') renderBetween();
   else if (state.status === 'caught') renderCaught();
@@ -273,7 +291,7 @@ function focusHeading(): void {
   const heading = app.querySelector<HTMLElement>('h1');
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
-function startFresh(): void { if (saveConflict) { window.location.reload(); return; } stopSounds(); prepareSounds(); state = newGame(selectedSpecies); best = loadBest(storage, selectedSpecies); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
+function startFresh(): void { if (screen !== 'choose' || !selectedSpecies) return; if (saveConflict) { window.location.reload(); return; } stopSounds(); prepareSounds(); state = newGame(selectedSpecies); best = loadBest(storage, selectedSpecies); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
 function directionInput(dx: number, dy: number): void { perform({ type: 'move', dx, dy }); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
@@ -288,9 +306,9 @@ app.addEventListener('click', event => {
     const [dx, dy] = moves[action]; directionInput(dx, dy);
   }
   else if (action === 'choose-mouse' || action === 'choose-snake') {
+    if (screen !== 'choose') return;
     selectedSpecies = action === 'choose-snake' ? 'snake' : 'mouse';
-    if (screen === 'run' && state?.status === 'won') renderWon();
-    else { best = loadBest(storage, selectedSpecies); renderTitle(); }
+    renderChoice();
     app.querySelector<HTMLButtonElement>('[data-action="' + action + '"]')?.focus({ preventScroll: true });
   }
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
@@ -301,6 +319,10 @@ app.addEventListener('click', event => {
   else if (action === 'home') { stopSounds(); screen = 'title'; render(); focusHeading(); }
   else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
+    stopSounds(); choiceReturn = screen === 'run' ? 'run' : 'title';
+    selectedSpecies = null; screen = 'choose'; render(); focusHeading();
+  } else if (action === 'cancel-choice') { screen = choiceReturn; render(); focusHeading(); }
+  else if (action === 'go' && screen === 'choose' && selectedSpecies) {
     if (state && state.status !== 'won') { stopSounds(); $<HTMLDialogElement>('#confirm').showModal(); }
     else startFresh();
   } else if (action === 'cancel-new') $<HTMLDialogElement>('#confirm').close();

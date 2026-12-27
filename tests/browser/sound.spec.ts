@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { test } from './fixtures';
+import { test, startNewTrip } from './fixtures';
 import { newGame, visibleTiles } from '../../src/game/engine';
 import { LEVELS } from '../../src/game/levels';
 import { SAVE_KEY } from '../../src/game/storage';
@@ -71,8 +71,10 @@ async function enter(page: Page, resume: boolean, audio = true): Promise<void> {
     test.skip(!(await page.evaluate(() => window.audioTest.supported)), 'Windows WebKit omits Web Audio; native phone WebKit is exercised by Linux CI.');
     await expect.poll(() => page.evaluate(() => window.audioTest.buffers.length)).toBe(2);
   }
-  const button = page.getByRole('button', { name: resume ? 'Continue trip' : 'Out we go' });
-  if (test.info().project.use.hasTouch) await button.tap(); else await button.click();
+  if (resume) {
+    const button = page.getByRole('button', { name: 'Continue trip' });
+    if (test.info().project.use.hasTouch) await button.tap(); else await button.click();
+  } else await startNewTrip(page);
   if (audio) await expect.poll(() => page.evaluate(() => window.audioTest.contexts[0]?.state), { timeout: 10000 }).toBe('running');
 }
 async function start(page: Page, state?: GameState, audio = true): Promise<void> {

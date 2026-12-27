@@ -1,4 +1,16 @@
 import { test as base, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' = 'Mouse'): Promise<void> {
+  const press = async (selector: ReturnType<Page['getByRole']>) => {
+    if (test.info().project.use.hasTouch) await selector.tap(); else await selector.click();
+  };
+  await press(page.getByRole('button', { name: 'New trail', exact: false }));
+  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+  await press(page.getByRole('button', { name: animal, exact: true }).locator('canvas'));
+  await press(page.getByRole('button', { name: 'Go', exact: true }));
+}
+
 
 export const test = base.extend({
   context: async ({ context }, use) => {

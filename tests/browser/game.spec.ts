@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test } from './fixtures';
+import { test, startNewTrip } from './fixtures';
 import type { Page } from '@playwright/test';
 import { act, newGame, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY, BEST_KEY } from '../../src/game/storage';
@@ -9,7 +9,7 @@ import { boardLayout } from '../../src/view';
 
 async function start(page: Page): Promise<void> {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Out we go' }).click();
+  await startNewTrip(page);
   await expect(page.locator('#board')).toBeVisible();
 }
 async function saved(page: Page): Promise<GameState> {
@@ -30,7 +30,7 @@ test('title, instructions and a fresh trip have no asset failures', async ({ pag
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByText('There is no food requirement.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Back to the woodland' }).click();
-  await page.getByRole('button', { name: 'Out we go' }).click();
+  await startNewTrip(page);
   await expect(page.getByRole('heading', { name: 'The Hedgerow' })).toBeVisible();
   await expect(page.locator('#hide')).toBeDisabled();
   await page.screenshot({ path: info.outputPath('first-trail.png'), fullPage: true });
@@ -56,7 +56,7 @@ test('a complete real-input three-level journey ends only at the nest', async ({
   await page.reload();
   await page.getByRole('button', { name: 'View homecoming' }).click();
   await expect(page.getByTestId('final-score')).toHaveText('60');
-  await page.getByRole('button', { name: 'Another trip?' }).click();
+  await startNewTrip(page);
   expect((await saved(page)).completed).toHaveLength(0);
   expect(await page.evaluate(key => localStorage.getItem(key), BEST_KEY)).toBe('60');
 });
@@ -164,11 +164,11 @@ test('caught screen retries the current trail and does not bank its food', async
 test('new-trip confirmation protects progress, and cancel preserves it', async ({ page }) => {
   await start(page); await north(page, 2);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
-  await page.getByRole('button', { name: 'Start a new trip' }).click();
+  await startNewTrip(page);
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Keep this trip' }).click();
   expect((await saved(page)).turn).toBe(2);
-  await page.getByRole('button', { name: 'Start a new trip' }).click();
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   expect((await saved(page)).turn).toBe(0);
 });
@@ -176,7 +176,7 @@ test('corrupt saves show a recovery message rather than a blank screen', async (
   await page.addInitScript(key => localStorage.setItem(key, '{"version":1,"levelIndex":99}'), SAVE_KEY);
   await page.goto('./');
   await expect(page.getByText('This saved trip could not be restored. Start a fresh trip.')).toBeVisible();
-  await page.getByRole('button', { name: 'Out we go' }).click();
+  await startNewTrip(page);
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).version).toBe(1);
 });
@@ -191,7 +191,7 @@ test('phone layouts fit sight and keep ability controls large without horizontal
     await page.setViewportSize(size);
     await page.goto('./');
     const resume = page.getByRole('button', { name: 'Continue trip' });
-    if (await resume.count()) await resume.click(); else await page.getByRole('button', { name: 'Out we go' }).click();
+    if (await resume.count()) await resume.click(); else await startNewTrip(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.locator('.controls .map-step, .dpad')).toHaveCount(0);
     const map = (await page.locator('#board').boundingBox())!;

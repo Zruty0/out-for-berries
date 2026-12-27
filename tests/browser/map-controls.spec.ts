@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { test } from './fixtures';
+import { test, startNewTrip } from './fixtures';
 import { newGame, visibleTiles } from '../../src/game/engine';
 import { LEVELS } from '../../src/game/levels';
 import { SAVE_KEY } from '../../src/game/storage';
@@ -14,7 +14,8 @@ async function start(page: Page, state?: GameState): Promise<void> {
     await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(state) });
   }
   await page.goto('./');
-  await page.getByRole('button', { name: state ? 'Continue trip' : 'Out we go' }).click();
+  if (state) await page.getByRole('button', { name: 'Continue trip' }).click();
+  else await startNewTrip(page);
 }
 async function tapSquare(page: Page, p: Point, touch: boolean): Promise<void> {
   const s = await saved(page), box = (await page.locator('#board').boundingBox())!;

@@ -4,6 +4,8 @@ Phone-first, turn-based woodland game. On 2026-12-26 Pete authorized his supplie
 
 - Run browser tests silently: keep the test-only master output mute in fixtures, Chromium --mute-audio and Firefox media.volume_scale=0. Do not mute real gameplay or host system volume.
 - Two modes: mouse on 12×16 trails; snake on 14×20 trails with mice/eggs/lizards, raccoons, and a two-stationary-turn pounce. Both retain food-to-babies endings. Charged pounces are direct gold food/prey targets (never empty landings); the Pounce button is a non-interactive charge indicator, not an arming control.
+- Every fresh walk follows New trail → explicit Mouse/Snake icon choice → Go (no preselected animal). Resume, retry and intermediate trail transitions retain the current animal. Replacing an unfinished trip requires confirmation; choosing/canceling must not overwrite its save.
+- Idle mice keep 4–8-step reachable roaming destinations and 12 recent positions; prefer fresher ground. Replan on arrival/blockage; seeing the snake interrupts roaming to flee. Keep old saves compatible and previews deterministic.
 - All visible prey/predators advertise committed moves, even while wandering; faint blue/red arrows. Prey artwork is smaller in snake mode, not its cells/touch targets.
 - Engine in src/game is deterministic and DOM-free. All state transitions go through act().
 - Keep sequential levels with freely usable exit tiles. Nest appears ONLY after the final exit.
