@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, canPounce, FOOD_KINDS, isSnake, key, levelOf, levelsFor, lineOfSight, neighbors, newGame, passable, planPrey, planSnakes, pouncePath, pounceTargets, preySeesPlayer, same, snakeSeesMouse, tallyScore, totalScore, visibleTiles } from '../../src/game/engine';
+import { act, canPounce, FOOD_KINDS, isSnake, key, levelOf, levelsFor, lineOfSight, neighbors, newGame, passable, planPrey, planSnakes, pouncePath, pounceTargets, preySeesPlayer, snakeSeesMouse, tallyScore, totalScore, visibleTiles } from '../../src/game/engine';
 import { SNAKE_LEVELS } from '../../src/game/snake-levels';
 import { BEST_KEY, bestKey, decodeSave, loadBest, recordBest } from '../../src/game/storage';
 import { soundForAction } from '../../src/sounds';
@@ -191,11 +191,7 @@ describe('prey perception, speed and committed intentions', () => {
   it('a hidden snake can catch a mouse that wanders into its square', () => {
     let s = newGame('snake'); s.mouse = { x: 3, y: 17 }; s.hidden = true;
     const mouse = s.prey!.find(p => p.kind === 'mouse')!; Object.assign(mouse, { x: 4, y: 17 });
-    // Find the deterministic wandering phase which leads west, without changing its speed.
-    for (let turn = 0; turn < 8; turn++) {
-      s.turn = turn;
-      if (planPrey(s).some(p => p.id === mouse.id && p.to && same(p.to, s.mouse))) break;
-    }
+    mouse.roamTarget = { x: 2, y: 17 }; // Its existing route crosses the hidden snake.
     expect(planPrey(s).find(p => p.id === mouse.id)!.seesPlayer).toBe(false);
     const next = act(s, wait).state;
     expect(next.tally.mouse).toBe(1); expect(next.hidden).toBe(true);
@@ -219,7 +215,7 @@ describe('raccoon foraging and memory', () => {
     Object.assign(s.snakes[0], { x: 5, y: 15 });
     // A mouse walks into cover; the noise informs the next turn, not the already committed step.
     Object.assign(s.prey![0], { x: 4, y: 16 });
-    for (let turn = 0; turn < 8; turn++) { s.turn = turn; if (planPrey(s).some(p => p.to && same(p.to, s.mouse))) break; }
+    s.prey![0].roamTarget = { x: 2, y: 16 }; s.turn = 3; // Existing route crosses cover while raccoon sniffs.
     const next = act(s, wait).state;
     expect(next.tally.mouse).toBe(1); expect(next.snakes[0].lastHeard).toEqual(s.mouse);
     expect(snakeSeesMouse(next, next.snakes[0])).toBe(false);

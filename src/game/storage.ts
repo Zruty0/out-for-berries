@@ -33,6 +33,12 @@ export function decodeSave(raw: string): GameState | null {
       if (!integer(v.stillTurns, 2) || !Array.isArray(v.prey)) return null;
     } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length !== 0))) return null;
     if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
+    if (Array.isArray(v.prey) && !v.prey.every(p => {
+      if (p.kind !== 'mouse') return p.roamTarget === undefined && p.roamRecent === undefined;
+      const ground = (q: unknown): boolean => point(q, level) && tileAt(level, q) !== 'exit';
+      return (p.roamTarget === undefined || p.roamTarget === null || ground(p.roamTarget))
+        && (p.roamRecent === undefined || (Array.isArray(p.roamRecent) && p.roamRecent.length <= 12 && p.roamRecent.every(ground)));
+    })) return null;
     if (!['playing', 'caught', 'between', 'won'].includes(String(v.status))) return null;
     if (!point(v.mouse, level) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, MAX_SCORE)) return null;
     if (!tally(v.tally, level) || tallyScore(v.tally) !== v.levelScore) return null;

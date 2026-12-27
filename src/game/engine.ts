@@ -1,6 +1,6 @@
 import { LEVELS } from './levels';
 import { SNAKE_LEVELS } from './snake-levels';
-import type { Action, GameState, Level, Point, Receipt, Snake, Species, Tally, Transition } from './types';
+import type { Action, GameState, Level, Point, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
 
 export const SIGHT = 3;
 export const VALUES = { berry: 10, seed: 5, beetle: 25, egg: 10, mouse: 30, lizard: 20 } as const;
@@ -154,6 +154,35 @@ function moveSnakes(state: GameState, plans: SnakePlan[]): void {
 }
 export interface PreyPlan {
   id: string; kind: 'beetle' | 'mouse' | 'lizard'; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
+  roamTarget?: Point | null;
+}
+/** Keep a destination across turns. Prefer fresh ground, never a hidden player's location. */
+function mouseRoam(state: GameState, prey: Prey, blocked: Set<string>): { to: Point | null; target: Point | null } {
+  const level = levelOf(state);
+  if (prey.roamTarget && !same(prey, prey.roamTarget)) {
+    const to = pathStep(level, prey, prey.roamTarget, blocked);
+    if (to) return { to, target: { ...prey.roamTarget } };
+  }
+  const queue: { p: Point; first: Point | null; steps: number }[] = [{ p: { x: prey.x, y: prey.y }, first: null, steps: 0 }];
+  const visited = new Set([key(prey)]);
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i];
+    if (current.steps >= 8) continue;
+    for (const p of neighbors(current.p)) {
+      if (!passable(level, p) || blocked.has(key(p)) || visited.has(key(p))) continue;
+      visited.add(key(p)); queue.push({ p, first: current.first ?? p, steps: current.steps + 1 });
+    }
+  }
+  const farthest = queue.at(-1)!.steps;
+  const candidates = queue.filter(c => c.steps >= Math.min(4, farthest) && c.first);
+  if (!candidates.length) return { to: null, target: null };
+  const visits = (p: Point): number => (prey.roamRecent ?? []).reduce((n, old, i) => n + (same(old, p) ? i + 1 : 0), 0);
+  const cost = (c: typeof candidates[number]): number => visits(c.p) * 4 + visits(c.first!);
+  const minimum = Math.min(...candidates.map(cost)), fresh = candidates.filter(c => cost(c) === minimum);
+  let seed = state.turn + state.levelIndex * 31;
+  for (const char of prey.id) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0;
+  const choice = fresh[seed % fresh.length];
+  return { to: choice.first, target: choice.p };
 }
 export function preySeesPlayer(state: GameState, prey: Point & { kind?: string }): boolean {
   if (state.hidden || !lineOfSight(levelOf(state), prey, state.mouse)) return false;
@@ -173,14 +202,16 @@ export function planPrey(state: GameState, predators = planSnakes(state)): PreyP
     const blocked = new Set([...state.snakes, ...predators.flatMap(p => p.to ? [p.to] : []),
       ...animals.filter(a => a.id !== prey.id), ...level.exits].map(key));
     const options = neighbors(prey).filter(p => passable(level, p) && !blocked.has(key(p)));
-    let to: Point | null = null;
+    let to: Point | null = null, roamTarget: Point | null = null;
     if (!resting && options.length) {
       if (seesPlayer) {
         options.sort((a, b) => distance(b, state.mouse) - distance(a, state.mouse));
         if (distance(options[0], state.mouse) > distance(prey, state.mouse)) to = options[0];
+      } else if (prey.kind === 'mouse') {
+        const roam = mouseRoam(state, prey, blocked); to = roam.to; roamTarget = roam.target;
       } else to = options[(state.turn + 1 + i) % options.length];
     }
-    plans.push({ id: prey.id, kind: prey.kind, from, to, seesPlayer, resting });
+    plans.push({ id: prey.id, kind: prey.kind, from, to, seesPlayer, resting, ...(prey.kind === 'mouse' ? { roamTarget } : {}) });
     if (to) { prey.x = to.x; prey.y = to.y; }
   }
   return plans;
@@ -189,6 +220,11 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
   for (const plan of plans) {
     const prey = [...state.beetles, ...(state.prey ?? [])].find(p => p.id === plan.id);
     if (prey && plan.to) { prey.x = plan.to.x; prey.y = plan.to.y; }
+    const mouse = state.prey?.find(p => p.id === plan.id && p.kind === 'mouse');
+    if (mouse) {
+      mouse.roamTarget = plan.roamTarget ? { ...plan.roamTarget } : null;
+      if (plan.to) mouse.roamRecent = [...(mouse.roamRecent ?? []), { ...plan.from }].slice(-12);
+    }
   }
 }
 export const canPounce = (state: GameState): boolean => isSnake(state) && state.status === 'playing' && (state.stillTurns ?? 0) >= 2;
