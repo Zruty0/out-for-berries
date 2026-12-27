@@ -128,7 +128,7 @@ function renderPlaying(): void {
   </section>
   <div class="run-stats"><span>Foraged <strong id="score"></strong></span><span id="cover"></span><span>Turn <strong id="turn"></strong></span></div>
   <div class="board-wrap">
-    <div class="map-toolbar"><span id="map-hint">Pinch to zoom · red danger / blue prey</span><div class="zoom-tools" role="group" aria-label="Map zoom">
+    <div class="map-toolbar"><span id="map-hint">Pinch to zoom · red danger arrows</span><div class="zoom-tools" role="group" aria-label="Map zoom">
       <button data-action="zoom-out" aria-label="Zoom out">−</button>
       <button data-action="zoom-fit" aria-label="Fit ${isSnake(state!) ? 'snake' : 'mouse'} sight" title="Fit your full sight range">Fit</button>
       <button data-action="zoom-in" aria-label="Zoom in">+</button>
@@ -165,7 +165,7 @@ function updatePlaying(): void {
   $('#exit-direction').textContent = exitHint(state);
   $('#cover').textContent = state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
   $('#message').textContent = state.message;
-  $('#map-hint').textContent = 'Pinch to zoom · red danger / blue prey';
+  $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {
     const ready = canPounce(state), charge = state.stillTurns ?? 0, indicator = $('#pounce');
     indicator.dataset.ready = String(ready);
