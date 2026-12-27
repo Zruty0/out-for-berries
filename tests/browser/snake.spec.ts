@@ -201,7 +201,7 @@ test('non-tracking predators and prey paint faint red/blue committed arrows with
     if (animal) expect({ x: animal.x, y: animal.y }).toEqual(plan.to ?? plan.from);
   }
 });
-test('snake mode fits small phones and its choice, pounce, help and family ending pass accessibility checks', async ({ page }, info) => {
+test('snake mode fits small phones and its choice, pounce and confirmation pass accessibility checks', async ({ page }, info) => {
   await page.goto('./'); await press(page.getByRole('button', { name: 'New trail' }));
   await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
@@ -214,8 +214,10 @@ test('snake mode fits small phones and its choice, pounce, help and family endin
     await page.screenshot({ path: info.outputPath('snake-pounce-' + width + '.png'), fullPage: true });
   }
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'How to play' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Raccoons');
+  await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
+  await startNewTrip(page, 'Snake');
+  await expect(page.getByRole('dialog')).toContainText('Start a fresh trip?');
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
 });
 test('three larger trails finish with food to snake babies, and a fresh trip can switch back to mouse', async ({ page }, info) => {

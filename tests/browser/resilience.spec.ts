@@ -4,15 +4,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { newGame } from '../../src/game/engine';
 import { SAVE_KEY } from '../../src/game/storage';
 
-test('title, board, help and nest pass automated WCAG A/AA checks', async ({ page }) => {
+test('title, board, confirmation and nest pass automated WCAG A/AA checks', async ({ page }) => {
   const check = async () => {
     const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(report.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
   };
   await page.goto('./'); await check();
   await startNewTrip(page); await check();
-  await page.getByRole('button', { name: 'How to play' }).click(); await check();
-  await page.getByRole('button', { name: 'Back to the woodland' }).click();
+  await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
+  await startNewTrip(page); await check();
+  await page.getByRole('button', { name: 'Keep this trip', exact: true }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue trip' }).click();
   for (let level = 0; level < 3; level++) {
     for (let step = 0; step < 14; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
     if (level < 2) await page.getByRole('button', { name: 'On to the next trail' }).click();

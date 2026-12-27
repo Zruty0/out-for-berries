@@ -90,9 +90,7 @@ async function playCount(page: Page, cue?: string): Promise<number> {
 }
 test('full trip plays exactly one cue per move: crunch replaces footsteps on food', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: 'How to play' }).click();
-  await expect(page.getByText('Food pickups crunch instead of playing a footstep', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to the woodland' }).click();
+  await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   await page.getByRole('button', { name: 'Fit mouse sight' }).click();
   expect(await playCount(page)).toBe(0);

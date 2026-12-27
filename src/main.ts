@@ -44,27 +44,8 @@ function persist(): void {
   if (!saveRun(storage, state)) warning = 'Saving is unavailable. Keep this tab open to preserve your trip.';
   if (state.status === 'won') best = recordBest(storage, state);
 }
-function dialogMarkup(): string {
-  const snake = screen === 'choose' ? selectedSpecies === 'snake' : !!state && isSnake(state);
-  const enemy = snake ? 'raccoon' : 'snake';
-  return `<dialog id="help" aria-labelledby="help-title">
-    <div class="dialog-inner">
-      <span class="eyebrow">Field notes</span><h2 id="help-title">Small lives. A big world.</h2>
-      <p>Cross three woodland trails and bring dinner home. Step onto a <strong>gold arrow tile</strong> to leave each trail. There is no food requirement. The nest waits after the last trail.</p>
-      <div class="legend">
-        ${snake ? '<span>Eggs <b>10</b></span><span>Mice <b>30</b></span><span>Lizards <b>20</b></span><span>Raccoons <b>avoid!</b></span>' : '<span><i class="dot berry"></i>Berries <b>10</b></span><span><i class="dot seed"></i>Seeds <b>5</b></span><span><i class="dot beetle"></i>Beetles <b>25</b></span><span><i class="dot snake"></i>Snakes <b>avoid!</b></span>'}
-      </div>
-      <p><strong>Move:</strong> tap a lit neighboring square, or tap farther along the same row or column to take one step. Ordinary diagonal taps do nothing. You can also swipe once. On a keyboard, use arrows or WASD; Space waits and H hides. Every move, wait or hide advances one turn. There is no clock. <strong>Pinch the map to zoom</strong>, or use − / +. Fit restores your full sight range on screen; zooming never takes a turn.</p>
-      <p><strong>Hide:</strong> step into grass, then choose Hide. Wait to stay hidden; moving reveals you. A ${enemy} that saw where you hid can still find you. Break its line of sight first.</p>
-      <p><strong>Look around:</strong> your animal sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A text rustle warning signals nearby predators—even beyond sight.</p>
-      <p><strong>Animal intentions:</strong> the reddish glow means danger. <strong>!</strong> means an animal detects you; <strong>?</strong> means it cannot currently see you. Faint <strong>red arrows</strong> show predator steps; <strong>blue arrows</strong> show prey steps, even while wandering. Moves commit before your action, except prey stop if your new square blocks their step. Stationary animals have no arrow or pause symbol. Beetles wander without detecting you and show neither awareness marks nor movement arrows. Predators pause every fourth turn but still look for you.</p>
-      ${snake ? '<p><strong>Snake hunting:</strong> mice see two squares away (including diagonals) and move every turn. When unaware, they follow roaming destinations several squares away and prefer less recently visited ground. Spotting you interrupts roaming to flee. Lizards see one square including diagonals and pause every third turn. Rocks block sight. Hide before prey spots you, then step or pounce onto prey when it comes close, or herd mice into corners. Prey never walk into your occupied square, even when you are hidden.</p><p><strong>Pounce:</strong> two consecutive Wait/Hide turns charge a pounce; mixing them counts. When charged, gold arrows automatically appear on reachable food or prey: two squares straight or one diagonally. Tap an arrow to pounce directly. The Pounce button only displays charge; it does not need pressing. Empty squares and predicted future prey positions cannot be pounced to. A pounce takes one turn and reveals you. It crosses both straight-line squares, collecting food and encountering danger along the way. No rocks or blocked diagonal corners. Moving or pouncing resets the charge. Ordinary neighboring taps, swipes and arrows/WASD still walk one square. Keyboard pounces: Shift+arrows/WASD straight, Q/E/Z/C diagonally, or focus a gold target and press Enter.</p><p><strong>Raccoons:</strong> forage between nesting and cover spots. A food pickup within three squares attracts investigation. They chase visible snakes, search the last known location for two turns, then return to foraging. Every fourth turn they sniff instead of moving: a hidden snake in an adjacent square (including diagonals, unless rocks block the corner) is detected. Hiding does not erase a detection; a ? raccoon may still remember where you were.</p>' : ''}
-      <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
-      <p class="muted">Food pickups crunch instead of playing a footstep; other successful steps make a quiet tap. No other sound effects. Progress saves after each turn on this browser; it does not sync between devices.</p>
-      <button class="primary wide" data-action="close-help">Back to the woodland</button>
-    </div>
-  </dialog>
-  <dialog id="confirm" aria-labelledby="confirm-title"><div class="dialog-inner">
+function confirmationMarkup(): string {
+  return `<dialog id="confirm" aria-labelledby="confirm-title"><div class="dialog-inner">
     <h2 id="confirm-title">Start a fresh trip?</h2><p>Your current trip will be replaced. Your best finished score stays.</p>
     <div class="button-row"><button data-action="cancel-new">Keep this trip</button><button class="primary" data-action="confirm-new">Start fresh</button></div>
   </div></dialog>`;
@@ -75,11 +56,10 @@ function shell(body: string, playing = false): void {
   app.innerHTML = `<div class="app-shell ${playing ? 'is-playing' : ''}">
     <header class="masthead">
       <button class="wordmark" data-action="home" aria-label="Out for Berries home"><span class="brand-berry" aria-hidden="true">●</span> Out for Berries</button>
-      <button class="help-button" data-action="help" aria-label="How to play">?</button>
     </header>
     <main id="main" class="${playing ? 'play-screen' : 'story-screen'}">${body}</main>
     <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(warning)}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved trip</button></div>
-    ${dialogMarkup()}
+    ${confirmationMarkup()}
   </div>`;
 }
 function renderChoice(): void {
@@ -319,8 +299,6 @@ app.addEventListener('click', event => {
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
-  else if (action === 'help') { stopSounds(); gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
-  else if (action === 'close-help') $<HTMLDialogElement>('#help').close();
   else if (action === 'home') { stopSounds(); screen = 'title'; render(); focusHeading(); }
   else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {

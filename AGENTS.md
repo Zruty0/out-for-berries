@@ -17,6 +17,7 @@ Phone-first, turn-based woodland game. On 2026-12-26 Pete authorized his supplie
 - Completion is forgiving; optional foraging is the scoring challenge.
 - Retry resets current-level points/items/enemies, never completed-level points.
 - Validate persisted state before use. Save after every accepted action.
-- Keep phone targets large; test Chromium touch, WebKit phone, and Firefox desktop.
+- Keep phone targets large; test Chromium touch, WebKit phone, and Firefox desktop. No top-right ? help button or long instruction panel; future help needs concise, curated content. Retain animal ?/! awareness marks, short trail hints and save-replacement confirmation.
+- Final homecoming: parent on the left faces right, three babies on the right face left, in both modes. Gameplay facing and the title illustration stay unchanged.
 - Run npm run check before shipping. GitHub Actions deploys main to Pages.
 - Commit scoped changes. Pete gave standing approval on 2026-12-26 to automatically push and deploy tested Out for Berries updates. Do not ask for publication approval again; verify GitHub CI, Pages deployment and the live game. This approval applies only to this project.

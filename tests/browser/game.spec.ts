@@ -11,6 +11,8 @@ async function start(page: Page): Promise<void> {
   await page.goto('./');
   await startNewTrip(page);
   await expect(page.locator('#board')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
+  await expect(page.locator('#help')).toHaveCount(0);
 }
 async function saved(page: Page): Promise<GameState> {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
@@ -21,15 +23,13 @@ async function seed(page: Page, state: GameState): Promise<void> {
 async function north(page: Page, count: number): Promise<void> {
   for (let i = 0; i < count; i++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
 }
-test('title, instructions and a fresh trip have no asset failures', async ({ page }, info) => {
+test('title and a fresh trip have no asset failures or removed help panel', async ({ page }, info) => {
   await page.goto('./');
   await expect(page).toHaveTitle('Out for Berries');
   await expect(page.getByRole('heading', { name: 'Out for Berries' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('title.png'), fullPage: true });
-  await page.getByRole('button', { name: 'How to play' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByText('There is no food requirement.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to the woodland' }).click();
+  await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
+  await expect(page.locator('#help')).toHaveCount(0);
   await startNewTrip(page);
   await expect(page.getByRole('heading', { name: 'The Hedgerow' })).toBeVisible();
   await expect(page.locator('#hide')).toBeDisabled();
@@ -91,13 +91,17 @@ test('reload restores position, turn, score, enemies and cover exactly', async (
   await expect(page.locator('#turn')).toHaveText('2');
   await expect(page.locator('#score')).toHaveText('5');
 });
-test('help is modal and keyboard input cannot advance the background game', async ({ page }) => {
+test('new-trip confirmation remains modal and keyboard input cannot advance the saved game', async ({ page }) => {
   await start(page);
-  await page.getByRole('button', { name: 'How to play' }).click();
+  await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
+  await startNewTrip(page);
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('h');
   expect((await saved(page)).turn).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue trip' }).click();
   await page.keyboard.press('ArrowUp');
   expect((await saved(page)).turn).toBe(1);
 });
