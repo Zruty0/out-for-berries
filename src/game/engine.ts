@@ -192,7 +192,7 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
   }
 }
 export const canPounce = (state: GameState): boolean => isSnake(state) && state.status === 'playing' && (state.stillTurns ?? 0) >= 2;
-/** Cardinal pounces traverse both squares; diagonal pounces cannot squeeze through rock corners. */
+/** A charged pounce must land on current food/prey, never an empty or merely predicted position. */
 export function pouncePath(state: GameState, dx: number, dy: number): Point[] | null {
   if (!canPounce(state) || !Number.isInteger(dx) || !Number.isInteger(dy)) return null;
   const cardinal = (Math.abs(dx) === 2 && dy === 0) || (Math.abs(dy) === 2 && dx === 0);
@@ -200,6 +200,7 @@ export function pouncePath(state: GameState, dx: number, dy: number): Point[] | 
   if (!cardinal && !diagonal) return null;
   const start = state.mouse, level = levelOf(state);
   const end = { x: start.x + dx, y: start.y + dy };
+  if (![...state.food, ...(state.prey ?? [])].some(food => same(food, end))) return null;
   const path = cardinal ? [{ x: start.x + dx / 2, y: start.y + dy / 2 }, end] : [end];
   if (!path.every(p => passable(level, p)) || path.slice(0, -1).some(p => tileAt(level, p) === 'exit')) return null;
   if (diagonal && (!passable(level, { x: end.x, y: start.y }) || !passable(level, { x: start.x, y: end.y }))) return null;

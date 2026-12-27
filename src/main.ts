@@ -22,7 +22,6 @@ let warning = loaded.warning;
 let saveConflict = false;
 let selectedSpecies: Species = state?.species ?? 'mouse';
 let best = loadBest(storage, selectedSpecies);
-let pounceArmed = false;
 let screen: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
@@ -56,7 +55,7 @@ function dialogMarkup(): string {
       <p><strong>Hide:</strong> step into grass, then choose Hide. Wait to stay hidden; moving reveals you. A ${enemy} that saw where you hid can still find you. Break its line of sight first.</p>
       <p><strong>Look around:</strong> your animal sees three squares away, with rocks blocking sight. Explored terrain stays dim; creatures beyond sight are not shown. A text rustle warning signals nearby predators—even beyond sight.</p>
       <p><strong>Animal intentions:</strong> the reddish glow means danger. <strong>!</strong> means an animal sees you; <strong>?</strong> means it cannot currently see you. Faint <strong>red arrows</strong> show predator steps; <strong>blue arrows</strong> show prey steps, even while wandering. These moves commit before your action. <strong>Ⅱ</strong> means staying put. Predators pause every fourth turn but still look for you.</p>
-      ${snake ? '<p><strong>Snake hunting:</strong> mice see two squares away (including diagonals) and move every turn. Lizards see one square including diagonals and pause every third turn. Rocks block sight. Hide before prey spots you and wait for an ambush, or herd mice into corners.</p><p><strong>Pounce:</strong> two consecutive Wait/Hide turns charge a pounce; mixing them counts. Tap Pounce, then a highlighted landing square: two squares straight or one diagonally. A pounce takes one turn and reveals you. It crosses both straight-line squares, collecting food and encountering danger along the way. No rocks or blocked diagonal corners. Moving or pouncing resets the charge. Arming/canceling costs no turn. Keyboard: P arms/cancels; arrows/WASD choose straight, Q/E/Z/C choose diagonals.</p><p><strong>Raccoons:</strong> forage between nesting and cover spots. A food pickup within three squares attracts investigation. They chase visible snakes, search the last known location for two turns, then return to foraging. Hiding does not erase a sighting; a ? raccoon may still remember where you were.</p>' : ''}
+      ${snake ? '<p><strong>Snake hunting:</strong> mice see two squares away (including diagonals) and move every turn. Lizards see one square including diagonals and pause every third turn. Rocks block sight. Hide before prey spots you and wait for an ambush, or herd mice into corners.</p><p><strong>Pounce:</strong> two consecutive Wait/Hide turns charge a pounce; mixing them counts. When charged, gold arrows automatically appear on reachable food or prey: two squares straight or one diagonally. Tap an arrow to pounce directly. The Pounce button only displays charge; it does not need pressing. Empty squares and predicted future prey positions cannot be pounced to. A pounce takes one turn and reveals you. It crosses both straight-line squares, collecting food and encountering danger along the way. No rocks or blocked diagonal corners. Moving or pouncing resets the charge. Ordinary neighboring taps, swipes and arrows/WASD still walk one square. Keyboard pounces: Shift+arrows/WASD straight, Q/E/Z/C diagonally, or focus a gold target and press Enter.</p><p><strong>Raccoons:</strong> forage between nesting and cover spots. A food pickup within three squares attracts investigation. They chase visible snakes, search the last known location for two turns, then return to foraging. Hiding does not erase a sighting; a ? raccoon may still remember where you were.</p>' : ''}
       <p><strong>Getting caught:</strong> retry this trail from the start. Its food and points reset; completed trails stay safe. Your best score records finished trips on this browser.</p>
       <p class="muted">Food pickups crunch instead of playing a footstep; other successful steps make a quiet tap. No other sound effects. Progress saves after each turn on this browser; it does not sync between devices.</p>
       <button class="primary wide" data-action="close-help">Back to the woodland</button>
@@ -68,7 +67,7 @@ function dialogMarkup(): string {
   </div></dialog>`;
 }
 function shell(body: string, playing = false): void {
-  resize?.disconnect(); resize = null; gesture.clear(); view = null; pounceArmed = false;
+  resize?.disconnect(); resize = null; gesture.clear(); view = null;
   if (frame !== null) cancelAnimationFrame(frame); frame = null;
   app.innerHTML = `<div class="app-shell ${playing ? 'is-playing' : ''}">
     <header class="masthead">
@@ -130,7 +129,7 @@ function renderPlaying(): void {
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${isSnake(state!) ? 'Snake' : 'Mouse'} controls">
-    <div class="abilities"><button id="hide" data-action="hide">Hide <small>In grass only</small></button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isSnake(state!) ? '<button id="pounce" data-action="pounce" aria-pressed="false">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities"><button id="hide" data-action="hide">Hide <small>In grass only</small></button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isSnake(state!) ? '<button id="pounce" class="pounce-indicator" disabled aria-live="polite" title="Charge indicator only. Tap a gold food arrow to pounce.">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -147,13 +146,14 @@ function updatePlaying(): void {
   $('#turn').textContent = String(state.turn);
   $('#exit-direction').textContent = exitHint(state);
   $('#cover').textContent = state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
-  $('#message').textContent = pounceArmed ? 'Choose a highlighted landing square, or cancel.' : state.message;
-  $('#map-hint').textContent = pounceArmed ? 'Tap a landing square · P cancels' : 'Pinch to zoom · red danger / blue prey';
+  $('#message').textContent = state.message;
+  $('#map-hint').textContent = 'Pinch to zoom · red danger / blue prey';
   if (isSnake(state)) {
-    const pounce = $<HTMLButtonElement>('#pounce'); pounce.disabled = !canPounce(state);
-    pounce.setAttribute('aria-pressed', String(pounceArmed));
-    pounce.setAttribute('aria-label', pounceArmed ? 'Cancel pounce' : canPounce(state) ? 'Pounce ready' : 'Pounce charging ' + (state.stillTurns ?? 0) + ' of 2');
-    pounce.innerHTML = (pounceArmed ? 'Cancel' : 'Pounce') + '<small>' + (canPounce(state) ? 'Ready · 2/2' : 'Wait/Hide ' + (state.stillTurns ?? 0) + '/2') + '</small>';
+    const ready = canPounce(state), charge = state.stillTurns ?? 0, indicator = $('#pounce');
+    indicator.dataset.ready = String(ready);
+    indicator.setAttribute('aria-label', 'Pounce charge ' + charge + ' of 2. ' + (ready ? 'Ready. Tap a gold food arrow.' : 'Wait or hide to charge.'));
+    indicator.innerHTML = 'Pounce <small>' + (ready ? 'Ready · 2/2' : 'Wait/Hide ' + charge + '/2') + '</small>';
+    $('#map-hint').textContent = ready ? 'Pounce ready · gold arrows on food' : 'Pounce: Wait/Hide ' + charge + '/2';
   }
   const threat = $('#threat');
   threat.textContent = nearbyThreat(state) ? '⚠ A rustle nearby. Tread carefully.' : 'The woodland moves only when you do.';
@@ -177,12 +177,12 @@ function updatePlaying(): void {
 }
 function redrawBoard(time = performance.now()): void {
   if (!state || screen !== 'run' || state.status !== 'playing') return;
-  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, pounce: pounceArmed, time, reducedMotion: motion.matches });
+  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, reducedMotion: motion.matches });
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
     const pouncing = button.dataset.action === 'pounce-target';
     const [dx, dy] = pouncing ? [Number(button.dataset.dx), Number(button.dataset.dy)] : moves[button.dataset.action!];
     const target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
-    const valid = pouncing ? pounceArmed && !!pouncePath(state, dx, dy) : !pounceArmed && passable(levelOf(state), target);
+    const valid = pouncing ? !!pouncePath(state, dx, dy) : passable(levelOf(state), target);
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
     button.hidden = !valid || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
@@ -262,7 +262,7 @@ function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
-  state = result.state; pounceArmed = false;
+  state = result.state;
   if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
   else sounds.play(soundForAction(previous, state, action));
   persist(); // Schedule sound before synchronous storage and drawing can hold up the input handler.
@@ -274,14 +274,7 @@ function focusHeading(): void {
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
 function startFresh(): void { if (saveConflict) { window.location.reload(); return; } stopSounds(); prepareSounds(); state = newGame(selectedSpecies); best = loadBest(storage, selectedSpecies); screen = 'run'; warning = ''; persist(); render(); focusHeading(); }
-function togglePounce(): void {
-  if (!state || screen !== 'run' || !canPounce(state) || saveConflict) return;
-  pounceArmed = !pounceArmed; gesture.clear(); updatePlaying();
-}
-function directionInput(dx: number, dy: number): void {
-  if (pounceArmed) perform({ type: 'pounce', dx: dx * 2, dy: dy * 2 });
-  else perform({ type: 'move', dx, dy });
-}
+function directionInput(dx: number, dy: number): void { perform({ type: 'move', dx, dy }); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
 
 app.addEventListener('click', event => {
@@ -300,8 +293,7 @@ app.addEventListener('click', event => {
     else { best = loadBest(storage, selectedSpecies); renderTitle(); }
     app.querySelector<HTMLButtonElement>('[data-action="' + action + '"]')?.focus({ preventScroll: true });
   }
-  else if (action === 'pounce') togglePounce();
-  else if (action === 'pounce-target' && event.detail === 0 && pounceArmed) perform({ type: 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
+  else if (action === 'pounce-target' && event.detail === 0) perform({ type: 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
   else if (action === 'help') { stopSounds(); gesture.clear(); $<HTMLDialogElement>('#help').showModal(); syncAnimation(); }
@@ -318,16 +310,13 @@ app.addEventListener('click', event => {
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
   prepareSounds();
-  if (event.key.toLowerCase() === 'p' || (event.key === 'Escape' && pounceArmed)) {
-    event.preventDefault(); if (!event.repeat) togglePounce(); return;
-  }
   const diagonals: Record<string, [number, number]> = { q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1] };
-  if (pounceArmed && diagonals[event.key.toLowerCase()]) {
+  if (isSnake(state) && diagonals[event.key.toLowerCase()]) {
     event.preventDefault(); if (!event.repeat) { const [dx, dy] = diagonals[event.key.toLowerCase()]; perform({ type: 'pounce', dx, dy }); } return;
   }
   const direction: Record<string, string> = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east', w: 'north', s: 'south', a: 'west', d: 'east' };
   const d = direction[event.key] ?? direction[event.key.toLowerCase()];
-  if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; directionInput(dx, dy); } }
+  if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; if (event.shiftKey) perform({ type: 'pounce', dx: dx * 2, dy: dy * 2 }); else directionInput(dx, dy); } }
   else if (event.key.toLowerCase() === 'h' || (event.key === ' ' && !(event.target instanceof HTMLButtonElement))) {
     event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? 'wait' : 'hide' });
   }
@@ -353,7 +342,7 @@ app.addEventListener('pointerup', event => {
   else {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
-    if (pounceArmed) { if (p) perform({ type: 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y }); }
+    if (p && pouncePath(state, p.x - state.mouse.x, p.y - state.mouse.y)) perform({ type: 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });
     else { const direction = p && tapDirection(state.mouse, p); if (direction) perform({ type: 'move', ...direction }); }
   }
 });

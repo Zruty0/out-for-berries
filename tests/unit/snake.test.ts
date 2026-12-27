@@ -7,6 +7,9 @@ import { CREATURE_SCALE } from '../../src/render';
 import type { Action, GameState } from '../../src/game/types';
 const wait = { type: 'wait' } as const, north = { type: 'move', dx: 0, dy: -1 } as const;
 function charged(): GameState { return act(act(newGame('snake'), wait).state, wait).state; }
+function preyAt(s: GameState, x: number, y: number, kind: 'mouse' | 'lizard' = 'mouse'): GameState {
+  Object.assign(s.prey!.find(p => p.kind === kind)!, { x, y }); return s;
+}
 function finish(initial: GameState): GameState {
   let s = initial;
   for (let i = 0; i < 18; i++) { expect(s.status).toBe('playing'); s = act(s, north).state; expect(decodeSave(JSON.stringify(s))).toEqual(s); }
@@ -68,7 +71,7 @@ describe('charged pounce', () => {
     expect(act(s, wait).state.stillTurns).toBe(2);
   });
   it('moves two straight squares in one world turn and consumes charge', () => {
-    const s = charged(), plans = planPrey(s), copy = structuredClone(s);
+    const s = preyAt(charged(), 2, 16), plans = planPrey(s), copy = structuredClone(s);
     const next = act(s, { type: 'pounce', dx: 0, dy: -2 }).state;
     expect(next.mouse).toEqual({ x: 2, y: 16 }); expect(next.turn).toBe(3);
     expect(next.stillTurns).toBe(0); expect(next.hidden).toBe(false); expect(s).toEqual(copy);
@@ -78,7 +81,7 @@ describe('charged pounce', () => {
     }
   });
   it.each([[-1,-1],[1,-1]])('allows a one-square diagonal pounce %j,%j', (dx, dy) => {
-    const s = charged(), next = act(s, { type: 'pounce', dx, dy });
+    const s = preyAt(charged(), 2 + dx, 18 + dy, 'lizard'), next = act(s, { type: 'pounce', dx, dy });
     expect(next.accepted).toBe(true); expect(next.state.mouse).toEqual({ x: s.mouse.x + dx, y: s.mouse.y + dy });
     expect(next.state.turn).toBe(s.turn + 1);
   });
@@ -89,38 +92,66 @@ describe('charged pounce', () => {
     }
   });
   it('cannot jump through intermediate rocks or cut diagonal corners; rejected pounces keep charge', () => {
-    const s = charged(); s.mouse = { x: 5, y: 5 }; // rock at 6,5; landing beyond it is open
+    const s = preyAt(charged(), 7, 5); s.mouse = { x: 5, y: 5 }; // rock at 6,5; landing beyond it is open
     expect(passable(levelOf(s), { x: 7, y: 5 })).toBe(true);
     expect(pouncePath(s, 2, 0)).toBeNull();
-    s.mouse = { x: 4, y: 11 }; // rock east, open northeast beyond the corner
+    preyAt(s, 5, 10); s.mouse = { x: 4, y: 11 }; // rock east, open northeast beyond the corner
     expect(passable(levelOf(s), { x: 5, y: 10 })).toBe(true);
     expect(pouncePath(s, 1, -1)).toBeNull();
     expect(act(s, { type: 'pounce', dx: 1, dy: -1 }).state).toBe(s);
   });
   it('ordinary movement resets charge; blocked ordinary movement does not', () => {
-    const s = charged();
+    const s = preyAt(charged(), 2, 16);
     expect(act(s, { type: 'move', dx: 0, dy: 1 }).state).toBe(s);
     expect(act(s, north).state.stillTurns).toBe(0);
     expect(pounceTargets(s).length).toBeGreaterThan(0);
   });
   it('collects food along the path with only a crunch, never a simultaneous step', () => {
-    const s = charged(); s.mouse = { x: 4, y: 16 }; // egg at 4,15
+    const s = preyAt(charged(), 4, 14); s.mouse = { x: 4, y: 16 }; // egg en route, mouse at landing
     const action = { type: 'pounce', dx: 0, dy: -2 } as const;
     const next = act(s, action).state;
-    expect(next.tally.egg).toBe(1); expect(next.mouse).toEqual({ x: 4, y: 14 });
+    expect(next.tally.egg).toBe(1); expect(next.tally.mouse).toBe(1); expect(next.mouse).toEqual({ x: 4, y: 14 });
     expect(soundForAction(s, next, action)).toBe('crunch');
   });
   it('cannot tunnel through a raccoon on the intermediate square', () => {
-    const s = charged(); s.snakes[0].x = 2; s.snakes[0].y = 17;
+    const s = preyAt(charged(), 2, 16); s.snakes[0].x = 2; s.snakes[0].y = 17;
     const action = { type: 'pounce', dx: 0, dy: -2 } as const;
     const next = act(s, action).state; expect(next.status).toBe('caught'); expect(next.mouse).toEqual({ x: 2, y: 17 });
     expect(soundForAction(s, next, action)).toBeNull();
   });
-  it('a straight pounce can take an exit with no extra enemy turn', () => {
+  it('cannot pounce to an exit; ordinary exit moves still work', () => {
     const s = charged(); s.mouse = { x: 2, y: 2 };
+    expect(act(s, { type: 'pounce', dx: 0, dy: -2 })).toEqual({ state: s, accepted: false });
+    const next = act(act(s, north).state, north).state;
+    expect(next.status).toBe('between'); expect(next.completed[0].turns).toBe(4);
+  });
+  it('rejects empty landings, including when food exists only along the path', () => {
+    const s = charged();
+    expect(pounceTargets(s)).toEqual([]);
+    for (const [dx, dy] of [[0,-2],[2,0],[-1,-1],[1,-1]])
+      expect(act(s, { type: 'pounce', dx, dy })).toEqual({ state: s, accepted: false });
+    s.mouse = { x: 4, y: 16 }; // egg in the intermediate square only
+    expect(act(s, { type: 'pounce', dx: 0, dy: -2 })).toEqual({ state: s, accepted: false });
+    expect(s.stillTurns).toBe(2);
+  });
+  it('accepts an egg as a landing target', () => {
+    const s = charged(); s.mouse = { x: 4, y: 17 };
+    expect(pounceTargets(s)).toContainEqual({ x: 4, y: 15 });
     const next = act(s, { type: 'pounce', dx: 0, dy: -2 }).state;
-    expect(next.status).toBe('between'); expect(next.completed[0].turns).toBe(3);
-    expect(next.snakes).toEqual(s.snakes);
+    expect(next.tally.egg).toBe(1); expect(next.mouse).toEqual({ x: 4, y: 15 });
+  });
+  it('does not mistake a blue predicted prey position for food at the landing', () => {
+    const s = preyAt(charged(), 2, 17);
+    expect(planPrey(s).find(p => p.id === s.prey![0].id)!.to).toEqual({ x: 2, y: 16 });
+    expect(pouncePath(s, 0, -2)).toBeNull();
+    const target = preyAt(structuredClone(s), 2, 16);
+    expect(pouncePath(target, 0, -2)).not.toBeNull();
+  });
+  it('removes stale pounce targets when prey flees while retaining earned charge', () => {
+    const s = preyAt(charged(), 2, 16);
+    expect(pounceTargets(s)).toContainEqual({ x: 2, y: 16 });
+    const next = act(s, wait).state;
+    expect(next.stillTurns).toBe(2); expect(pounceTargets(next)).not.toContainEqual({ x: 2, y: 16 });
   });
 });
 describe('prey perception, speed and committed intentions', () => {

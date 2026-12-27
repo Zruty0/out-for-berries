@@ -44,16 +44,39 @@ function drawEgg(ctx: CanvasRenderingContext2D, x: number, y: number, s: number)
   ellipse(ctx, x + s * .06, y + s * .07, s * .02, s * .025, '#b79e78');
 }
 function drawLizard(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  ctx.strokeStyle = '#b6c684'; ctx.lineWidth = s * .07; ctx.lineCap = 'round';
-  for (const d of [-1, 1]) {
-    ctx.beginPath(); ctx.moveTo(x - s * .1, y + d * s * .12); ctx.lineTo(x - s * .25, y + d * s * .21);
-    ctx.moveTo(x + s * .1, y + d * s * .12); ctx.lineTo(x + s * .25, y + d * s * .21); ctx.stroke();
+  // Low, side-to-side crawling silhouette: pointed snout, long tapered tail, bent legs and tiny toes.
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.28); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.fillStyle = '#a1b96d';
+  ctx.beginPath(); ctx.moveTo(-s * .13, -s * .055);
+  ctx.bezierCurveTo(-s * .42, -s * .05, -s * .29, s * .30, -s * .64, s * .24);
+  ctx.bezierCurveTo(-s * .35, s * .42, -s * .27, s * .10, -s * .12, s * .07);
+  ctx.closePath(); ctx.fill();
+  // Four distinct elbows/knees, with three fine toes at each foot.
+  for (const side of [-1, 1]) for (const front of [false, true]) {
+    const hip = front ? .09 : -.16, elbow = front ? .02 : -.22, foot = front ? .18 : -.35;
+    ctx.strokeStyle = '#91a760'; ctx.lineWidth = s * .055;
+    ctx.beginPath(); ctx.moveTo(s * hip, side * s * .055);
+    ctx.lineTo(s * elbow, side * s * .16); ctx.lineTo(s * foot, side * s * .23); ctx.stroke();
+    ctx.strokeStyle = '#d3d19b'; ctx.lineWidth = Math.max(.55, s * .018);
+    for (const toe of [-1, 0, 1]) {
+      ctx.beginPath(); ctx.moveTo(s * foot, side * s * .23);
+      ctx.lineTo(s * (foot + .055 + toe * .03), side * s * (.27 + (toe === 0 ? .02 : 0))); ctx.stroke();
+    }
   }
-  ctx.beginPath(); ctx.moveTo(x, y + s * .2); ctx.quadraticCurveTo(x + s * .26, y + s * .43, x + s * .1, y + s * .48); ctx.stroke();
-  ellipse(ctx, x, y, s * .12, s * .26, '#c0ca89');
-  ellipse(ctx, x, y - s * .25, s * .12, s * .12, '#d6d59b');
-  ellipse(ctx, x - s * .06, y - s * .29, s * .025, s * .025, '#25392b');
-  ellipse(ctx, x + s * .06, y - s * .29, s * .025, s * .025, '#25392b');
+  ellipse(ctx, -s * .035, 0, s * .23, s * .085, '#b5c77c');
+  // Angular, earless head, not a round mammal face.
+  ctx.fillStyle = '#c5d28a'; ctx.beginPath(); ctx.moveTo(s * .12, -s * .06);
+  ctx.lineTo(s * .27, -s * .085); ctx.lineTo(s * .41, -s * .018);
+  ctx.lineTo(s * .30, s * .06); ctx.lineTo(s * .12, s * .06); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#e1d89a'; ctx.lineWidth = Math.max(.7, s * .027);
+  ctx.beginPath(); ctx.moveTo(-s * .23, s * .005); ctx.quadraticCurveTo(0, -s * .02, s * .25, -s * .015); ctx.stroke();
+  for (const side of [-1, 1]) {
+    ellipse(ctx, s * .265, side * s * .048, s * .017, s * .015, '#243a2a');
+    for (const dx of [-.13, -.04, .05]) ellipse(ctx, s * dx, side * s * .05, s * .018, s * .012, '#788e53');
+  }
+  ctx.strokeStyle = '#6c824b'; ctx.lineWidth = Math.max(.5, s * .015);
+  ctx.beginPath(); ctx.moveTo(s * .31, s * .025); ctx.lineTo(s * .38, -s * .005); ctx.stroke();
+  ctx.restore();
 }
 function awareness(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, sees: boolean, paused: boolean, color: string): void {
   ctx.fillStyle = color; ctx.font = 'bold ' + Math.max(9, s * .28) + 'px sans-serif'; ctx.textAlign = 'center';
@@ -120,7 +143,7 @@ function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.strokeStyle = '#334d3b'; ctx.beginPath(); ctx.moveTo(x, y - s * .13); ctx.lineTo(x, y + s * .13); ctx.stroke();
   ellipse(ctx, x, y - s * .18, s * .07, s * .06, '#d7c591');
 }
-export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[]; pounce?: boolean } = {}): BoardView {
+export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
   const rect = canvas.getBoundingClientRect();
   const w = rect.width, h = rect.height;
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
@@ -135,7 +158,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const { tile, cols, rows, cameraX, cameraY, left, top } = view;
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
-  const landings = new Set(options.pounce ? pounceTargets(state).map(key) : []);
+  const landings = new Set(pounceTargets(state).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -166,7 +189,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
-        if (lit && !options.pounce && Math.abs(dx) + Math.abs(dy) === 1 && passable(level, p)) {
+        if (lit && Math.abs(dx) + Math.abs(dy) === 1 && passable(level, p)) {
           ctx.fillStyle = 'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
           drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);
@@ -174,7 +197,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
         if (lit && landings.has(k)) {
           ctx.fillStyle = 'rgba(219,231,153,.20)'; ctx.strokeStyle = '#dbe799'; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.roundRect(x + 3, y + 3, tile - 6, tile - 6, 5); ctx.fill(); ctx.stroke();
-          drawArrow(ctx, cx, cy, tile * .85, dx, dy, '#e6edb5', .4);
+          drawArrow(ctx, cx - Math.sign(dx) * tile * .25, cy - Math.sign(dy) * tile * .25, tile * .55, dx, dy, '#e6edb5', .4);
         }
         if (lit) {
           const food = state.food.find(f => f.x === p.x && f.y === p.y);

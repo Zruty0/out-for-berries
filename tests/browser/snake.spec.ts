@@ -11,7 +11,7 @@ async function saved(page: Page): Promise<GameState> { return page.evaluate(k =>
 async function start(page: Page, state?: GameState): Promise<void> {
   if (state) {
     state.seen = [...visibleTiles(state)];
-    await page.addInitScript(({ k, s }) => localStorage.setItem(k, s), { k: SAVE_KEY, s: JSON.stringify(state) });
+    await page.addInitScript(({ k, s }) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, { k: SAVE_KEY, s: JSON.stringify(state) });
   }
   await page.goto('./');
   if (!state) await press(page.getByRole('button', { name: 'Snake', exact: true }));
@@ -24,7 +24,10 @@ async function square(page: Page, p: Point): Promise<void> {
   const x = box.x + v.left + (p.x - v.cameraX + .5) * v.tile, y = box.y + v.top + (p.y - v.cameraY + .5) * v.tile;
   if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
 }
-function ready(): GameState { const s = newGame('snake'); s.turn = 2; s.stillTurns = 2; return s; }
+function ready(kind: 'mouse' | 'lizard' = 'mouse', dx = 0, dy = -2): GameState {
+  const s = newGame('snake'); s.turn = 2; s.stillTurns = 2;
+  Object.assign(s.prey!.find(p => p.kind === kind)!, { x: s.mouse.x + dx, y: s.mouse.y + dy }); return s;
+}
 test('start choice preserves the old mouse trip until replacement is confirmed', async ({ page }) => {
   await page.goto('./'); await page.getByRole('button', { name: 'Out we go' }).click();
   const before = await saved(page);
@@ -39,63 +42,77 @@ test('start choice preserves the old mouse trip until replacement is confirmed',
   await expect(page.getByRole('heading', { name: 'The Long Hedge' })).toBeVisible();
   await expect(page.locator('.controls button')).toHaveCount(3);
 });
-test('two waits charge a touch pounce; arming and canceling cost nothing; reload preserves charge', async ({ page }) => {
-  await start(page); await expect(page.locator('#pounce')).toBeDisabled();
-  for (let i = 0; i < 2; i++) await press(page.locator('[data-action="wait"]'));
-  const before = await saved(page); expect(before.stillTurns).toBe(2);
-  await press(page.locator('#pounce')); await expect(page.locator('#pounce')).toHaveAttribute('aria-pressed', 'true');
-  expect(await saved(page)).toEqual(before);
-  await press(page.locator('#pounce')); expect(await saved(page)).toEqual(before);
+test('charge indicator stays; food arrows appear automatically and survive reload without an arming step', async ({ page }) => {
+  const s = newGame('snake'); s.mouse = { x: 4, y: 17 }; // static egg two squares north
+  await start(page, s);
+  await expect(page.locator('#pounce')).toBeDisabled(); await expect(page.locator('#pounce')).toContainText('0/2');
+  await expect(page.locator('.pounce-target:visible')).toHaveCount(0);
+  await press(page.locator('[data-action="wait"]')); await expect(page.locator('#pounce')).toContainText('1/2');
+  await expect(page.locator('.pounce-target:visible')).toHaveCount(0);
+  await press(page.locator('[data-action="wait"]'));
+  const before = await saved(page);
+  await expect(page.locator('#pounce')).toContainText('Ready'); await expect(page.locator('#pounce')).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Pounce north', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move north', exact: true })).toBeVisible();
+  await page.locator('#pounce').dispatchEvent('click'); expect(await saved(page)).toEqual(before);
   await page.reload(); await press(page.getByRole('button', { name: 'Continue trip' }));
-  await expect(page.locator('#pounce')).toBeEnabled(); expect(await saved(page)).toEqual(before);
-  await press(page.locator('#pounce'));
-  await press(page.getByRole('button', { name: 'Pounce north', exact: true }));
-  const after = await saved(page); expect(after.mouse).toEqual({ x: 2, y: 16 }); expect(after.turn).toBe(3);
-  expect(after.stillTurns).toBe(0); await expect(page.locator('#pounce')).toBeDisabled();
+  expect(await saved(page)).toEqual(before);
+  await press(page.getByRole('button', { name: 'Pounce north', exact: true })); // one tap, no button activation
+  const after = await saved(page);
+  expect(after.mouse).toEqual({ x: 4, y: 15 }); expect(after.tally.egg).toBe(1); expect(after.turn).toBe(3);
+  expect(after.stillTurns).toBe(0); await expect(page.locator('#pounce')).toContainText('0/2');
 });
-test('a fresh snake can hide, charge, pounce diagonally and hunt an egg without a seeded save', async ({ page }) => {
+test('a fresh snake walks into cover, charges and pounces straight to an egg', async ({ page }) => {
   await start(page);
-  await press(page.getByRole('button', { name: 'Move east', exact: true }));
+  for (const name of ['Move east','Move north','Move east']) await press(page.getByRole('button', { name, exact: true }));
   await press(page.locator('#hide')); await press(page.locator('[data-action="wait"]'));
   expect((await saved(page)).hidden).toBe(true); expect((await saved(page)).stillTurns).toBe(2);
-  await press(page.locator('#pounce')); await press(page.getByRole('button', { name: 'Pounce northeast', exact: true }));
-  expect((await saved(page)).mouse).toEqual({ x: 4, y: 17 });
-  for (let i = 0; i < 2; i++) await press(page.locator('[data-action="wait"]'));
-  await press(page.locator('#pounce')); await press(page.getByRole('button', { name: 'Pounce north', exact: true }));
+  await press(page.getByRole('button', { name: 'Pounce north', exact: true }));
   const s = await saved(page); expect(s.mouse).toEqual({ x: 4, y: 15 }); expect(s.tally.egg).toBe(1);
   expect(s.levelScore).toBeGreaterThanOrEqual(10); expect(s.status).toBe('playing');
 });
-test('ordinary diagonal taps stay inert; armed diagonal landings move once and preserve target size', async ({ page }) => {
-  await start(page, ready()); const before = await saved(page);
+test('a charged diagonal prey arrow is immediately tappable and retains full-sized targets', async ({ page }) => {
+  await start(page, ready('lizard', 1, -1));
   const ordinaryWidth = (await page.getByRole('button', { name: 'Move east', exact: true }).boundingBox())!.width;
-  await square(page, { x: 3, y: 17 }); expect(await saved(page)).toEqual(before);
-  await press(page.locator('#pounce'));
   expect((await page.getByRole('button', { name: 'Pounce northeast', exact: true }).boundingBox())!.width).toBeCloseTo(ordinaryWidth, 2);
   await square(page, { x: 3, y: 17 });
-  expect((await saved(page)).mouse).toEqual({ x: 3, y: 17 }); expect((await saved(page)).turn).toBe(3);
-  await press(page.getByRole('button', { name: 'Move north', exact: true }));
-  await expect(page.locator('#pounce')).toBeDisabled();
+  const s = await saved(page); expect(s.mouse).toEqual({ x: 3, y: 17 }); expect(s.turn).toBe(3); expect(s.tally.lizard).toBe(1);
+  await expect(page.locator('#pounce')).toContainText('0/2');
 });
-test('pounce keyboard selection and assistive target activation each consume exactly one turn', async ({ page }) => {
-  await start(page, ready()); await page.locator('#board').focus();
-  await page.keyboard.press('p'); expect((await saved(page)).turn).toBe(2);
-  await page.keyboard.press('e'); expect((await saved(page)).mouse).toEqual({ x: 3, y: 17 });
-  await page.keyboard.press('h'); await page.keyboard.press('Space');
-  expect((await saved(page)).hidden).toBe(true);
-  await page.keyboard.press('p');
-  await page.getByRole('button', { name: 'Pounce north', exact: true }).focus();
-  await page.keyboard.press('Enter');
-  expect((await saved(page)).turn).toBe(6); expect((await saved(page)).mouse).toEqual({ x: 3, y: 15 });
+test('empty targets never get pounce arrows; ordinary taps and unmodified keys still walk', async ({ page }) => {
+  await start(page, ready());
+  await expect(page.getByRole('button', { name: 'Pounce east', exact: true, includeHidden: true })).toBeHidden();
+  const before = await saved(page);
+  await square(page, { x: 3, y: 17 }); expect(await saved(page)).toEqual(before); // empty diagonal
+  await square(page, { x: 4, y: 18 }); expect((await saved(page)).mouse).toEqual({ x: 3, y: 18 }); // empty far cardinal = ONE walk
+  expect((await saved(page)).stillTurns).toBe(0);
+  await page.locator('#board').focus(); await page.keyboard.press('ArrowUp');
+  expect((await saved(page)).mouse).toEqual({ x: 3, y: 17 });
 });
-test('blocked pounce paths have no interactive landing target or corner shortcut', async ({ page }) => {
-  const s = ready(); s.mouse = { x: 4, y: 11 };
-  await start(page, s); await press(page.locator('#pounce')); const before = await saved(page);
+for (const method of ['keyboard', 'assistive'] as const) test(method + ' pounce targets food in one turn without arming', async ({ page }) => {
+  await start(page, ready());
+  if (method === 'keyboard') { await page.locator('#board').focus(); await page.keyboard.press('Shift+ArrowUp'); }
+  else { await page.getByRole('button', { name: 'Pounce north', exact: true }).focus(); await page.keyboard.press('Enter'); }
+  const s = await saved(page); expect(s.turn).toBe(3); expect(s.mouse).toEqual({ x: 2, y: 16 }); expect(s.tally.mouse).toBe(1);
+});
+test('fleeing prey removes its old pounce arrow while the charge remains ready', async ({ page }) => {
+  await start(page, ready());
+  await expect(page.getByRole('button', { name: 'Pounce north', exact: true })).toBeVisible();
+  await press(page.locator('[data-action="wait"]'));
+  expect((await saved(page)).stillTurns).toBe(2);
+  await expect(page.getByRole('button', { name: 'Pounce north', exact: true, includeHidden: true })).toBeHidden();
+  const before = await saved(page); await page.locator('#board').focus(); await page.keyboard.press('Shift+ArrowUp');
+  expect(await saved(page)).toEqual(before);
+});
+test('blocked food paths have no interactive pounce target or diagonal shortcut', async ({ page }) => {
+  const s = ready(); s.mouse = { x: 4, y: 11 }; Object.assign(s.prey![0], { x: 5, y: 10 });
+  await start(page, s); const before = await saved(page);
   await expect(page.getByRole('button', { name: 'Pounce northeast', exact: true, includeHidden: true })).toBeHidden();
   await square(page, { x: 5, y: 10 }); expect(await saved(page)).toEqual(before);
   await page.keyboard.press('e'); expect(await saved(page)).toEqual(before);
 });
-test('pinching while pounce is armed neither spends charge nor triggers an accidental landing', async ({ page }) => {
-  await start(page, ready()); await press(page.locator('#pounce')); const before = await saved(page);
+test('pinching with a ready food target neither spends charge nor triggers an accidental pounce', async ({ page }) => {
+  await start(page, ready()); const before = await saved(page);
   await page.locator('.map-stage').evaluate(stage => {
     (stage as HTMLElement).setPointerCapture = () => {};
     const box = stage.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -105,7 +122,7 @@ test('pinching while pounce is armed neither spends charge nor triggers an accid
     emit('pointerup', 12, x + 30); emit('pointerup', 11, x - 30);
   });
   expect(await saved(page)).toEqual(before);
-  await expect(page.locator('#pounce')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#pounce')).toContainText('Ready');
   await page.getByRole('button', { name: 'Fit snake sight' }).click();
   expect(await saved(page)).toEqual(before);
 });
@@ -146,7 +163,6 @@ test('snake mode fits small phones and its choice, pounce, help and family endin
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
   await press(page.getByRole('button', { name: 'Out we go' }));
   for (let i = 0; i < 2; i++) await press(page.locator('[data-action="wait"]'));
-  await press(page.locator('#pounce'));
   for (const [width, height] of [[320,568],[390,844],[412,915]]) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

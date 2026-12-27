@@ -194,8 +194,8 @@ test('unavailable Web Audio leaves gameplay, food scoring and saves usable witho
 });
 
 test('snake pounce pickup plays a single supplied crunch instead of a footstep', async ({ page, hasTouch }) => {
-  const s = newGame('snake'); s.turn = 2; s.stillTurns = 2; s.mouse = { x: 4, y: 16 };
-  await start(page, s); await page.locator('#pounce').click();
+  const s = newGame('snake'); s.turn = 2; s.stillTurns = 2; s.mouse = { x: 4, y: 17 };
+  await start(page, s);
   expect(await playCount(page)).toBe(0);
   const target = page.getByRole('button', { name: 'Pounce north', exact: true });
   if (hasTouch) await target.tap(); else await target.click();

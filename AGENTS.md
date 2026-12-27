@@ -3,7 +3,7 @@
 Phone-first, turn-based woodland game. On 2026-12-26 Pete authorized his supplied Crunch Sound.wav for food pickups and Footstep Sound.wav for successful moves after removing all earlier sounds. Keep footsteps quiet; crunch replaces the footstep on food pickups. Prioritize low-latency mobile playback of predecoded clips, with no queued late sounds or snake/win/loss effects; do not restore synthesized effects. Original implementation/visuals inspired by Animal Quest; sound assets are user-provided.
 
 - Run browser tests silently: keep the test-only master output mute in fixtures, Chromium --mute-audio and Firefox media.volume_scale=0. Do not mute real gameplay or host system volume.
-- Two modes: mouse on 12×16 trails; snake on 14×20 trails with mice/eggs/lizards, raccoons, and a two-stationary-turn pounce. Both retain food-to-babies endings.
+- Two modes: mouse on 12×16 trails; snake on 14×20 trails with mice/eggs/lizards, raccoons, and a two-stationary-turn pounce. Both retain food-to-babies endings. Charged pounces are direct gold food/prey targets (never empty landings); the Pounce button is a non-interactive charge indicator, not an arming control.
 - All visible prey/predators advertise committed moves, even while wandering; faint blue/red arrows. Prey artwork is smaller in snake mode, not its cells/touch targets.
 - Engine in src/game is deterministic and DOM-free. All state transitions go through act().
 - Keep sequential levels with freely usable exit tiles. Nest appears ONLY after the final exit.
