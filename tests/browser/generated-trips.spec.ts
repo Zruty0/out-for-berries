@@ -34,6 +34,9 @@ for (const species of ['mouse', 'snake'] as const) {
       await expect(page.locator('[data-level="' + d + '"]')).toHaveAttribute('aria-pressed', 'true');
       expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
     }
+    await expect(page.locator('.animal-choice')).not.toContainText(/fresh trails|Ready to go|Choose an icon|Choose an animal and difficulty|%|multiplier/i);
+    await expect(page.locator('.choice-summary, .difficulty-summary')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.setViewportSize({ width: 320, height: 568 });
     const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
     expect(go.y + go.height).toBeLessThanOrEqual(568);
@@ -71,9 +74,8 @@ for (const species of ['mouse', 'snake'] as const) {
     const name = starLabel(star);
     await expect(page.getByRole('img', { name, exact: true })).toBeVisible();
     await expect(page.getByTestId('final-score')).toHaveText(formatScore(totalScore(state)));
-    await expect(page.getByText('of 492 possible points')).toBeVisible();
-    await expect(page.getByTestId('score-multiplier')).toHaveText('102.5%');
-    await expect(page.getByTestId('raw-score')).toHaveText(String(state.completed.reduce((n, receipt) => n + receipt.score, 0)));
+    await expect(page.locator('.homecoming')).not.toContainText(/possible points|multiplier|Foraged points|Death penalties|%/i);
+    await expect(page.locator('.score-breakdown, [data-testid="score-multiplier"], [data-testid="raw-score"]')).toHaveCount(0);
     await expect(page.locator('.completion-award > span')).toHaveText(starGlyphs(star));
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
     if (star === 'gold') await page.screenshot({ path: info.outputPath(species + '-gold-homecoming.png'), fullPage: true });

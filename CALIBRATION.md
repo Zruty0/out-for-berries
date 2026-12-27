@@ -40,7 +40,7 @@ npm run calibrate -- --out .local/calibration --strict
 
 The 30-map calibration uses master seed 20261226. Current fixed curve:
 `multiplier(d) = 1.025^(d − 1)`. Rounded single-map maxima: 160, 164, 168, 172, 177. Rounded three-trail maxima: 480, 492, 504, 517, 530.
-Live and intermediate scores stay raw. At final homecoming, collected food × multiplier minus fixed death penalties is rounded once to an integer (not per pickup/trail). Display the multiplier as 100%, 102.5%, 105.06%, 107.69%, 110.38%. Each failed attempt forfeits its food and deducts −10, retained after retry and never multiplied. Final homecoming earns one bronze star for completion, two silver at ≥50% of maximum, three gold at ≥90%, evaluated before display rounding. Highest stars persist; shallow-curve best scores use a separate v2 key, preserving but not comparing obsolete steep-curve records.
+Live and intermediate scores stay raw. At final homecoming, collected food × multiplier minus fixed death penalties is rounded once to an integer (not per pickup/trail). Internal multipliers correspond to 100%, 102.5%, 105.06%, 107.69%, 110.38%; these, the formula, award thresholds and possible maxima are intentionally not displayed in the game. Each failed attempt forfeits its food and deducts −10, retained after retry and never multiplied. Final homecoming earns one bronze star for completion, two silver at ≥50% of maximum, three gold at ≥90%, evaluated before display rounding. Highest stars persist; shallow-curve best scores use a separate v2 key, preserving but not comparing obsolete steep-curve records.
 
 Fresh-seed checks must freeze that rate rather than refit:
 
