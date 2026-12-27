@@ -1,5 +1,5 @@
 /** Prepare straight-alpha pixels before filtering; never modify the supplied image files. */
-export function cleanSpritePixels(data: Uint8ClampedArray, width: number, height: number, whiteMatte: boolean): void {
+export function cleanSpritePixels(data: Uint8ClampedArray, width: number, height: number, whiteMatte: boolean, keepParts = false): void {
   const count = width * height;
   if (data.length !== count * 4) throw new RangeError('Unexpected sprite pixel dimensions');
   const queue = new Int32Array(count);
@@ -63,7 +63,7 @@ export function cleanSpritePixels(data: Uint8ClampedArray, width: number, height
   }
 
   // Keep the animal, not isolated extraction dust. Eight-connected coverage preserves thin diagonals.
-  const labels = new Int32Array(count);
+  const labels = new Int32Array(count), sizes: number[] = [0];
   let label = 0, largest = 0, largestSize = 0;
   for (let p = 0; p < count; p++) {
     if (labels[p] || data[p * 4 + 3] < 32) continue;
@@ -78,12 +78,13 @@ export function cleanSpritePixels(data: Uint8ClampedArray, width: number, height
         }
       }
     }
+    sizes[label] = tail;
     if (tail > largestSize) { largest = label; largestSize = tail; }
   }
   if (!largest) { data.fill(0); return; }
   const keep = new Uint8Array(count);
   // Preserve the original soft, low-alpha fringe within two source pixels of the main silhouette.
-  for (let p = 0; p < count; p++) if (labels[p] === largest) {
+  for (let p = 0; p < count; p++) if (labels[p] === largest || (keepParts && labels[p] !== 0 && sizes[labels[p]] >= Math.max(8, largestSize * .001))) {
     const x = p % width, y = Math.floor(p / width);
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
       if (x + dx >= 0 && x + dx < width && y + dy >= 0 && y + dy < height)

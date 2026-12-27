@@ -1,12 +1,12 @@
 import type { Facing } from './game/types';
 import { cleanSpritePixels } from './sprite-pixels';
 
-// Local art registry: keep supplied originals unchanged; prepare and cache all sizes once.
-const sprites = {
-  mouse: { crop: [80, 250, 880, 560], whiteBackground: false, levels: [] as HTMLCanvasElement[] },
-  snake: { crop: [235, 240, 600, 575], whiteBackground: true, levels: [] as HTMLCanvasElement[] },
-};
-type Sprite = keyof typeof sprites;
+import { SPRITE_ART } from './sprite-art';
+import type { Sprite, SpriteArt } from './sprite-art';
+
+// Keep supplied originals unchanged; prepare and cache all sizes once.
+const kinds = Object.keys(SPRITE_ART) as Sprite[];
+const sprites = Object.fromEntries(kinds.map(kind => [kind, { ...SPRITE_ART[kind], levels: [] as HTMLCanvasElement[] }])) as Record<Sprite, SpriteArt & { levels: HTMLCanvasElement[] }>;
 
 function surface(kind: Sprite, width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas'); canvas.dataset.sprite = kind;
@@ -15,16 +15,19 @@ function surface(kind: Sprite, width: number, height: number): HTMLCanvasElement
 function smooth(ctx: CanvasRenderingContext2D): void {
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 }
-export const spritesReady = Promise.all((Object.keys(sprites) as Sprite[]).map(kind => new Promise<void>(resolve => {
+export const spritesReady = Promise.all(kinds.map(kind => new Promise<void>(resolve => {
   if (typeof Image === 'undefined') { resolve(); return; }
   const image = new Image(), sprite = sprites[kind];
   image.onload = () => {
     try {
-      const [sx, sy, sw, sh] = sprite.crop, canvas = surface(kind, sw, sh);
+      const [sx, sy, sw, sh] = sprite.crop;
+      const canvas = surface(kind, sprite.turnLeft ? sh : sw, sprite.turnLeft ? sw : sh);
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-      ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
-      const pixels = ctx.getImageData(0, 0, sw, sh);
-      cleanSpritePixels(pixels.data, sw, sh, sprite.whiteBackground);
+      ctx.save();
+      if (sprite.turnLeft) { ctx.translate(0, sw); ctx.rotate(-Math.PI / 2); }
+      ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh); ctx.restore();
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      cleanSpritePixels(pixels.data, canvas.width, canvas.height, !!sprite.whiteBackground, sprite.keepParts);
       ctx.putImageData(pixels, 0, 0);
       const levels = [canvas];
       // Repeated half-size filtering retains coverage instead of skipping source pixels in a huge reduction.
@@ -39,12 +42,12 @@ export const spritesReady = Promise.all((Object.keys(sprites) as Sprite[]).map(k
     } catch { sprite.levels = []; } finally { resolve(); }
   };
   image.onerror = () => resolve();
-  image.src = import.meta.env.BASE_URL + 'sprites/' + kind + '.webp';
+  image.src = import.meta.env.BASE_URL + 'sprites/' + sprite.file;
 })));
 
 export function drawSprite(kind: Sprite, ctx: CanvasRenderingContext2D, x: number, y: number, size: number, hidden = false, facing: Facing = 'left'): boolean {
   const sprite = sprites[kind]; if (!sprite.levels.length) return false;
-  const [, , sw, sh] = sprite.crop, width = size * .92, height = width * sh / sw;
+  const width = size * .92, height = width * sprite.levels[0].height / sprite.levels[0].width;
   const transform = ctx.getTransform(), physicalWidth = width * Math.hypot(transform.a, transform.b);
   let source = sprite.levels[0];
   for (let i = 1; i < sprite.levels.length; i++) {
@@ -52,8 +55,8 @@ export function drawSprite(kind: Sprite, ctx: CanvasRenderingContext2D, x: numbe
     if (level.width < physicalWidth) break;
     source = level;
   }
-  ctx.save(); smooth(ctx); ctx.globalAlpha = hidden ? .62 : 1;
-  ctx.translate(x, y); ctx.scale(facing === 'right' ? -1 : 1, 1); // Both supplied originals face left.
+  ctx.save(); smooth(ctx); ctx.globalAlpha *= hidden ? .62 : 1;
+  ctx.translate(x, y); ctx.scale(facing === 'right' ? -1 : 1, 1); // Prepared animal art faces left; beetle is rotated once during loading.
   ctx.drawImage(source, 0, 0, source.width, source.height, -width / 2, -height / 2, width, height);
   ctx.restore(); return true;
 }
