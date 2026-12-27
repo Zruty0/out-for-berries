@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, canPounce, FOOD_KINDS, isSnake, key, levelOf, levelsFor, lineOfSight, neighbors, newGame, passable, planPrey, planSnakes, pouncePath, pounceTargets, preySeesPlayer, snakeSeesMouse, tallyScore, totalScore, visibleTiles } from '../../src/game/engine';
+import { act, canPounce, FOOD_KINDS, isSnake, key, levelOf, levelsFor, lineOfSight, neighbors, newGame, passable, planPrey, planSnakes, pouncePath, pounceTargets, preySeesPlayer, same, snakeSeesMouse, tallyScore, totalScore, visibleTiles } from '../../src/game/engine';
 import { SNAKE_LEVELS } from '../../src/game/snake-levels';
 import { BEST_KEY, bestKey, decodeSave, loadBest, recordBest } from '../../src/game/storage';
 import { soundForAction } from '../../src/sounds';
@@ -188,15 +188,16 @@ describe('prey perception, speed and committed intentions', () => {
     expect(soundForAction(s, next, action)).toBe('crunch');
     expect(decodeSave(JSON.stringify(next))).toEqual(next);
   });
-  it('a hidden snake can catch a mouse that wanders into its square', () => {
+  it('unaware mice avoid the hidden player’s occupied square rather than being eaten', () => {
     let s = newGame('snake'); s.mouse = { x: 3, y: 17 }; s.hidden = true;
     const mouse = s.prey!.find(p => p.kind === 'mouse')!; Object.assign(mouse, { x: 4, y: 17 });
-    mouse.roamTarget = { x: 2, y: 17 }; // Its existing route crosses the hidden snake.
+    mouse.roamTarget = { x: 2, y: 17 }; // Route must now go around occupied cover.
+    expect(planPrey(s).find(p => p.id === mouse.id)!.to).not.toEqual(s.mouse);
     expect(planPrey(s).find(p => p.id === mouse.id)!.seesPlayer).toBe(false);
     const next = act(s, wait).state;
-    expect(next.tally.mouse).toBe(1); expect(next.hidden).toBe(true);
-    expect(next.prey!.some(p => p.id === mouse.id)).toBe(false);
-    expect(soundForAction(s, next, wait)).toBe('crunch');
+    expect(next.tally.mouse).toBe(0); expect(next.hidden).toBe(true);
+    expect(next.prey!.some(p => p.id === mouse.id)).toBe(true);
+    expect(soundForAction(s, next, wait)).toBeNull();
   });
   it('also commits wandering beetle moves in mouse mode', () => {
     const s = newGame(), plans = planPrey(s);
@@ -210,16 +211,13 @@ describe('raccoon foraging and memory', () => {
     const s = newGame('snake'); expect(planSnakes(s)[0].seesMouse).toBe(false); expect(planSnakes(s)[0].to).not.toBeNull();
     s.turn = 3; expect(planSnakes(s)[0].resting).toBe(true); expect(planSnakes(s)[0].to).toBeNull();
   });
-  it('investigates a nearby pickup but does not see through hiding', () => {
-    const s = newGame('snake'); s.mouse = { x: 3, y: 16 }; s.hidden = true;
-    Object.assign(s.snakes[0], { x: 5, y: 15 });
-    // A mouse walks into cover; the noise informs the next turn, not the already committed step.
-    Object.assign(s.prey![0], { x: 4, y: 16 });
-    s.prey![0].roamTarget = { x: 2, y: 16 }; s.turn = 3; // Existing route crosses cover while raccoon sniffs.
-    const next = act(s, wait).state;
-    expect(next.tally.mouse).toBe(1); expect(next.snakes[0].lastHeard).toEqual(s.mouse);
+  it('investigates a nearby pickup without seeing through rocks', () => {
+    const s = newGame('snake'); s.mouse = { x: 11, y: 12 }; s.turn = 3;
+    Object.assign(s.snakes[0], { x: 8, y: 9 }); // Rocks occlude the egg at 11,11, within hearing range.
+    const next = act(s, north).state;
+    expect(next.tally.egg).toBe(1); expect(next.snakes[0].lastHeard).toEqual(next.mouse);
     expect(snakeSeesMouse(next, next.snakes[0])).toBe(false);
-    expect(planSnakes(next)[0].target).toEqual(s.mouse);
+    expect(planSnakes(next)[0].target).toEqual(next.mouse);
   });
   it('searches a remembered position, not the hidden current position, then forgets', () => {
     let s = newGame('snake'); s.hidden = true; s.mouse = { x: 3, y: 18 };
@@ -264,7 +262,11 @@ describe('snake save validation and simulation', () => {
       for (const p of [...animals, s.mouse]) expect(passable(levelOf(s), p)).toBe(true);
       if (next.accepted && before.status === 'playing' && s.status === 'playing') {
         for (const p of [...predators, ...prey]) {
-          const a = animals.find(a => a.id === p.id); if (a) expect({ x: a.x, y: a.y }).toEqual(p.to ?? p.from);
+          const a = animals.find(a => a.id === p.id); if (!a) continue;
+          if ('kind' in p && p.to && same(a, p.from)) {
+            expect(same(p.to, s.mouse) || animals.some(other => other.id !== p.id && same(other, p.to!))).toBe(true);
+          } else expect({ x: a.x, y: a.y }).toEqual(p.to ?? p.from);
+          if ('kind' in p) expect(same(a, s.mouse)).toBe(false);
         }
       }
     }

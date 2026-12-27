@@ -131,11 +131,14 @@ function moveSnakes(state: GameState, plans: SnakePlan[]): void {
     if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
     if (plan.to) { snake.x = plan.to.x; snake.y = plan.to.y; }
     if (same(snake, state.mouse)) { catchMouse(state); return; }
-    const detects = snakeSeesMouse(state, snake);
+    const sniffed = raccoon && plan.resting && state.hidden && squareDistance(snake, state.mouse) === 1
+      && lineOfSight(level, snake, state.mouse);
+    const detects = sniffed || snakeSeesMouse(state, snake);
     snake.alert = detects;
     if (detects) {
       snake.lastSeen = { ...state.mouse }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4;
-      if (!wasHunting) state.message = 'A ' + predatorName(state) + ' spots you! Its red arrow shows the next step.';
+      if (sniffed) state.message = 'A raccoon sniffs out your hiding place! Its red arrow shows the next step.';
+      else if (!wasHunting) state.message = 'A ' + predatorName(state) + ' spots you! Its red arrow shows the next step.';
     } else if (snake.lastSeen || snake.lastHeard) {
       const target = snake.lastSeen ?? snake.lastHeard!;
       if (raccoon) {
@@ -189,7 +192,7 @@ export function preySeesPlayer(state: GameState, prey: Point & { kind?: string }
   return prey.kind === 'mouse' ? squareDistance(prey, state.mouse) <= 2
     : prey.kind === 'lizard' ? squareDistance(prey, state.mouse) <= 1 : distance(prey, state.mouse) <= 3;
 }
-/** Every prey move, including wandering, commits before input just like predator moves. */
+/** Prey commit before input, but stop if the player's new position blocks that step. */
 export function planPrey(state: GameState, predators = planSnakes(state)): PreyPlan[] {
   if (state.status !== 'playing') return [];
   const level = levelOf(state);
@@ -200,7 +203,7 @@ export function planPrey(state: GameState, predators = planSnakes(state)): PreyP
     const seesPlayer = preySeesPlayer(state, prey);
     const resting = prey.kind === 'lizard' ? (state.turn + 1) % 3 === 0 : prey.kind === 'beetle' && (state.turn + 1) % 2 === 0;
     const blocked = new Set([...state.snakes, ...predators.flatMap(p => p.to ? [p.to] : []),
-      ...animals.filter(a => a.id !== prey.id), ...level.exits].map(key));
+      ...animals.filter(a => a.id !== prey.id), ...level.exits, state.mouse].map(key));
     const options = neighbors(prey).filter(p => passable(level, p) && !blocked.has(key(p)));
     let to: Point | null = null, roamTarget: Point | null = null;
     if (!resting && options.length) {
@@ -217,13 +220,17 @@ export function planPrey(state: GameState, predators = planSnakes(state)): PreyP
   return plans;
 }
 function movePrey(state: GameState, plans: PreyPlan[]): void {
+  const animals = [...state.beetles, ...(state.prey ?? [])];
   for (const plan of plans) {
-    const prey = [...state.beetles, ...(state.prey ?? [])].find(p => p.id === plan.id);
-    if (prey && plan.to) { prey.x = plan.to.x; prey.y = plan.to.y; }
+    const prey = animals.find(p => p.id === plan.id);
+    // Do not retarget mid-turn. A stopped leader also blocks its followers' committed steps.
+    const moves = prey && plan.to && !same(plan.to, state.mouse)
+      && !animals.some(other => other.id !== plan.id && same(other, plan.to!));
+    if (prey && plan.to && moves) { prey.x = plan.to.x; prey.y = plan.to.y; }
     const mouse = state.prey?.find(p => p.id === plan.id && p.kind === 'mouse');
     if (mouse) {
       mouse.roamTarget = plan.roamTarget ? { ...plan.roamTarget } : null;
-      if (plan.to) mouse.roamRecent = [...(mouse.roamRecent ?? []), { ...plan.from }].slice(-12);
+      if (moves) mouse.roamRecent = [...(mouse.roamRecent ?? []), { ...plan.from }].slice(-12);
     }
   }
 }
@@ -312,7 +319,6 @@ export function act(original: GameState, action: Action): Transition {
     moveSnakes(state, plans);
     if (state.status === 'playing') {
       movePrey(state, preyPlans);
-      if (collect(state)) noises.push({ ...state.mouse }); // hidden ambush: prey can walk into the waiting snake
       if (isSnake(state)) for (const predator of state.snakes) {
         const heard = noises.find(p => squareDistance(p, predator) <= 3);
         if (heard && !snakeSeesMouse(state, predator)) { predator.lastHeard = { ...heard }; predator.searchTurns = 2; }

@@ -78,10 +78,9 @@ function drawLizard(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.beginPath(); ctx.moveTo(s * .31, s * .025); ctx.lineTo(s * .38, -s * .005); ctx.stroke();
   ctx.restore();
 }
-function awareness(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, sees: boolean, paused: boolean, color: string): void {
+function awareness(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, sees: boolean, color: string): void {
   ctx.fillStyle = color; ctx.font = 'bold ' + Math.max(9, s * .28) + 'px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(sees ? '!' : '?', x - s * .31, y - s * .22);
-  if (paused) ctx.fillText('Ⅱ', x + s * .3, y + s * .32);
 }
 function drawRaccoon(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, plan: SnakePlan, time: number, reduced: boolean): void {
   const pulse = reduced ? .5 : .5 + Math.sin(time / 420) * .5;
@@ -98,7 +97,7 @@ function drawRaccoon(ctx: CanvasRenderingContext2D, x: number, y: number, s: num
   ellipse(ctx, x - s * .02, y - s * .18, s * .21, s * .075, '#33403b');
   for (const dx of [-.11, .07]) ellipse(ctx, x + s * dx, y - s * .19, s * .025, s * .025, '#f8e6bc');
   ellipse(ctx, x - s * .02, y - s * .04, s * .055, s * .04, '#26342e');
-  awareness(ctx, x, y, s, plan.seesMouse, !plan.to, '#ffe3d6');
+  awareness(ctx, x, y, s, plan.seesMouse, '#ffe3d6');
 }
 function drawBerry(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ellipse(ctx, x + s * .07, y - s * .18, s * .12, s * .05, '#adc77e', -.5);
@@ -129,10 +128,6 @@ function drawSnake(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ellipse(ctx, x + s * .22, y - s * .17, s * .022, s * .022, '#302321');
   ctx.fillStyle = '#ffe3d6'; ctx.font = 'bold ' + Math.max(9, s * .3) + 'px sans-serif';
   ctx.textAlign = 'center'; ctx.fillText(plan.seesMouse ? '!' : '?', x - s * .27, y - s * .19);
-  if (!plan.to) {
-    ctx.fillStyle = '#f3baaa'; ctx.fillRect(x + s * .22, y + s * .23, s * .035, s * .12);
-    ctx.fillRect(x + s * .29, y + s * .23, s * .035, s * .12);
-  }
 }
 function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ctx.lineWidth = s * .035; ctx.strokeStyle = '#dac49c';
@@ -214,7 +209,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
       ctx.restore();
     }
   }
-  // All visible animals advertise committed movement, even when not tracking. No fog-of-war reveal.
+  // Visible animals advertise planned movement; prey may brake for a new blockage. Never reveal fogged animals.
   ctx.save(); ctx.beginPath(); ctx.rect(left, top, cols * tile, rows * tile); ctx.clip();
   for (const plan of plans) {
     if (!visible.has(key(plan.from))) continue;
@@ -233,7 +228,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey);
     else if (plan.kind === 'lizard') drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey);
     else drawBeetle(ctx, cx, cy, tile);
-    awareness(ctx, cx, cy, tile, plan.seesPlayer, !plan.to, '#c0ddf5');
+    awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
   }
   ctx.restore();
   const mx = left + (state.mouse.x - cameraX + .5) * tile, my = top + (state.mouse.y - cameraY + .5) * tile;
