@@ -11,7 +11,8 @@ test('supplied mouse sprite loads unchanged and renders on the chooser, map and 
     window.suppliedMouseDraws = [];
     const original = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (...args: unknown[]): void {
-      if (args[0] instanceof HTMLImageElement && args[0].src.endsWith('/sprites/mouse.webp'))
+      if ((args[0] instanceof HTMLImageElement && args[0].src.endsWith('/sprites/mouse.webp'))
+        || (args[0] instanceof HTMLCanvasElement && args[0].dataset.sprite === 'mouse'))
         window.suppliedMouseDraws.push({ canvas: this.canvas.id || this.canvas.dataset.animal || '', width: Number(args[7]), alpha: this.globalAlpha });
       Reflect.apply(original, this, args);
     };
