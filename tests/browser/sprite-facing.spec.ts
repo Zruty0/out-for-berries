@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { test, startNewTrip } from './fixtures';
+import { test, resumeLegacyTrip } from './fixtures';
 
 declare global { interface Window { spriteDraws: { kind: string; canvas: string; direction: number; transparent: boolean }[] } }
 
@@ -24,7 +24,7 @@ for (const animal of ['Mouse', 'Snake'] as const) test(animal + ' sprite follows
       Reflect.apply(draw, this, args);
     };
   });
-  await page.goto('./'); await startNewTrip(page, animal);
+  await page.goto('./'); await resumeLegacyTrip(page, animal);
   const last = () => page.evaluate(() => window.spriteDraws.filter(d => d.canvas === 'board').at(-1)!);
   expect(await last()).toMatchObject({ kind: animal.toLowerCase(), direction: 1, transparent: true });
   await page.getByRole('button', { name: 'Move east', exact: true }).click();

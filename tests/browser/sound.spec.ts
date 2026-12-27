@@ -77,10 +77,10 @@ async function enter(page: Page, resume: boolean, audio = true): Promise<void> {
   } else await startNewTrip(page);
   if (audio) await expect.poll(() => page.evaluate(() => window.audioTest.contexts[0]?.state), { timeout: 10000 }).toBe('running');
 }
-async function start(page: Page, state?: GameState, audio = true): Promise<void> {
+async function start(page: Page, state: GameState = newGame(), audio = true): Promise<void> {
   if (state) {
     state.seen = [...visibleTiles(state)];
-    await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(state) });
+    await page.addInitScript(({ key, raw }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, raw); }, { key: SAVE_KEY, raw: JSON.stringify(state) });
   }
   await page.goto('./'); await enter(page, !!state, audio);
 }
@@ -131,11 +131,12 @@ test('all foods replace the step; sightings, loss and retry add no extra sound',
   }
 });
 test('native touch/click schedules sound inside the input event, before slow saves or drawing', async ({ page, hasTouch }) => {
+  await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(newGame()) });
   await page.goto('./');
   test.skip(!(await page.evaluate(() => window.audioTest.supported)), 'This build omits Web Audio.');
   await expect.poll(() => page.evaluate(() => window.audioTest.buffers.length)).toBe(2);
   expect(await page.evaluate(() => window.audioTest.contexts.length)).toBe(0); // offline preload, no autoplay
-  await enter(page, false);
+  await enter(page, true);
   await page.evaluate(() => {
     window.muteTestGains = [];
     const context = window.audioTest.contexts[0], create = context.createGain.bind(context);

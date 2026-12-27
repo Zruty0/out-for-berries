@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, startNewTrip } from './fixtures';
+import { test, startNewTrip, resumeLegacyTrip } from './fixtures';
 import type { Page } from '@playwright/test';
 import { act, newGame, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY, BEST_KEY } from '../../src/game/storage';
@@ -9,7 +9,7 @@ import { boardLayout } from '../../src/view';
 
 async function start(page: Page): Promise<void> {
   await page.goto('./');
-  await startNewTrip(page);
+  await resumeLegacyTrip(page);
   await expect(page.locator('#board')).toBeVisible();
   await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
   await expect(page.locator('#help')).toHaveCount(0);
@@ -31,8 +31,8 @@ test('title and a fresh trip have no asset failures or removed help panel', asyn
   await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
   await expect(page.locator('#help')).toHaveCount(0);
   await startNewTrip(page);
-  await expect(page.getByRole('heading', { name: 'The Hedgerow' })).toBeVisible();
-  await expect(page.locator('#hide')).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Woodland trail 1' })).toBeVisible();
+  await expect(page.locator('#hide')).toBeEnabled();
   await page.screenshot({ path: info.outputPath('first-trail.png'), fullPage: true });
 });
 test('a complete real-input three-level journey ends only at the nest', async ({ page }, info) => {
@@ -186,8 +186,9 @@ test('corrupt saves show a recovery message rather than a blank screen', async (
 });
 test('blocked storage permits a complete usable session and shows a warning', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage disabled'); } }); });
-  await start(page); await north(page, 2);
-  await expect(page.locator('#score')).toHaveText('5');
+  await page.goto('./'); await startNewTrip(page);
+  await page.getByRole('button', { name: /^Wait/ }).click();
+  await expect(page.locator('#turn')).toHaveText('1');
   await expect(page.locator('.storage-warning')).toContainText('Saving is unavailable');
 });
 test('phone layouts fit sight and keep ability controls large without horizontal overflow', async ({ page }, info) => {
@@ -195,7 +196,7 @@ test('phone layouts fit sight and keep ability controls large without horizontal
     await page.setViewportSize(size);
     await page.goto('./');
     const resume = page.getByRole('button', { name: 'Continue trip' });
-    if (await resume.count()) await resume.click(); else await startNewTrip(page);
+    if (await resume.count()) await resume.click(); else await resumeLegacyTrip(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.locator('.controls .map-step, .dpad')).toHaveCount(0);
     const map = (await page.locator('#board').boundingBox())!;

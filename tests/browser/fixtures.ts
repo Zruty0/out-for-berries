@@ -1,5 +1,15 @@
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { newGame } from '../../src/game/engine';
+import { SAVE_KEY } from '../../src/game/storage';
+
+// Legacy saves remain a supported public path. Use their known geometry for control/audio regressions;
+// generated-trips.spec.ts covers the actual new-game generation flow separately.
+export async function resumeLegacyTrip(page: Page, animal: 'Mouse' | 'Snake' = 'Mouse'): Promise<void> {
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(newGame(animal === 'Snake' ? 'snake' : 'mouse')) });
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue trip' }).click();
+}
 
 export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' = 'Mouse'): Promise<void> {
   const press = async (selector: ReturnType<Page['getByRole']>) => {

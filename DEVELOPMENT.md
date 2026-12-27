@@ -65,3 +65,10 @@ No service worker in this prototype: a reload requests the latest deployment ins
 - `src/calibration/` owns proposals, visible-information players, actual-engine simulation, measured selection and raw/awarded statistics. `createEngine(catalog)` isolates custom maps without mutating the live catalog.
 - CALIBRATION.md describes reproduction/fresh-seed checks. `calibration/training.json` retains all maps, samples and witnesses; unit tests regenerate maps and replay certificates. Keep audit data independent from selection/fitting.
 - Full local browser regression already covers the engine-catalog refactor; focused live smoke is sufficient after CI for these offline-only additions.
+
+## Generated trips / completion stars
+- Runtime: game/generated.ts resolves validated versioned seed triples; awards.ts computes exact thresholds/maxima. Legacy saves still use authored catalogs. Generated map roaming is independent of its position in the trip, preserving calibration certificates.
+- trail-pool.ts persists consumed/ready seeds, starts from certified stock and isolates worker lifecycle/cross-tab races. generation.worker.ts performs full screening off the UI thread, never a behavior-scaled shortcut.
+- generated-trips.test.ts replays all 30 maximum-score witnesses in actual three-stage trips, validates saves/death/retry/best/star rules, and tests pool errors/history.
+- generated-trips.spec.ts covers selector/320px/accessibility, all medals/species, reload/cancel, unused-map handoff, pending-worker errors/cross-tab safety, real three-stage generated input journeys and native worker responsiveness in all engines.
+- Existing control/audio tests use explicitly resumed legacy saves where they need authored coordinates; new-game tests use the actual generated flow. All browser checks remain silent.

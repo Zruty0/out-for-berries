@@ -26,7 +26,7 @@ test('supplied mouse sprite loads unchanged and renders on the chooser, map and 
   await startNewTrip(page);
   await expect.poll(() => page.evaluate(() => window.suppliedMouseDraws.some(d => d.canvas === 'board'))).toBe(true);
   await page.screenshot({ path: info.outputPath('mouse-sprite-map.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Move north', exact: true }).click();
+  // Generated starts provide cover immediately.
   await page.locator('#hide').click();
   expect(await page.evaluate(() => window.suppliedMouseDraws.some(d => d.canvas === 'board' && Math.abs(d.alpha - .62) < .001))).toBe(true);
   const pixels = await page.evaluate(async () => {

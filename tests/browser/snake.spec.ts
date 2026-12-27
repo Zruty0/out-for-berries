@@ -8,7 +8,7 @@ import { boardLayout } from '../../src/view';
 import type { GameState, Point } from '../../src/game/types';
 async function press(button: Locator): Promise<void> { if (test.info().project.use.hasTouch) await button.tap(); else await button.click(); }
 async function saved(page: Page): Promise<GameState> { return page.evaluate(k => JSON.parse(localStorage.getItem(k)!), SAVE_KEY); }
-async function start(page: Page, state?: GameState): Promise<void> {
+async function start(page: Page, state: GameState = newGame('snake')): Promise<void> {
   if (state) {
     state.seen = [...visibleTiles(state)];
     await page.addInitScript(({ k, s }) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, { k: SAVE_KEY, s: JSON.stringify(state) });
@@ -46,7 +46,7 @@ test('every new walk requires a fresh icon choice; cancel and resume protect the
   await startNewTrip(page, 'Snake');
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   expect((await saved(page)).species).toBe('snake');
-  await expect(page.getByRole('heading', { name: 'The Long Hedge' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Woodland trail 1' })).toBeVisible();
   await expect(page.locator('.controls button')).toHaveCount(3);
 });
 test('icon chooser fits a small phone, supports keyboard selection and never starts without a choice', async ({ page }, info) => {

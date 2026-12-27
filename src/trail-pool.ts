@@ -26,7 +26,7 @@ export class TrailPool {
       const raw = this.storage.getItem(POOL_KEY);
       if (raw !== this.storedRaw) {
         this.storedRaw = raw;
-        if (!raw || raw.length > 500000) return this.memory;
+        if (!raw || raw.length > 2000000) return this.memory;
         const parsed = JSON.parse(raw) as Pool;
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length <= 10
           && Object.entries(parsed).every(([k, p]) => /^(mouse|snake):[1-5]$/.test(k) && p

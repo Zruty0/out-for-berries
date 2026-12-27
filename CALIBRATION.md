@@ -1,7 +1,8 @@
 # Procedural difficulty calibration
 
-Planning/experimental tooling only. The live game still uses its original three authored trails.
-No new scoring, death penalty, difficulty chooser or generated levels have been connected to saves/UI.
+The game now offers difficulties 1–5 and three generated trails per trip. The offline tooling and evidence below calibrate those choices; old authored saves still resume unchanged.
+
+Runtime generation uses certified starter stock (training/holdout seeds), consumed without reuse, plus a background worker that screens fresh proposals and verifies a full clear. The worker retains the 12-pilot / 192-selection fixed-policy protocol and checks against the selected tier's measured raw percentile ceilings. Independent 384-attempt audits remain offline. A pending batch shows progress and supports cancellation/error recovery without replacing the existing trip. Seeds, not entire map snapshots, are saved with generator version 1.
 
 ## Fixed contract
 - Two animals × five difficulty tiers × three specimen maps = 30 calibration maps.
@@ -39,7 +40,7 @@ npm run calibrate -- --out .local/calibration --strict
 
 The 30-map calibration uses master seed 20261226. Current fitted curve:
 `multiplier(d) = 1.75^(d − 1)`. Maxima: 160, 280, 490, 857.5, 1500.625.
-Scoring is unrounded in calibration; eventual display/rounding is not decided.
+Scoring stays unrounded internally; the game displays up to two decimal places. Each failed generated-trail attempt forfeits its food and deducts −10 from the trip total, including after retry. Full-trip maximum is 480 × multiplier. Final homecoming earns bronze for completion, silver at ≥50% of maximum, gold at ≥90%; highest star and best score persist per animal/difficulty.
 
 Fresh-seed checks must freeze that rate rather than refit:
 
@@ -59,6 +60,6 @@ Other controls: `--trials`, `--screen`, `--pilot` (multiples of three), `--tiers
 - Unit tests regenerate every map and replay every certificate through the actual game engine.
 - Initial count/geometry-only proposals were unreliable and required excessive multipliers; retaining only a hand-picked sample would not solve that. The measured selector is part of the generator.
 - Training and fresh-seed acceptance checks pass: 40 maps, 15,360 independent audit attempts, all 40 attainable maxima certified. Training used 38,502 total simulations / 462 s; holdout 23,341 / 341 s on this host (includes selection/certification work). These are initial five-tier results, not a claim of a universally calibrated endless curve.
-- Screening takes substantial offline simulation time. A production phone implementation needs a worker/background pipeline or separately validated fast approximation; this tool is not yet suitable for instant fresh-game generation.
+- Screening is substantial work. Shipped play starts from checked stock and refills in a worker during play; if stock runs out, starting a new trip can require waiting. The worker never blocks controls or changes difficulty parameters to force a quick result. Cancellation/hidden tabs stop generation; completed queued maps remain cached.
 - Extreme tiers have not been calibrated. Proposal parameters saturate and numeric score multipliers eventually overflow; fail explicitly rather than claim infinite scaling.
-- Simulated-player rankings still require human playtesting. Level-wise payouts do not yet specify how a death affects an accumulated three-level trip or retry scoring.
+- Simulated-player rankings still require human playtesting. Calibration measures independent map attempts; a full three-trail trip is a separate experience, now using the explicit cumulative death/retry rule above.

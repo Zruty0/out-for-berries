@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, startNewTrip } from './fixtures';
+import { test, startNewTrip, resumeLegacyTrip } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 import { newGame } from '../../src/game/engine';
 import { SAVE_KEY } from '../../src/game/storage';
@@ -10,7 +10,7 @@ test('title, board, confirmation and nest pass automated WCAG A/AA checks', asyn
     expect(report.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
   };
   await page.goto('./'); await check();
-  await startNewTrip(page); await check();
+  await resumeLegacyTrip(page); await check();
   await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
   await startNewTrip(page); await check();
   await page.getByRole('button', { name: 'Keep this trip', exact: true }).click();
@@ -34,7 +34,7 @@ test('saved text is rendered as text, never markup or script', async ({ page }) 
 });
 
 test('another tab pauses a stale trip instead of overwriting its progress', async ({ page, context }) => {
-  await page.goto('./'); await startNewTrip(page);
+  await page.goto('./'); await resumeLegacyTrip(page);
   const other = await context.newPage(); await other.goto('./');
   await other.getByRole('button', { name: 'Continue trip' }).click();
   await other.getByRole('button', { name: 'Move north', exact: true }).click();

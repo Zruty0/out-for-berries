@@ -8,7 +8,7 @@ import type { GameState, Point } from '../../src/game/types';
 import { boardLayout } from '../../src/view';
 
 async function saved(page: Page): Promise<GameState> { return page.evaluate(key => JSON.parse(localStorage.getItem(key)!), SAVE_KEY); }
-async function start(page: Page, state?: GameState): Promise<void> {
+async function start(page: Page, state: GameState = newGame()): Promise<void> {
   if (state) {
     state.seen = [...visibleTiles(state)];
     await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(state) });

@@ -110,7 +110,7 @@ function renderTitle(): void {
       <button class="quiet wide" data-action="new">New trail</button>` : '<button class="primary wide" data-action="new">New trail <span aria-hidden="true">→</span></button>'}
     </div>
     <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${formatScore(best)}</strong></span>` : ''}</div>
-    <span class="prototype-label">Two woodland lives · prototype 0.2</span>
+    <span class="prototype-label">Two woodland lives · five difficulties</span>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
 }
@@ -407,6 +407,7 @@ app.addEventListener('pointerup', event => {
 });
 app.addEventListener('close', () => { gesture.clear(); syncAnimation(); }, true);
 window.addEventListener('blur', () => gesture.clear());
+window.addEventListener('pagehide', () => { trails.stop(); stopSounds(); });
 document.addEventListener('visibilitychange', () => {
   gesture.clear();
   if (document.hidden) { stopSounds(); trails.stop(); }
