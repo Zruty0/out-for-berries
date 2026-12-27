@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_KNOBS, generateDirect, profileFor } from '../../src/calibration/direct-generator';
+import { DEFAULT_KNOBS, generateDirect, profileFor, foodInventory, generateDirectTrip } from '../../src/calibration/direct-generator';
+import { certifyTrip } from '../../src/calibration/direct-viability';
 import { reachable, validateMap } from '../../src/calibration/generator';
 describe('direct generator experiment', () => {
   it('ties composition to difficulty rather than map seed', () => {
@@ -23,6 +24,26 @@ describe('direct generator experiment', () => {
       expect(generateDirect(species, 6, 77).foodValue).toBeGreaterThan(160);
       expect(generateDirect(species, 6, 78).foodValue).toBe(generateDirect(species, 6, 77).foodValue);
     }
+  });
+  it('apportions item density and preserves the species food mix as maps grow', () => {
+    for (const species of ['mouse', 'snake'] as const) for (let d = 1; d <= 30; d++) {
+      const p = profileFor(species, d), scale = p.width * p.height / (species === 'mouse' ? 192 : 280);
+      const inventory = foodInventory(species, p.width, p.height);
+      expect(Object.values(inventory).reduce((n, v) => n + v!, 0)).toBe(Math.round((species === 'mouse' ? 14 : 10) * scale));
+    }
+  });
+  it('constructs actually survivable 2–3–4 and size-boundary trips, not repeated tiers', () => {
+    for (const species of ['mouse', 'snake'] as const) for (const start of [2, 4, 5, 9, 10, 13]) {
+      const trip = generateDirectTrip(species, start, [987, 654, 321]);
+      expect(trip.map(m => m.difficulty)).toEqual([start, start + 1, start + 2]);
+      expect(certifyTrip(trip).status).toBe('survived');
+      for (const map of trip) {
+        expect(map.escapeRoute[0]).toEqual(map.level.start);
+        expect(map.escapeRoute.at(-1)).toEqual(map.level.exits[0]);
+      }
+    }
+    expect(() => generateDirectTrip('mouse', 1, [1, 1, 2])).toThrow();
+    expect(() => generateDirectTrip('mouse', 99, [1, 2, 3])).toThrow();
   });
   it('rejects unsupported inputs explicitly', () => {
     for (const d of [0, 1.5, 101, NaN]) expect(() => profileFor('mouse', d)).toThrow();
