@@ -1,5 +1,7 @@
 # Direct-generator experiment
 
+Current new-trip generation is v3 woodland-roster-v1: see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species.
+
 Updated: 2026-12-27
 
 **Approved for gameplay by Pete on 2026-12-27 without further tuning.** New version-2 trips now use this frozen generator and three ascending map difficulties (2→3→4, not 2→2→2). Mouse and Snake remain available; selection shows each animal's earned stars and levels through highest completed + 1. Animal unlocks and additional species remain deferred. Authored and version-1 generated saves retain their original maps/scoring.
