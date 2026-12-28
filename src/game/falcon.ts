@@ -75,7 +75,8 @@ export function planFalcons(state:GameState,level:Level):SnakePlan[]{
   }
   return plans;
 }
-export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[]):void{
+/** Player capture is fail-closed without the engine's pre-action visibility snapshot. */
+export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[],seenPredators:ReadonlySet<string>=new Set()):void{
   for(const animal of state.snakes){
     const plan=plans.find(p=>p.id===animal.id)!,heading=plan.heading!,path:Point[]=[];
     if(plan.braking){animal.flightSteps=0;animal.reset=false;animal.lastSeen=null;animal.alert=plan.seesMouse;continue;}
@@ -83,13 +84,25 @@ export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[]):void{
     const flyingOn=(animal.flyOn??0)>0;
     if(!flyingOn&&!animal.reset&&plan.targetSeen)animal.lastSeen={...plan.target};
     const blocked=new Set(state.snakes.filter(s=>s.id!==animal.id).map(key));
+    const canCatch=seenPredators.has(animal.id);
+    for(const p of plan.path??[]){
+      if(blocked.has(key(p)))break;
+      if(!canCatch&&same(p,state.mouse)&&tileAt(level,p)!=='tree'){
+        state.message='A falcon stops short.'; break;
+      }
+      path.push(p);
+    }
+    // A cancelled pass may not leave the falcon perched on a transit tree.
+    while(path.length&&tileAt(level,path.at(-1)!)==='tree')path.pop();
     let actualHeading=animal.heading??heading;
-    for(const p of plan.path??[]){if(blocked.has(key(p)))break;
+    for(const p of path){
       actualHeading={x:p.x-animal.x,y:p.y-animal.y};
-      if(p.x!==animal.x)animal.facing=p.x<animal.x?'left':'right';animal.x=p.x;animal.y=p.y;path.push(p);
+      if(p.x!==animal.x)animal.facing=p.x<animal.x?'left':'right';animal.x=p.x;animal.y=p.y;
     }
     if(path.length){animal.flightSteps=path.length;animal.heading=actualHeading;}
-    const caught=falconCaptures(level,path,actualHeading,preyForFalcon(state));
+    const potential=falconCaptures(level,path,actualHeading,preyForFalcon(state));
+    if(!canCatch&&potential.includes('player'))state.message="A falcon's attack stops short.";
+    const caught=potential.filter(id=>id!=='player'||canCatch);
     for(const id of caught)if(id!=='player')queuePreyReturn(state,id);
     if(caught.includes('player')){
       state.status='caught';state.hidden=false;state.message='Caught by a falcon. Your earlier trails are safe.';return;

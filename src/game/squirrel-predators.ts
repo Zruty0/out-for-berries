@@ -43,8 +43,9 @@ export function planSquirrelPredators(state: GameState, level: Level, sight: Sig
   }
   return plans;
 }
-/** Committed arrows are never retargeted after input. Climbing may cancel a fox's step. */
-export function moveSquirrelPredators(state: GameState, plans: SnakePlan[], level: Level, sight: Sight): void {
+/** Committed arrows never retarget. Climbing or an unobserved player encounter may cancel a step.
+ * Player capture is fail-closed without the engine's pre-action visibility snapshot. */
+export function moveSquirrelPredators(state: GameState, plans: SnakePlan[], level: Level, sight: Sight, seenPredators: ReadonlySet<string> = new Set()): void {
   for (const animal of state.snakes) {
     const plan=plans.find(p=>p.id===animal.id)!, fox=plan.kind==='fox';
     if (fox && state.climbed && (plan.seesMouse || animal.lastSeen)) {
@@ -52,12 +53,14 @@ export function moveSquirrelPredators(state: GameState, plans: SnakePlan[], leve
       continue; // One confused turn, then return to the long patrol. No camping.
     }
     if (plan.seesMouse) { animal.lastSeen={...plan.target}; animal.searchTurns=4; }
-    if (plan.to && !(fox && state.climbed && same(plan.to,state.mouse))
+    const surprise = !!plan.to && same(plan.to,state.mouse) && !seenPredators.has(animal.id);
+    if (surprise) state.message='An unseen '+plan.kind+' stops short.';
+    if (plan.to && !surprise && !(fox && state.climbed && same(plan.to,state.mouse))
       && !state.snakes.some(other=>other.id!==animal.id && same(other,plan.to!))) {
       if (plan.to.x!==animal.x) animal.facing=plan.to.x<animal.x?'left':'right';
       animal.x=plan.to.x; animal.y=plan.to.y;
     }
-    if (same(animal,state.mouse)) {
+    if (same(animal,state.mouse) && seenPredators.has(animal.id)) {
       state.status='caught'; state.hidden=false; state.climbed=false;
       state.message='Caught by '+(fox?'a fox':'an owl')+'. Your earlier trails are safe.'; return;
     }

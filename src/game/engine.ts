@@ -157,16 +157,19 @@ function planSnakes(state: GameState): SnakePlan[] {
 function faceMovement(animal: { facing?: Facing }, from: Point, to: Point): void {
   if (to.x !== from.x) animal.facing = to.x < from.x ? 'left' : 'right';
 }
-function moveSnakes(state: GameState, plans: SnakePlan[]): void {
-  if (isOwl(state)) { moveFalcons(state,levelOf(state),plans); return; }
-  if (isSquirrel(state)) { moveSquirrelPredators(state,plans,levelOf(state),lineOfSight); return; }
+function moveSnakes(state: GameState, plans: SnakePlan[], seenPredators: ReadonlySet<string>): void {
+  if (isOwl(state)) { moveFalcons(state,levelOf(state),plans,seenPredators); return; }
+  if (isSquirrel(state)) { moveSquirrelPredators(state,plans,levelOf(state),lineOfSight,seenPredators); return; }
   const level = levelOf(state), raccoon = isSnake(state);
   for (const snake of state.snakes) {
     const plan = plans.find(p => p.id === snake.id)!;
     const wasHunting = snake.lastSeen !== null;
     if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
-    if (plan.to) { faceMovement(snake, snake, plan.to); snake.x = plan.to.x; snake.y = plan.to.y; }
-    if (same(snake, state.mouse)) { catchMouse(state); return; }
+    const surprise = !!plan.to && same(plan.to,state.mouse) && !seenPredators.has(snake.id);
+    if (plan.to && !surprise && !state.snakes.some(other=>other.id!==snake.id&&same(other,plan.to!))) {
+      faceMovement(snake, snake, plan.to); snake.x = plan.to.x; snake.y = plan.to.y;
+    }
+    if (same(snake, state.mouse) && seenPredators.has(snake.id)) { catchMouse(state); return; }
     const sniffed = raccoon && plan.resting && state.hidden && squareDistance(snake, state.mouse) === 1
       && lineOfSight(level, snake, state.mouse);
     const detects = sniffed || snakeSeesMouse(state, snake);
@@ -189,6 +192,7 @@ function moveSnakes(state: GameState, plans: SnakePlan[]): void {
       const definition = level.snakes.find(s => s.id === snake.id)!;
       if (same(snake, plan.target)) snake.patrolIndex = (snake.patrolIndex + 1) % definition.patrol.length;
     }
+    if (surprise) state.message = 'A ' + predatorName(state,snake) + ' stops short.';
   }
 }
 /** Keep a destination across turns. Prefer fresh ground, never a hidden player's location. */
@@ -260,7 +264,7 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
     // Do not retarget mid-turn. A stopped leader also blocks its followers' committed steps.
     let moves = false;
     if (prey) for (const to of plan.path ?? (plan.to ? [plan.to] : [])) {
-      if (same(to,state.mouse) || animals.some(other=>other.id!==plan.id && same(other,to))) break;
+      if (same(to,state.mouse) || state.snakes.some(predator=>same(predator,to)) || animals.some(other=>other.id!==plan.id && same(other,to))) break;
       faceMovement(prey,prey,to); prey.x=to.x; prey.y=to.y; moves=true;
     }
     const squirrel = state.prey?.find(p=>p.id===plan.id && p.kind==='squirrel');
@@ -352,6 +356,9 @@ function act(original: GameState, action: Action): Transition {
     path = valid;
   }
   if (action.type === 'hide' && !canHide(original)) return { state: original, accepted: false };
+  // Capture permission is fixed before this action: remembered terrain and mid-move reveals do not count.
+  const visible = visibleTiles(original);
+  const seenPredators = new Set(original.snakes.filter(s=>visible.has(key(s))).map(s=>s.id));
   const plans = planSnakes(original), preyPlans = planPrey(original, plans), noises: Point[] = [];
   const state = structuredClone(original);
   state.turn++;
@@ -361,9 +368,13 @@ function act(original: GameState, action: Action): Transition {
     state.hidden = false;
     state.message = action.type === 'swoop' ? 'A silent swoop through the woodland.' : action.type === 'pounce' ? 'A quick pounce through the woodland.' : 'A small step closer to home.';
     for (const p of path) {
+      const predator = state.snakes.find(s=>same(s,p));
+      if (predator && !seenPredators.has(predator.id)) {
+        state.message = 'A ' + predatorName(state,predator) + ' blocks your way.'; break;
+      }
       faceMovement(state, state.mouse, p);
       state.mouse = { ...p };
-      if (state.snakes.some(s => same(s, state.mouse))) { catchMouse(state); break; }
+      if (predator) { catchMouse(state); break; }
       if (collect(state)) noises.push({ ...state.mouse });
       if (tileAt(level, state.mouse) === 'exit') {
         state.completed.push({ levelId: level.id, score: state.levelScore, food: { ...state.tally }, turns: state.turn });
@@ -381,7 +392,7 @@ function act(original: GameState, action: Action): Transition {
     state.message = 'Still as a leaf. Moving will reveal you; waiting keeps you hidden.';
   } else state.message = state.hidden ? 'You stay hidden while the woodland moves.' : 'You wait. The woodland takes a turn.';
   if (state.status === 'playing') {
-    moveSnakes(state, plans);
+    moveSnakes(state, plans, seenPredators);
     if (state.status === 'playing') {
       movePrey(state, preyPlans);
       if (isOwl(state)) returnPrey(state, level, visibleTiles(state));
