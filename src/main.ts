@@ -145,7 +145,7 @@ function renderPlaying(): void {
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
-    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isSnake(state!) ? '<button id="pounce" class="pounce-indicator" disabled aria-live="polite" title="Charge indicator only. Tap a gold food arrow to pounce.">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -165,11 +165,11 @@ function updatePlaying(): void {
   $('#message').textContent = state.message;
   $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {
-    const ready = canPounce(state), charge = state.stillTurns ?? 0, indicator = $('#pounce');
-    indicator.dataset.ready = String(ready);
-    indicator.setAttribute('aria-label', 'Pounce charge ' + charge + ' of 2. ' + (ready ? 'Ready. Tap a gold food arrow.' : 'Wait or hide to charge.'));
-    indicator.innerHTML = 'Pounce <small>' + (ready ? 'Ready · 2/2' : 'Wait/Hide ' + charge + '/2') + '</small>';
-    $('#map-hint').textContent = ready ? 'Pounce ready · gold arrows on food' : 'Pounce: Wait/Hide ' + charge + '/2';
+    const charged = canPounce(state), ready = strikeTargets(state).length > 0, charge = state.stillTurns ?? 0, button = $<HTMLButtonElement>('#pounce');
+    button.disabled = !ready; button.dataset.ready = String(ready);
+    button.setAttribute('aria-label', 'Pounce charge ' + charge + ' of 2. ' + (ready ? 'Ready.' : charged ? 'No target in reach.' : 'Wait or hide to charge.'));
+    button.innerHTML = 'Pounce <small>' + (ready ? 'Ready · 2/2' : charged ? 'No target · 2/2' : 'Wait/Hide ' + charge + '/2') + '</small>';
+    $('#map-hint').textContent = ready ? 'Pounce ready · gold arrows on food' : charged ? 'No pounce target in reach' : 'Pounce: Wait/Hide ' + charge + '/2';
   }
   const threat = $('#threat');
   threat.textContent = nearbyThreat(state) ? '⚠ A rustle nearby. Tread carefully.' : 'The woodland moves only when you do.';
@@ -186,7 +186,7 @@ function updatePlaying(): void {
     hide.disabled=false; hide.dataset.action='listen'; hide.removeAttribute('aria-pressed');
     hide.innerHTML='Listen <small>Nearby prey</small>';
   } else if (isOwl(state)) {
-    const ready=strikeTargets(state).length>0; hide.disabled=true; hide.classList.add('pounce-indicator');hide.dataset.ready=String(ready);
+    const ready=strikeTargets(state).length>0; hide.disabled=!ready; hide.dataset.action='swoop'; hide.classList.add('pounce-indicator');hide.dataset.ready=String(ready);
     hide.removeAttribute('aria-pressed');
     hide.innerHTML='Swoop <small>'+(ready?'Ready':'Stay unseen')+'</small>';
     $('#map-hint').textContent=ready?'Swoop ready · gold arrows on prey':'Approach unseen to swoop';
@@ -377,6 +377,10 @@ app.addEventListener('click', event => {
   }
   else if (action === 'cancel-generation') { trails.stop(); screen = 'choose'; render(); focusHeading(); }
   else if (action === 'retry-generation' && selectedSpecies && !saveConflict) { trails.start(selectedSpecies, selectedDifficulty); updateGeneration(); }
+  else if ((action === 'pounce' || action === 'swoop') && state && (action === 'pounce' ? isSnake(state) : isOwl(state))) {
+    const target = strikeTargets(state)[0];
+    if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
+  }
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'climb' || action === 'descend' || action === 'listen' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });

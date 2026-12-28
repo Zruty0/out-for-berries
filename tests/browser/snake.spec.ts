@@ -88,7 +88,7 @@ test('roaming mice leave small loops and retain exact routes through browser rel
   await press(page.locator('[data-action="wait"]'));
   expect(await saved(page)).toEqual(act(before, { type: 'wait' }).state);
 });
-test('charge indicator stays; food arrows appear automatically and survive reload without an arming step', async ({ page }) => {
+test('Pounce enables with a target and acts directly after reload without an arming step', async ({ page }) => {
   const s = newGame('snake'); s.mouse = { x: 4, y: 17 }; // static egg two squares north
   await start(page, s);
   await expect(page.locator('#pounce')).toBeDisabled(); await expect(page.locator('#pounce')).toContainText('0/2');
@@ -97,13 +97,12 @@ test('charge indicator stays; food arrows appear automatically and survive reloa
   await expect(page.locator('.pounce-target:visible')).toHaveCount(0);
   await press(page.locator('[data-action="wait"]'));
   const before = await saved(page);
-  await expect(page.locator('#pounce')).toContainText('Ready'); await expect(page.locator('#pounce')).toBeDisabled();
+  await expect(page.locator('#pounce')).toContainText('Ready'); await expect(page.locator('#pounce')).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Pounce north', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move north', exact: true })).toBeVisible();
-  await page.locator('#pounce').dispatchEvent('click'); expect(await saved(page)).toEqual(before);
   await page.reload(); await press(page.getByRole('button', { name: 'Continue trip' }));
   expect(await saved(page)).toEqual(before);
-  await press(page.getByRole('button', { name: 'Pounce north', exact: true })); // one tap, no button activation
+  await press(page.locator('#pounce')); // one tap chooses the available food target
   const after = await saved(page);
   expect(after.mouse).toEqual({ x: 4, y: 15 }); expect(after.tally.egg).toBe(1); expect(after.turn).toBe(3);
   expect(after.stillTurns).toBe(0); await expect(page.locator('#pounce')).toContainText('0/2');
