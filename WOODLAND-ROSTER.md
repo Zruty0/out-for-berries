@@ -1,6 +1,6 @@
 # Woodland roster — mobile-testing release
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 All five animals are selectable immediately; animal-unlock mechanics remain deferred. Wolf and Falcon are NPC predators, not playable animals in this release. Per-animal levels/stars, three ascending maps, final-only scoring and retry receipts remain unchanged.
 
