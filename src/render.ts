@@ -206,7 +206,9 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.fillStyle = C.unknown; ctx.fillRect(0, 0, w, h);
   const level = levelOf(state);
-  const view = boardLayout(w, h, level, state.mouse, options.zoom, sightRadius(state));
+  // Listen may mark cells outside vision. Fit the temporary sounds, but never expand visibleTiles().
+  const framing = Math.max(sightRadius(state), ...(state.heard??[]).map(p=>Math.max(Math.abs(p.x-state.mouse.x),Math.abs(p.y-state.mouse.y))));
+  const view = boardLayout(w, h, level, state.mouse, options.zoom, framing);
   const { tile, cols, rows, cameraX, cameraY, left, top } = view;
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);

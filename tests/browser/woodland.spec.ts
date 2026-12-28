@@ -28,9 +28,14 @@ test('climbing cancels an adjacent fox capture through actual touch controls',as
 });
 test('Listen gives temporary markers without revealing hidden terrain',async({page})=>{
   const state=newGame('fox',prepareTrip({species:'fox',difficulty:1,baseSeed:9271227,exclude:[]}));
-  await resume(page,state);await page.getByRole('button',{name:/^Listen/}).click();
+  await page.setViewportSize({width:320,height:568});
+  await resume(page,state);
+  const beforeWidth=(await page.locator('.map-step:not([hidden])').first().boundingBox())!.width;
+  await page.getByRole('button',{name:/^Listen/}).click();
   const expected=act(state,{type:'listen'}).state;expect(expected.heard!.length).toBeGreaterThan(0);
   await expect(page.locator('#observations')).toContainText('heard movement');
+  expect((await page.locator('.map-step:not([hidden])').first().boundingBox())!.width).toBeLessThan(beforeWidth);
+  expect(expected.seen).toEqual(state.seen);
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   await page.getByRole('button',{name:/^Wait/}).click();
   expect((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).heard).toBeUndefined();
