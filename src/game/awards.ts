@@ -6,7 +6,7 @@ import type { GameState, Star } from './types';
 export function maximumScore(state: GameState): number {
   const values = levelsFor(state.species, state.trip).map(level => level.food.reduce((sum, f) => sum + VALUES[f.kind], 0)
     + level.beetles.length * VALUES.beetle + (level.prey ?? []).reduce((sum, p) => sum + VALUES[p.kind], 0));
-  return state.trip?.version === 2 ? values.reduce((sum, value, i) => sum + value * mapMultiplier(state.trip, i), 0)
+  return state.trip && state.trip.version >= 2 ? values.reduce((sum, value, i) => sum + value * mapMultiplier(state.trip, i), 0)
     : values.reduce((sum, value) => sum + value, 0) * mapMultiplier(state.trip, 0);
 }
 export function completionStar(state: GameState): Star | null {

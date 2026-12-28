@@ -8,7 +8,7 @@ import { decodeSave, SAVE_KEY, difficultyBestKey } from '../../src/game/storage'
 import { completionStar, maximumScore, formatScore, starLabel, starGlyphs } from '../../src/game/awards';
 import { directScoreCeiling } from '../../src/game/scoring';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateDirectTrip } from '../../src/calibration/direct-generator';
+import { generateWoodlandTrip } from '../../src/game/woodland-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { Action, GameState, Species } from '../../src/game/types';
 const evidence = JSON.parse(readFileSync(new URL('../../calibration/training.json', import.meta.url), 'utf8')) as {
@@ -51,7 +51,7 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button', { name: 'Go', exact: true }).click();
     await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
-    expect(before.trip?.version).toBe(2); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
+    expect(before.trip?.version).toBe(3); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
     expect(maximumScore(before)).toBeCloseTo(directScoreCeiling(species,5), 10);
     await expect(page.locator('#trail-number')).toHaveText('Level 5 · Trail 1 / 3');
     await expect(page.locator('#trail-name')).toHaveText('Woodland 5');
@@ -106,7 +106,7 @@ for (const species of ['mouse', 'snake'] as const) {
   test(species + ' completes maps 2 3 4 through actual controls and unlocks only level 3', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'One real-input journey per animal; every engine covers selection, saves, awards and native workers.');
     const trip = prepareTrip({ species, difficulty:2, baseSeed:90261227, exclude:[] });
-    const maps = generateDirectTrip(species,2,trip.seeds), proof = certifyTrip(maps,trip);
+    const maps = generateWoodlandTrip(species,2,trip.seeds), proof = certifyTrip(maps,trip);
     expect(proof.status).toBe('survived');
     await credit(page,species,1);
     await page.addInitScript(seeds => {
@@ -148,7 +148,7 @@ for (const species of ['mouse', 'snake'] as const) {
 test('a new player starts each animal at level one and cannot activate locked levels', async ({page})=>{
   await page.goto('./'); await page.getByRole('button',{name:'New trail'}).click();
   await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
-  for(const name of ['Mouse','Snake']) {
+  for(const name of ['Mouse','Snake','Squirrel','Fox','Owl']) {
     await page.getByRole('button',{name,exact:true}).click();
     await expect(page.locator('[data-level="1"]')).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('[data-level="2"]')).toBeDisabled();

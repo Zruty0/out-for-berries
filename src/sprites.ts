@@ -25,6 +25,7 @@ export const spritesReady = Promise.all(kinds.map(kind => new Promise<void>(reso
       const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
       ctx.save();
       if (sprite.turnLeft) { ctx.translate(0, sw); ctx.rotate(-Math.PI / 2); }
+      if (sprite.flipLeft) { ctx.translate(sw,0); ctx.scale(-1,1); }
       ctx.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh); ctx.restore();
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
       cleanSpritePixels(pixels.data, canvas.width, canvas.height, !!sprite.whiteBackground, sprite.keepParts);
@@ -47,7 +48,8 @@ export const spritesReady = Promise.all(kinds.map(kind => new Promise<void>(reso
 
 export function drawSprite(kind: Sprite, ctx: CanvasRenderingContext2D, x: number, y: number, size: number, hidden = false, facing: Facing = 'left'): boolean {
   const sprite = sprites[kind]; if (!sprite.levels.length) return false;
-  const width = size * .92, height = width * sprite.levels[0].height / sprite.levels[0].width;
+  const ratio = sprite.levels[0].height / sprite.levels[0].width;
+  const width = size * .92 / (sprite.contain ? Math.max(1,ratio) : 1), height = width * ratio;
   const transform = ctx.getTransform(), physicalWidth = width * Math.hypot(transform.a, transform.b);
   let source = sprite.levels[0];
   for (let i = 1; i < sprite.levels.length; i++) {

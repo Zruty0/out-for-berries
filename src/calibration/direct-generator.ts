@@ -1,4 +1,4 @@
-import type { Action, Level, Point, Species, Tile } from '../game/types';
+import type { Action, FoodKind, Level, Point, Species, Tile } from '../game/types';
 import { key, distance, squareDistance } from '../game/geometry';
 import { foodValue, validateMap } from './generator';
 import type { GeneratedMap } from './generator';
@@ -218,7 +218,7 @@ export function generateDirect(species: Species, difficulty: number, seed: numbe
 }
 
 /** Integer apportionment: nearest total item density, then nearest total food-value density. */
-export function foodInventory(species: Species, width: number, height: number): Partial<Record<'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard', number>> {
+export function foodInventory(species: Species, width: number, height: number): Partial<Record<FoodKind, number>> {
   const names = species === 'mouse' ? ['berry', 'seed', 'beetle'] as const : ['egg', 'mouse', 'lizard'] as const;
   const bases = species === 'mouse' ? [10, 2, 2] : [6, 2, 2], values = species === 'mouse' ? [10, 5, 25] : [10, 30, 20];
   const scale = width * height / (species === 'mouse' ? 192 : 280);

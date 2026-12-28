@@ -7,9 +7,9 @@ export const MAX_ZOOM = 2.5;
 export const clampZoom = (zoom: number): number => Number.isFinite(zoom) ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom)) : 1;
 
 /** At Fit, the entire animal sight diameter fits BOTH dimensions, not just the width. */
-export function boardLayout(width: number, height: number, level: Level, mouse: Point, zoom = 1): BoardView {
+export function boardLayout(width: number, height: number, level: Level, mouse: Point, zoom = 1, sight = SIGHT): BoardView {
   const w = Math.max(1, width), h = Math.max(1, height);
-  const base = Math.min(62, w / (SIGHT * 2 + 1), h / (SIGHT * 2 + 1));
+  const base = Math.min(62, w / (sight * 2 + 1), h / (sight * 2 + 1));
   const tile = Math.max(12, Math.min(128, base * clampZoom(zoom)));
   const cols = Math.min(level.width, Math.max(1, Math.floor(w / tile + 1e-6)));
   const rows = Math.min(level.height, Math.max(1, Math.floor(h / tile + 1e-6)));

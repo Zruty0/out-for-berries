@@ -4,9 +4,19 @@ export interface SpriteArt {
   crop: readonly [number, number, number, number];
   whiteBackground?: boolean;
   turnLeft?: boolean;
+  flipLeft?: boolean;
+  contain?: boolean;
   keepParts?: boolean;
 }
 export const SPRITE_ART = {
+  wolf: { file: 'wolf.webp', crop: [110, 210, 830, 620] },
+  falcon: { file: 'falcon.webp', crop: [190, 185, 710, 690], contain: true },
+  oak: { file: 'trees.webp', crop: [55, 35, 460, 510], contain: true },
+  pine: { file: 'trees.webp', crop: [675, 35, 365, 510], contain: true },
+  birch: { file: 'trees.webp', crop: [1280, 35, 320, 510], contain: true },
+  squirrel: { file: 'squirrel.webp', crop: [140, 155, 790, 630] },
+  fox: { file: 'fox.webp', crop: [115, 210, 840, 620] },
+  owl: { file: 'owl.webp', crop: [225, 205, 540, 660], whiteBackground: true, flipLeft: true, contain: true },
   mouse: { file: 'mouse.webp', crop: [80, 250, 880, 560] },
   snake: { file: 'snake.webp', crop: [235, 240, 600, 575], whiteBackground: true },
   raccoon: { file: 'raccoon.webp', crop: [110, 255, 840, 530] },

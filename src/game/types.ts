@@ -1,15 +1,18 @@
 export interface Point { x: number; y: number }
 export type Facing = 'left' | 'right';
 export interface FacingPoint extends Point { facing?: Facing }
-export type Tile = 'ground' | 'grass' | 'rock' | 'exit';
-export type Species = 'mouse' | 'snake';
-export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard';
+export type Tile = 'ground' | 'grass' | 'rock' | 'exit' | 'tree';
+export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl';
+export type PredatorKind = 'fox' | 'owl' | 'wolf' | 'falcon';
+export type TreeKind = 'oak' | 'pine' | 'birch';
+export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake';
 export interface Prey extends FacingPoint {
-  id: string; kind: 'mouse' | 'lizard';
+  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake';
+  climbed?: boolean;
   roamTarget?: Point | null;
   roamRecent?: Point[];
 }
-export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' }
+export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' }
 export interface Beetle extends FacingPoint { id: string }
 export interface Snake extends FacingPoint {
   id: string;
@@ -18,6 +21,10 @@ export interface Snake extends FacingPoint {
   lastHeard?: Point | null;
   searchTurns: number;
   alert: boolean;
+  heading?: Point;
+  braked?: boolean;
+  flyOn?: number;
+  reset?: boolean;
 }
 export interface Level {
   id: string;
@@ -27,17 +34,19 @@ export interface Level {
   width: number;
   height: number;
   tiles: Tile[][];
+  treeSpecies?: readonly [TreeKind, TreeKind];
+  treeKinds?: Record<string, TreeKind>;
   start: Point;
   exits: Point[];
   food: Food[];
   beetles: Beetle[];
   prey?: Prey[];
-  snakes: { id: string; start: Point; patrol: Point[] }[];
+  snakes: { id: string; start: Point; patrol: Point[]; kind?: PredatorKind }[];
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won';
-export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number }
+export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
-export interface GeneratedTrip { version: 1 | 2; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState {
   version: 1;
@@ -51,6 +60,8 @@ export interface GameState {
   mouse: Point;
   facing?: Facing;
   hidden: boolean;
+  climbed?: boolean;
+  heard?: Point[];
   turn: number;
   retries: number;
   food: Food[];
@@ -67,6 +78,10 @@ export type Action =
   | { type: 'pounce'; dx: number; dy: number }
   | { type: 'wait' }
   | { type: 'hide' }
+  | { type: 'climb' }
+  | { type: 'descend' }
+  | { type: 'listen' }
+  | { type: 'swoop'; dx: number; dy: number }
   | { type: 'retry' }
   | { type: 'continue' };
 export interface Transition { state: GameState; accepted: boolean }
