@@ -22,6 +22,7 @@ export interface Snake extends FacingPoint {
   searchTurns: number;
   alert: boolean;
   heading?: Point;
+  flightSteps?: number;
   braked?: boolean;
   flyOn?: number;
   reset?: boolean;

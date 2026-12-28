@@ -280,7 +280,17 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     for (const p of plan.danger??[]) if (visible.has(key(p))) {
       ctx.fillStyle='rgba(247,119,96,.25)'; ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
     }
-    if (plan.to) {
+    for (const p of plan.arc??[]) if (visible.has(key(p))) {
+      ctx.strokeStyle='#f0b78b'; ctx.lineWidth=1.5; ctx.setLineDash([3,3]);
+      ctx.strokeRect(left+(p.x-cameraX)*tile+3,top+(p.y-cameraY)*tile+3,tile-6,tile-6); ctx.setLineDash([]);
+    }
+    if (plan.kind==='falcon') {
+      let from=plan.from;
+      for (const p of plan.path??[]) {
+        const dx=p.x-from.x,dy=p.y-from.y;
+        drawArrow(ctx,left+(from.x-cameraX+.5+dx*.66)*tile,top+(from.y-cameraY+.5+dy*.66)*tile,tile*.8,dx,dy,'#ff8d80',.35);from=p;
+      }
+    } else if (plan.to) {
       const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y;
       drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#ff8d80', .27);
     }

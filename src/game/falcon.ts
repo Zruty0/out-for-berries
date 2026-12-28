@@ -1,0 +1,96 @@
+import { distance, key, same, squareDistance, tileAt } from './geometry';
+import { owlPassable } from './squirrel-predators';
+import type { GameState, Level, Point, Snake, Species } from './types';
+import type { SnakePlan } from './engine';
+const DIRECTIONS:readonly Point[]=[{x:0,y:-1},{x:1,y:-1},{x:1,y:0},{x:1,y:1},{x:0,y:1},{x:-1,y:1},{x:-1,y:0},{x:-1,y:-1}];
+const at=(i:number):Point=>DIRECTIONS[(i+8)%8];
+const index=(heading:Point):number=>DIRECTIONS.findIndex(d=>same(d,heading));
+/** Relative step sequences; [] is a legal stop, not a free turn or reversal. */
+export function falconMoves(heading?:Point, previousSteps=0):Point[][]{
+  if(!heading||previousSteps===0)return [0,2,4,6].map(i=>[at(i)]);
+  const i=index(heading);
+  const moves=i%2===0?[[at(i)],[at(i),at(i)],[at(i-1)],[at(i+1)]]
+    :[[at(i)],[at(i),at(i-1)],[at(i),at(i+1)],[at(i-1)],[at(i+1)]];
+  return previousSteps===1?[...moves,[]]:moves;
+}
+export function falconArc(destination:Point,heading:Point):Point[]{
+  const i=index(heading);return [i,i-1,i+1].map(n=>({x:destination.x+at(n).x,y:destination.y+at(n).y}));
+}
+export interface FalconPrey extends Point { id:string; species:Species }
+/** Transit/landing takes precedence. The arc is destination-only and selects at most one. */
+export function falconCaptures(level:Level,path:readonly Point[],heading:Point,prey:readonly FalconPrey[]):string[]{
+  if(!path.length)return [];
+  const edible=prey.filter(p=>!(p.species==='owl'&&tileAt(level,p)==='tree'));
+  const caught:string[]=[];
+  for(const p of path){const victim=edible.find(v=>same(v,p)&&!caught.includes(v.id));if(victim)caught.push(victim.id);}
+  if(caught.length)return caught;
+  for(const p of falconArc(path.at(-1)!,heading)){const victim=edible.find(v=>same(v,p));if(victim)return [victim.id];}
+  return [];
+}
+export function falconSees(state:GameState,animal:Snake,level:Level):boolean{
+  return tileAt(level,state.mouse)!=='tree'&&squareDistance(animal,state.mouse)<=4;
+}
+function route(from:Point,steps:readonly Point[]):Point[]{
+  let p=from;return steps.map(d=>{p={x:p.x+d.x,y:p.y+d.y};return p;});
+}
+export function planFalcons(state:GameState,level:Level):SnakePlan[]{
+  const animals=structuredClone(state.snakes),plans:SnakePlan[]=[];
+  const landing=(p:Point)=>owlPassable(level,p)&&tileAt(level,p)!=='tree';
+  for(const animal of animals){
+    const def=level.snakes.find(p=>p.id===animal.id)!,seesMouse=falconSees(state,animal,level);
+    const target=animal.lastSeen??(seesMouse?state.mouse:def.patrol[animal.patrolIndex]);
+    const blocked=new Set(animals.filter(p=>p.id!==animal.id).map(key)),previousSteps=animal.flightSteps??0;
+    const choices=falconMoves(animal.heading,previousSteps).map(steps=>({steps,path:route(animal,steps)})).filter(c=>{
+      if(!c.path.length)return true;
+      if(!c.path.every(p=>owlPassable(level,p)&&!blocked.has(key(p)))||!landing(c.path.at(-1)!))return false;
+      // A two-step endpoint must permit a following one-step move; don't create a boundary dead end.
+      return c.path.length!==2||falconMoves(c.steps.at(-1),2).filter(s=>s.length===1).some(s=>landing(route(c.path.at(-1)!,s)[0]));
+    });
+    const directionCost=(steps:Point[])=>!animal.heading||!steps.length?0:Math.abs(index(steps[0])-index(animal.heading))%8;
+    const cost=(c:typeof choices[number]):number=>{
+      if(animal.reset&&previousSteps===1)return c.path.length?1000:0;
+      if((animal.flyOn??0)>0||animal.reset){
+        if(!c.path.length)return 1000;
+        const n=directionCost(c.steps),turn=Math.min(n,8-n);
+        return turn*100+(animal.reset?c.path.length:-c.path.length);
+      }
+      return distance(c.path.at(-1)??animal,target)+(c.path.length?-.01*c.path.length:.25);
+    };
+    choices.sort((a,b)=>cost(a)-cost(b));
+    const choice=choices[0],path=choice?.path??[],heading=choice?.steps.at(-1)??animal.heading??{x:0,y:-1};
+    const to=path.at(-1)??null,stopping=!!choice&&!path.length;
+    const danger=path.filter(p=>tileAt(level,p)!=='tree');
+    const arc=to?falconArc(to,heading).filter(p=>owlPassable(level,p)&&tileAt(level,p)!=='tree'):[];
+    plans.push({id:animal.id,kind:'falcon',from:{x:animal.x,y:animal.y},to,target:{...target},seesMouse,resting:!to,spotting:false,
+      path,danger,arc,heading,braking:stopping});
+    if(to){animal.x=to.x;animal.y=to.y;}
+  }
+  return plans;
+}
+export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[]):void{
+  for(const animal of state.snakes){
+    const plan=plans.find(p=>p.id===animal.id)!,heading=plan.heading!,path:Point[]=[];
+    if(plan.braking){animal.flightSteps=0;animal.reset=false;animal.lastSeen=null;animal.alert=plan.seesMouse;continue;}
+    if(!plan.to)continue; // Collision-forced hold is not a voluntary stop after a two-step move.
+    const flyingOn=(animal.flyOn??0)>0;
+    if(!flyingOn&&!animal.reset&&!animal.lastSeen&&plan.seesMouse)animal.lastSeen={...plan.target};
+    const blocked=new Set(state.snakes.filter(s=>s.id!==animal.id).map(key));
+    let actualHeading=animal.heading??heading;
+    for(const p of plan.path??[]){if(blocked.has(key(p)))break;
+      actualHeading={x:p.x-animal.x,y:p.y-animal.y};
+      if(p.x!==animal.x)animal.facing=p.x<animal.x?'left':'right';animal.x=p.x;animal.y=p.y;path.push(p);
+    }
+    if(path.length){animal.flightSteps=path.length;animal.heading=actualHeading;}
+    if(falconCaptures(level,path,actualHeading,[{...state.mouse,id:'player',species:'owl'}]).length){
+      state.status='caught';state.hidden=false;state.message='Caught by a falcon. Your earlier trails are safe.';return;
+    }
+    if(flyingOn&&path.length){animal.flyOn=(animal.flyOn??0)-1;if(!animal.flyOn){animal.reset=true;animal.lastSeen=null;}}
+    else if(animal.lastSeen){
+      const ahead=(animal.lastSeen.x-animal.x)*actualHeading.x+(animal.lastSeen.y-animal.y)*actualHeading.y;
+      if(ahead<=0){animal.lastSeen=null;animal.flyOn=2;}
+    }else if(same(animal,plan.target)||squareDistance(animal,plan.target)<=1){
+      const def=level.snakes.find(s=>s.id===animal.id)!;animal.patrolIndex=(animal.patrolIndex+1)%def.patrol.length;
+    }
+    animal.alert=falconSees(state,animal,level);
+  }
+}

@@ -8,7 +8,7 @@ import { maximumScore } from '../../src/game/awards';
 import { prepareTrip } from '../../src/game/prepare-trip';
 import { generateWoodlandTrip, generateWoodland } from '../../src/game/woodland-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
-import { planFalcons, moveFalcons } from '../../src/game/woodland-hunting';
+import { planFalcons, moveFalcons, falconMoves, falconCaptures, falconArc } from '../../src/game/falcon';
 import type { Action, Level, Species } from '../../src/game/types';
 
 function fixture(species:Species) {
@@ -73,33 +73,59 @@ describe('fox and owl hunting',()=>{
     expect(next.prey!.some(p=>key(p)===key(next.mouse))).toBe(false);
   });
 });
-describe('falcon committed passes',()=>{
-  it('previews the entire forward fan; trees override fan capture',()=>{
-    const {level,engine,start}=fixture('owl');level.start={x:6,y:5};
+describe('falcon steering and conditional captures',()=>{
+  const E={x:1,y:0},NE={x:1,y:-1},N={x:0,y:-1};
+  it('starts with one cardinal step, obeys the exact cardinal/diagonal options and cannot stop after two steps',()=>{
+    expect(falconMoves()).toEqual([[N],[E],[{x:0,y:1}],[{x:-1,y:0}]]);
+    expect(falconMoves(E,1)).toEqual([[E],[E,E],[NE],[{x:1,y:1}],[]]);
+    expect(falconMoves(NE,1)).toEqual([[NE],[NE,N],[NE,E],[N],[E],[]]);
+    expect(falconMoves(E,2).every(p=>p.length>0)).toBe(true);
+    expect(falconMoves(NE,2).every(p=>p.length>0)).toBe(true);
+  });
+  it('captures two only by transit plus landing; any path capture disables the destination arc',()=>{
+    const {level}=fixture('owl'),path=[{x:3,y:4},{x:4,y:4}];
+    const victims=[{id:'transit',species:'mouse' as const,x:3,y:4},{id:'landing',species:'mouse' as const,x:4,y:4},{id:'arc',species:'mouse' as const,x:5,y:4}];
+    expect(falconCaptures(level,path,E,victims)).toEqual(['transit','landing']);
+    expect(falconCaptures(level,path,E,[victims[0],victims[2]])).toEqual(['transit']);
+    expect(falconCaptures(level,path,E,[victims[1],victims[2]])).toEqual(['landing']);
+  });
+  it('destination arc takes one in direct-left-right order, with no intermediate arc',()=>{
+    const {level}=fixture('owl'),path=[{x:3,y:4},{x:4,y:4}];
+    const prey=[{id:'right',species:'mouse' as const,x:5,y:5},{id:'left',species:'mouse' as const,x:5,y:3},{id:'direct',species:'mouse' as const,x:5,y:4}];
+    expect(falconCaptures(level,path,E,prey)).toEqual(['direct']);
+    expect(falconCaptures(level,path,E,prey.slice(0,2))).toEqual(['left']);
+    expect(falconCaptures(level,path,E,[{id:'intermediate-arc',species:'mouse',x:4,y:3}])).toEqual([]);
+    expect(falconArc({x:4,y:4},NE)).toEqual([{x:5,y:3},{x:4,y:3},{x:5,y:4}]);
+  });
+  it('tree owls are immune to transit, landing and arc, and planning shows conditional arc separately',()=>{
+    const {level,engine,start}=fixture('owl');level.start={x:5,y:4};
     level.snakes=[{id:'f',kind:'falcon',start:{x:2,y:4},patrol:[{x:2,y:4},{x:9,y:4}]}];
-    let s=start();s.snakes[0].heading={x:1,y:0};
-    expect(engine.planSnakes(s)[0].danger).toContainEqual({x:6,y:5});
+    let s=start();s.snakes[0].heading=E;s.snakes[0].flightSteps=1;
+    expect(engine.planSnakes(s)[0].danger).toEqual([{x:3,y:4},{x:4,y:4}]);
+    expect(engine.planSnakes(s)[0].arc).toContainEqual({x:5,y:4});
     expect(engine.act(s,{type:'wait'}).state.status).toBe('caught');
-    level.tiles[5][6]='tree';s=start();s.snakes[0].heading={x:1,y:0};
+    for(const p of [{x:3,y:4},{x:4,y:4},{x:5,y:4}]){
+      level.tiles[p.y][p.x]='tree';
+      expect(falconCaptures(level,[{x:3,y:4},{x:4,y:4}],E,[{id:'owl',species:'owl',...p}])).toEqual([]);
+    }
+    s=start();s.snakes[0].heading=E;s.snakes[0].flightSteps=1;
     expect(engine.act(s,{type:'wait'}).state.status).toBe('playing');
   });
-  it('does not bend a committed attack toward an offset target mid-pass',()=>{
-    const {level,start}=fixture('owl');level.start={x:6,y:5};
-    level.snakes=[{id:'f',kind:'falcon',start:{x:2,y:2},patrol:[{x:2,y:2},{x:9,y:2}]}];
-    const s=start();s.snakes[0].heading={x:1,y:0};
-    const plans=planFalcons(s,level);s.mouse={x:9,y:9};moveFalcons(s,level,plans);
-    expect(s.snakes[0].lastSeen).toEqual({x:6,y:5});
-    const next=planFalcons(s,level)[0];expect(next.heading).toEqual({x:1,y:0});expect(next.braking).toBe(false);
-  });
-  it('brakes before changing direction and flies on for two turns after a missed pass',()=>{
-    const {level,start}=fixture('owl');level.start={x:4,y:2};
+  it('composite diagonal-then-cardinal movement ends with its final heading',()=>{
+    const {level,start}=fixture('owl');level.start={x:5,y:2};
     level.snakes=[{id:'f',kind:'falcon',start:{x:4,y:4},patrol:[{x:4,y:4},{x:9,y:4}]}];
-    const s=start();s.snakes[0].heading={x:1,y:0};
-    let plans=planFalcons(s,level);expect(plans[0].braking).toBe(true);expect(plans[0].to).toBeNull();
-    moveFalcons(s,level,plans);plans=planFalcons(s,level);expect(plans[0].heading).toEqual({x:0,y:-1});
-    s.mouse={x:8,y:8};moveFalcons(s,level,plans);expect(s.snakes[0].flyOn).toBe(2);
-    for(const remaining of [1,0]){plans=planFalcons(s,level);expect(plans[0].heading).toEqual({x:0,y:-1});moveFalcons(s,level,plans);expect(s.snakes[0].flyOn).toBe(remaining);}
-    expect(planFalcons(s,level)[0].braking).toBe(true);
+    const s=start();s.snakes[0].heading=NE;s.snakes[0].flightSteps=1;
+    const plan=planFalcons(s,level)[0];expect(plan.path).toEqual([{x:5,y:3},{x:5,y:2}]);expect(plan.heading).toEqual(N);
+    expect(plan.arc).toEqual([{x:5,y:1},{x:4,y:1},{x:6,y:1}]);
+  });
+  it('flies on for two turns after a miss, then makes a legal one-step move before stopping if needed',()=>{
+    const {level,start}=fixture('owl');level.start={x:4,y:4};
+    level.snakes=[{id:'f',kind:'falcon',start:{x:2,y:4},patrol:[{x:2,y:4},{x:9,y:4}]}];
+    const s=start();s.snakes[0].heading=E;s.snakes[0].flightSteps=1;
+    let plans=planFalcons(s,level);s.mouse={x:9,y:9};moveFalcons(s,level,plans);expect(s.snakes[0].flyOn).toBe(2);
+    for(const remaining of [1,0]){plans=planFalcons(s,level);expect(plans[0].heading).toEqual(E);moveFalcons(s,level,plans);expect(s.snakes[0].flyOn).toBe(remaining);}
+    expect(s.snakes[0].flightSteps).toBe(2);plans=planFalcons(s,level);expect(plans[0].path).toHaveLength(1);moveFalcons(s,level,plans);
+    plans=planFalcons(s,level);expect(plans[0].braking).toBe(true);moveFalcons(s,level,plans);expect(s.snakes[0].flightSteps).toBe(0);
   });
 });
 describe('versioned woodland construction and persistence',()=>{

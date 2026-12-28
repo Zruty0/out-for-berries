@@ -67,10 +67,12 @@ export function decodeSave(raw: string): GameState | null {
       const positioned = initial?.kind === 'owl' || initial?.kind === 'falcon' ? integer(s.x,level.width-1) && integer(s.y,level.height-1) && owlPassable(level,s as unknown as Point) : point(s,level);
       if (!positioned) return false;
       if (initial?.kind === 'falcon') {
-        if (s.heading !== undefined && (!object(s.heading) || !Number.isInteger(s.heading.x) || !Number.isInteger(s.heading.y) || Math.abs(Number(s.heading.x))+Math.abs(Number(s.heading.y))!==1)) return false;
+        if (s.heading !== undefined && (!object(s.heading) || !Number.isInteger(s.heading.x) || !Number.isInteger(s.heading.y) || Math.max(Math.abs(Number(s.heading.x)),Math.abs(Number(s.heading.y)))!==1)) return false;
+        if (s.flightSteps !== undefined && (!integer(s.flightSteps,2) || (Number(s.flightSteps)>0 && s.heading===undefined))) return false;
+        if (s.flightSteps===2 && object(s.heading) && s.heading.x!==0 && s.heading.y!==0) return false;
         if (s.flyOn !== undefined && !integer(s.flyOn,2)) return false;
         if ((s.braked !== undefined && typeof s.braked !== 'boolean') || (s.reset !== undefined && typeof s.reset !== 'boolean')) return false;
-      } else if (s.heading !== undefined || s.flyOn !== undefined || s.braked !== undefined || s.reset !== undefined) return false;
+      } else if (s.heading !== undefined || s.flightSteps !== undefined || s.flyOn !== undefined || s.braked !== undefined || s.reset !== undefined) return false;
       return !!initial && integer(s.patrolIndex, initial.patrol.length - 1) && integer(s.searchTurns, 4)
         && (s.lastSeen === null || (initial.kind === 'falcon' ? flightPoint(s.lastSeen,level) : point(s.lastSeen, level))) && (s.lastHeard === undefined || s.lastHeard === null || (v.species === 'snake' && point(s.lastHeard, level))) && typeof s.alert === 'boolean' && tileAt(level, s as unknown as Point) !== 'exit';
     })) return null;

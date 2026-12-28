@@ -22,6 +22,7 @@ export interface SnakePlan {
   kind?: PredatorKind;
   path?: Point[];
   danger?: Point[];
+  arc?: Point[];
   heading?: Point;
   braking?: boolean;
   id: string;

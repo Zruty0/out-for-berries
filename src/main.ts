@@ -192,7 +192,8 @@ function updatePlaying(): void {
   const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p => !isFox(state!) || !state!.prey?.find(a=>a.id===p.id)?.climbed).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle' : p.kind + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.seesPlayer ? 'sees you' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.map(s => {
     const plan = plans.find(p => p.id === s.id)!;
     const sweep = plan.danger?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
-    return { ...s, label: (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + ': ' + (plan.seesMouse ? 'sees you' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
+    const arc=plan.arc?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
+    return { ...s, label: (arc ? 'If no path capture, one destination arc target in direct-left-right order: '+arc+'. ' : '') + (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + ': ' + (plan.seesMouse ? 'sees you' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
   })].filter(p => visible.has(key(p))).map(p => p.label + ' at column ' + (p.x + 1) + ', row ' + (p.y + 1));
   for (const row of level.tiles.entries()) for (const [x,t] of row[1].entries()) if (t==='tree'&&visible.has(key({x,y:row[0]}))) details.push('tree at column '+(x+1)+', row '+(row[0]+1));
   for (const p of state.heard??[]) details.push('heard movement at column '+(p.x+1)+', row '+(p.y+1));
