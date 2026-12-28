@@ -1,19 +1,45 @@
 import { createEngine } from '../game/engine';
-import type { Action, GeneratedTrip } from '../game/types';
+import { key, neighbors, same, tileAt } from '../game/geometry';
+import { owlPassable } from '../game/squirrel-predators';
+import type { GameState, Level, Point, Action, GeneratedTrip } from '../game/types';
 import type { DirectMap } from './direct-generator';
 
-/** One bounded replay of the constructed escape path; no difficulty measurement or map selection. */
+/** Find one flight step through the committed danger map; no foraging or difficulty policy. */
+function flightStep(state:GameState,level:Level,danger:Set<string>):Point|null{
+  const queue=[{point:state.mouse,first:null as Point|null}],seen=new Set([key(state.mouse)]);
+  for(let i=0;i<queue.length;i++)for(const p of neighbors(queue[i].point)){
+    if((!owlPassable(level,p)&&tileAt(level,p)!=='exit')||danger.has(key(p))||seen.has(key(p)))continue;
+    const first=queue[i].first??p;if(level.exits.some(e=>same(e,p)))return first;
+    seen.add(key(p));queue.push({point:p,first});
+  }
+  // Wait for a sweeping pass to clear; if already threatened, move to any safe neighbor.
+  return danger.has(key(state.mouse))?neighbors(state.mouse).find(p=>owlPassable(level,p)&&!danger.has(key(p)))??null:null;
+}
+/** Legacy route replay; v4 Owl uses bounded flight escape through committed danger. No difficulty measurement. */
 export function certifyTrip(maps: readonly DirectMap[], trip?: GeneratedTrip) {
   if (!maps.length || maps.some(m => m.species !== maps[0].species)) throw Error('Invalid trip catalog');
   const engine = createEngine({ mouse: maps.map(m => m.level), snake: maps.map(m => m.level), squirrel: maps.map(m => m.level), fox: maps.map(m => m.level), owl: maps.map(m => m.level) });
   let state = engine.newGame(maps[0].species, trip);
   const actions: Action[] = [];
   for (const [i, map] of maps.entries()) {
+    if (trip && trip.version >= 4 && map.species === 'owl') {
+      const level=map.level,limit=4*(level.width+level.height);
+      for(let step=0;step<limit&&state.status==='playing';step++){
+        const plans=engine.planSnakes(state),danger=new Set([...state.snakes,...plans.flatMap(p=>[...(p.danger??[]),...(p.arc??[])])].map(key));
+        const to=flightStep(state,level,danger);
+        if(!to&&danger.has(key(state.mouse)))return {status:'uncertified',turns:actions.length,actions};
+        const action:Action=to?{type:'move',dx:to.x-state.mouse.x,dy:to.y-state.mouse.y}:{type:'wait'};
+        const next=engine.act(state,action);actions.push(action);state=next.state;
+        if(!next.accepted||state.status==='caught')return {status:'uncertified',turns:actions.length,actions};
+      }
+      if(state.status==='playing')return {status:'uncertified',turns:actions.length,actions};
+    } else {
     if (map.escapeRoute.length < 2) return { status: 'uncertified', turns: actions.length, actions };
     for (const destination of map.escapeRoute.slice(1)) {
       const action: Action = { type: 'move', dx: destination.x - state.mouse.x, dy: destination.y - state.mouse.y };
       const result = engine.act(state, action); actions.push(action); state = result.state;
       if (!result.accepted || state.status === 'caught') return { status: 'uncertified', turns: actions.length, actions };
+    }
     }
     if (i < maps.length - 1) {
       const action: Action = { type: 'continue' }, next = engine.act(state, action);
@@ -21,5 +47,5 @@ export function certifyTrip(maps: readonly DirectMap[], trip?: GeneratedTrip) {
       state = next.state; actions.push(action);
     }
   }
-  return { status: state.status === 'won' ? 'survived' : 'uncertified', turns: actions.filter(a => a.type === 'move').length, actions };
+  return { status: state.status === 'won' ? 'survived' : 'uncertified', turns: actions.filter(a => a.type === 'move' || a.type === 'wait').length, actions };
 }

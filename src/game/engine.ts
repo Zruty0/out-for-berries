@@ -1,3 +1,4 @@
+import { returnPrey } from './prey-return';
 import { huntPreySees, planHuntingPrey, planFalcons, moveFalcons, falconSees } from './woodland-hunting';
 import { owlPassable } from './squirrel-predators';
 import { moveSquirrelPredators, planSquirrelPredators, predatorKind, squirrelSees } from './squirrel-predators';
@@ -20,6 +21,7 @@ export const sightRadius = (state: GameState): number => isOwl(state) || (isSqui
 export const predatorName = (state: GameState, animal?: Snake): string => isSquirrel(state) ? animal ? predatorKind(levelOf(state),animal.id) : 'fox' : isFox(state) ? 'wolf' : isOwl(state) ? 'falcon' : isSnake(state) ? 'raccoon' : 'snake';
 export interface SnakePlan {
   kind?: PredatorKind;
+  targetSeen?: boolean;
   path?: Point[];
   danger?: Point[];
   arc?: Point[];
@@ -382,6 +384,7 @@ function act(original: GameState, action: Action): Transition {
     moveSnakes(state, plans);
     if (state.status === 'playing') {
       movePrey(state, preyPlans);
+      if (isOwl(state)) returnPrey(state, level, visibleTiles(state));
       if (isSnake(state)) for (const predator of state.snakes) {
         const heard = noises.find(p => squareDistance(p, predator) <= 3);
         if (heard && !snakeSeesMouse(state, predator)) { predator.lastHeard = { ...heard }; predator.searchTurns = 2; }

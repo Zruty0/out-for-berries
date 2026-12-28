@@ -83,6 +83,31 @@ test('unseen owl Swoop uses a gold target and survives reload with its catch',as
   await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
 });
+test('falcon meals and delayed same-species replacements survive actual waits and reload',async({page})=>{
+  const original=newGame('owl',{version:4,difficulty:2,seeds:[734111,734222,734333]}),level=levelOf(original);
+  let chosen:{state:GameState,id:string}|undefined;
+  for(const prey of original.prey!)for(const tree of Object.keys(level.treeKinds!)){
+    if(prey.x<4||prey.x>=level.width-3||level.tiles[prey.y][prey.x]==='tree')continue;
+    const [x,y]=tree.split(',').map(Number),state=structuredClone(original),from={x:prey.x-2,y:prey.y};
+    if(level.tiles[from.y][from.x]==='tree'||state.prey!.some(p=>p.x===x&&p.y===y||p.x===from.x&&p.y===from.y))continue;
+    state.mouse={x,y};Object.assign(state.snakes[0],from,{heading:{x:1,y:0},flightSteps:1});
+    state.seen=[...new Set([...state.seen,...visibleTiles(state)])].sort();
+    if(!decodeSave(JSON.stringify(state)))continue;
+    const next=act(state,{type:'wait'}).state;
+    if(next.status==='playing'&&next.preyReturns?.some(p=>p.id===prey.id)) {chosen={state,id:prey.id};break;}
+  }
+  expect(chosen).toBeDefined();let expected=chosen!.state;const id=chosen!.id,kind=expected.prey!.find(p=>p.id===id)!.kind;
+  await resume(page,expected);
+  for(let turn=1;turn<=4;turn++){
+    await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;
+    expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
+    expect(expected.levelScore).toBe(0);expect(expected.status).toBe('playing');
+    if(turn===1){expect(expected.preyReturns!.some(p=>p.id===id)).toBe(true);await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();}
+    if(turn<4)expect(expected.prey!.some(p=>p.id===id)).toBe(false);
+  }
+  const returned=expected.prey!.find(p=>p.id===id)!;expect(returned.kind).toBe(kind);expect(visibleTiles(expected).has(returned.x+','+returned.y)).toBe(false);
+  expect(decodeSave(JSON.stringify(expected))).toEqual(expected);
+});
 for(const species of ['squirrel','fox','owl'] as const){
   const name=species[0].toUpperCase()+species.slice(1) as 'Squirrel'|'Fox'|'Owl';
   test(species+' native worker, ability controls, art, storage and small phone accessibility',async({page},info)=>{
@@ -123,6 +148,7 @@ for(const species of ['squirrel','fox','owl'] as const){
     await page.goto('./');await startNewTrip(page,name);let expected=newGame(species,trip);
     for(const action of proof.actions){
       if(action.type==='continue')await page.getByRole('button',{name:'On to the next trail'}).click();
+      else if(action.type==='wait')await page.getByRole('button',{name:/^Wait/}).click();
       else if(action.type==='move')await page.keyboard.press(action.dy<0?'ArrowUp':action.dy>0?'ArrowDown':action.dx<0?'ArrowLeft':'ArrowRight');
       expected=act(expected,action).state;
     }

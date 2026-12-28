@@ -1,3 +1,4 @@
+import { PREY_RETURN_DELAY } from './prey-return';
 import { owlPassable } from './squirrel-predators';
 import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleTiles } from './engine';
 import type { GameState, Level, Point, Species, Star, Tally } from './types';
@@ -79,12 +80,17 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
     if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
+    if (state.preyReturns !== undefined && (state.species !== 'owl' || !Array.isArray(state.preyReturns)
+      || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)
+        && integer(p.readyTurn,state.turn + PREY_RETURN_DELAY)
+        && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind)))) return null;
+    if (!unique([...(state.prey ?? []), ...(state.preyReturns ?? [])])) return null;
     if (!unique(state.food) || !unique(state.beetles) || !unique(state.snakes) || !unique(state.prey ?? [])) return null;
     if (new Set([...state.beetles, ...state.snakes, ...(state.prey ?? [])].map(key)).size !== state.beetles.length + state.snakes.length + (state.prey?.length ?? 0)) return null;
     if (state.food.filter(f => f.kind === 'berry').length + state.tally.berry !== level.food.filter(f => f.kind === 'berry').length
       || state.food.filter(f => f.kind === 'seed').length + state.tally.seed !== level.food.filter(f => f.kind === 'seed').length
       || state.beetles.length + state.tally.beetle !== level.beetles.length) return null;
-    if (FOOD_KINDS.some(kind => state.food.filter(f => f.kind === kind).length + (kind === 'beetle' ? state.beetles.length : (state.prey ?? []).filter(p => p.kind === kind).length) + (state.tally[kind] ?? 0) !== count(level, kind))) return null;
+    if (FOOD_KINDS.some(kind => state.food.filter(f => f.kind === kind).length + (kind === 'beetle' ? state.beetles.length : (state.prey ?? []).filter(p => p.kind === kind).length) + (state.preyReturns ?? []).filter(p => p.kind === kind).length + (state.tally[kind] ?? 0) !== count(level, kind))) return null;
     if (['fox','owl'].includes(String(state.species)) && (state.prey??[]).some(p=>same(p,state.mouse))) return null;
     if (state.species === 'snake' && (state.stillTurns! > state.turn || (state.status === 'playing' && (state.prey ?? []).some(p => same(p, state.mouse))))) return null;
     const ended = state.status === 'between' || state.status === 'won';

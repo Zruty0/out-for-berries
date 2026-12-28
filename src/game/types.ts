@@ -55,6 +55,7 @@ export interface GameState {
   species?: Species;
   stillTurns?: number;
   prey?: Prey[];
+  preyReturns?: { id: string; kind: Prey['kind']; readyTurn: number }[];
   // Legacy names retained for v1 saves: mouse is the player; snakes are this mode's predators.
   levelIndex: number;
   status: Status;
