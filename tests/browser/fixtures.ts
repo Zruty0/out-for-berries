@@ -11,7 +11,7 @@ export async function resumeLegacyTrip(page: Page, animal: 'Mouse' | 'Snake' = '
   await page.getByRole('button', { name: 'Continue trip' }).click();
 }
 
-export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' | 'Squirrel' | 'Fox' | 'Owl' = 'Mouse'): Promise<void> {
+export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' | 'Squirrel' | 'Fox' | 'Owl' | 'Rabbit' = 'Mouse'): Promise<void> {
   const press = async (selector: ReturnType<Page['getByRole']>) => {
     if (test.info().project.use.hasTouch) await selector.tap(); else await selector.click();
   };

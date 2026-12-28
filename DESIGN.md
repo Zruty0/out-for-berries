@@ -4,7 +4,7 @@
 
 An animal parent ventures out for food and eventually reaches its babies. Phone-first web game inspired by Animal Quest; original implementation with Pete's supplied animal/rock artwork.
 
-- Every fresh walk starts with New trail → choose the Mouse/Snake icon → Go. No animal is preselected; Go stays disabled until an explicit choice. Resume, retry and intermediate levels preserve the existing animal. Choosing/backing out never overwrites a save; Go asks confirmation before replacing an unfinished trip. Three discrete maps per trip, not an open world. Mouse starts at 12 × 16 and Snake at 14 × 20; dimensions grow every five map difficulties. Both keep the stylized food-to-babies ending.
+- Every fresh walk starts with New trail → choose an animal icon → Go. No animal is preselected; Go stays disabled until an explicit choice. Resume, retry and intermediate levels preserve the existing animal. Choosing/backing out never overwrites a save; Go asks confirmation before replacing an unfinished trip. Three discrete maps per trip, not an open world. Mouse starts at 12 × 16 and Snake at 14 × 20; dimensions grow every five map difficulties. Both keep the stylized food-to-babies ending.
 - Free exit squares lead from trail to trail. No quota, delivery or nest between levels.
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Easy completion, optional risky foraging for high scores.
@@ -43,21 +43,26 @@ Only two supplied clips play (Pete, 2026-12-26): Crunch Sound.wav, unchanged, fo
 
 ## Deliberately deferred
 
-Further playable species; climb; full food-chain simulation; upgrades; online leaderboards; multiplayer; installable/offline PWA.
+Further playable species; broader NPC food webs; upgrades; online leaderboards; multiplayer; installable/offline PWA.
 
 ## Legacy authored-map balance
 
 Each authored trail has an obvious low-risk northern route. The complete direct mouse route scores 60 from twelve seed piles; the direct snake route can finish with zero food. Larger snake trails add grass pockets and rock corners for optional hunting; richer berry/prey detours are optional. Best scores are tracked separately per animal. This is an initial balance baseline, not a claim of ideal difficulty or an optimal-score solution.
 
 ## Expanded woodland roster
-See WOODLAND-ROSTER.md for Squirrel/Climb, Fox/Listen, Owl/Swoop, their predators, supplied trees and fixed initial tuning rules. All five animals are available; unlock mechanics are still deferred. New v5 trips retain the woodland forest/tree species and corrected v4 predator totals, adding deliberate squeeze gaps only to Mouse maps. Other animals retain v4 terrain. Old authored/v1/v2/v3/v4 saves keep their maps/populations. Fox has Listen instead of Hide. Falcons hunt other prey too; delayed same-species returns preserve the food budget.
+See WOODLAND-ROSTER.md for Squirrel/Climb, Fox/Listen, Owl/Swoop, Rabbit/Bound, their predators, supplied art and initial tuning rules. All six animals are available; unlock mechanics are still deferred. New v6 trips add Rabbit meadows; all five existing animals keep exact v5 construction (Mouse squeeze gaps, others v4 terrain). Old authored/v1–v5 saves keep their maps/populations. Fox has Listen instead of Hide. Falcons hunt other prey too; delayed same-species returns preserve the food budget.
+
+## Rabbit — first playable release
+- Finite grass-only shoots/clover/dandelion (2/3/5), picked up automatically. Frequent, broadly distributed lower-value food; ordinary grass remains terrain, with no Graze action.
+- Bound traverses two straight clear cells in one turn and collects along the path; one accepted ordinary move/wait restores it. Gold map arrows or Shift+direction choose the destination. No jumping rocks, trees, intermediate exits or predators; visible predators stay lethal and unseen encounters retain normal protection. No Hide, Climb, digging or diagonal walking.
+- Open meadow/woodland edges; Fox first and Owl from map4, within the same prey-species predator totals. Independent ascending three-map trips, save-safe cooldown and family ending. No NPC Rabbit prey or broader food-web changes in this release.
 
 ## Level selection and generated trips
-- Mouse, Snake, Squirrel, Fox and Owl are all available. Choose an animal, then any level through that animal's highest completed level + 1. Locked levels are disabled; earned stars stay on each level. The current generator supports selectable levels 1–98 (last map difficulty 100).
+- Mouse, Snake, Squirrel, Fox, Owl and Rabbit are all available. Choose an animal, then any level through that animal's highest completed level + 1. Locked levels are disabled; earned stars stay on each level. The current generator supports selectable levels 1–98 (last map difficulty 100).
 - Level N plays fresh map difficulties N/N+1/N+2. Only the final exit returns home and marks level N complete. Any completion unlocks N+1, independent of star count; it never skips to N+3. Replay earlier levels freely. Animal unlocking is deferred.
 - Direct construction replaces runtime difficulty screening/prepared stock. An on-demand worker checks legal/connected geometry and one bounded actual-engine escape witness, with at most eight structural/viability attempts. Cancellation, errors, hidden tabs and cross-tab changes protect the existing save.
 - The frozen generator gives each map level its own terrain-density recipe across seeds. Clustered rocks/grass, area-scaled food, dimensions +2/+2 every five difficulties, and one extra predator every three. Animal behavior never scales. A sheltered edge route deliberately makes empty-handed escape easy; optional food requires venturing away.
-- Version-3 seed triples reproduce the expanded forests through retry/reload. Authored saves and version-1/2 generated trips retain their original maps and scoring. Old stars still count as earned completion; old scores remain stored separately from new v2-trip bests.
+- Version-6 seed triples reproduce current meadows/forests through retry/reload. Authored saves and version-1–5 generated trips retain their original maps and scoring. Old stars still count as earned completion; old scores remain stored separately from new v2-trip bests.
 - Live and intermediate points stay raw minus fixed −10 per failed attempt. At final homecoming, sum each v2+ map's food × 1.025^(that map difficulty−1), subtract fixed death penalties, then round once. Completed raw receipts stay safe through retry. Old v1 trips keep their old single-difficulty weighting.
 - Bronze for completion, silver at ≥50%, gold at ≥90% of the trip's weighted inventory ceiling, after penalties and before rounding. Preserve highest awards. Full-food attainability is not certified for every direct map; Pete accepted the prototype for human testing.
 - Keep formulas, ceilings, thresholds and explanatory chooser paragraphs out of the UI; show earned points/stars and clear selected/locked states.

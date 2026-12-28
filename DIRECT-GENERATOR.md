@@ -1,6 +1,6 @@
 # Direct-generator experiment
 
-Current new-trip generation is v5 woodland-squeeze-v1 (deliberate Mouse squeeze terrain; other species retain v4 maps; v3/v4 generators stay frozen): see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species. They also predate the global pre-action-visibility capture safety rule, NPC Snake Ambush/slower movement and Mouse Squeeze: historical difficulty measurements remain historical, while historical map geometry/checksums are unchanged. V5 Mouse terrain is also outside those measurements. Reproduce old behavioral experiments from their historical commits, not the current engine.
+Current new-trip generation is v6 meadow-rabbit-v1 (new Rabbit meadows; all five existing species retain exact v5 construction; v1–v5 generators stay frozen): see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species. They also predate the global pre-action-visibility capture safety rule, NPC Snake Ambush/slower movement and Mouse Squeeze: historical difficulty measurements remain historical, while historical map geometry/checksums are unchanged. V5 Mouse terrain and v6 Rabbit are also outside those measurements. Reproduce old behavioral experiments from their historical commits, not the current engine.
 
 Updated: 2026-12-27
 

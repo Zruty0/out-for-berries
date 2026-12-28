@@ -9,7 +9,7 @@ const saved=(page:import('@playwright/test').Page):Promise<GameState>=>page.eval
 
 test('a fresh native-worker Mouse trip deliberately contains reachable squeeze gaps on all three maps',async({page})=>{
   await page.goto('./');await startNewTrip(page,'Mouse');
-  const state=await saved(page);expect(state.trip!.version).toBe(5);
+  const state=await saved(page);expect(state.trip!.version).toBe(6);
   for(const level of levelsFor('mouse',state.trip)){
     const dist=groundDistances(level),gaps=squeezeGaps(level).filter(g=>dist.has(key(g.a))&&dist.has(key(g.b)));
     expect(gaps.length).toBeGreaterThanOrEqual(squeezeGapCount(level));
