@@ -111,6 +111,13 @@ describe('falcon steering and conditional captures',()=>{
     s=start();s.snakes[0].heading=E;s.snakes[0].flightSteps=1;
     expect(engine.act(s,{type:'wait'}).state.status).toBe('playing');
   });
+  it('does not land on the owl’s food animals, preserving exclusive occupancy',()=>{
+    const {level,start}=fixture('owl');level.start={x:5,y:4};
+    level.prey=[{id:'food',kind:'mouse',x:4,y:4}];
+    level.snakes=[{id:'f',kind:'falcon',start:{x:2,y:4},patrol:[{x:2,y:4},{x:9,y:4}]}];
+    const s=start();s.snakes[0].heading=E;s.snakes[0].flightSteps=1;
+    expect(planFalcons(s,level)[0].to).not.toEqual({x:4,y:4});
+  });
   it('composite diagonal-then-cardinal movement ends with its final heading',()=>{
     const {level,start}=fixture('owl');level.start={x:5,y:2};
     level.snakes=[{id:'f',kind:'falcon',start:{x:4,y:4},patrol:[{x:4,y:4},{x:9,y:4}]}];

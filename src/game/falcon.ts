@@ -42,7 +42,8 @@ export function planFalcons(state:GameState,level:Level):SnakePlan[]{
     const blocked=new Set(animals.filter(p=>p.id!==animal.id).map(key)),previousSteps=animal.flightSteps??0;
     const choices=falconMoves(animal.heading,previousSteps).map(steps=>({steps,path:route(animal,steps)})).filter(c=>{
       if(!c.path.length)return true;
-      if(!c.path.every(p=>owlPassable(level,p)&&!blocked.has(key(p)))||!landing(c.path.at(-1)!))return false;
+      if(!c.path.every(p=>owlPassable(level,p)&&!blocked.has(key(p)))||!landing(c.path.at(-1)!)
+        || state.prey?.some(p=>same(p,c.path.at(-1)!)))return false;
       // A two-step endpoint must permit a following one-step move; don't create a boundary dead end.
       return c.path.length!==2||falconMoves(c.steps.at(-1),2).filter(s=>s.length===1).some(s=>landing(route(c.path.at(-1)!,s)[0]));
     });
