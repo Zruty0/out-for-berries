@@ -6,7 +6,7 @@ import { decodeSave, recordBest, unlockedLevel } from '../../src/game/storage';
 import { directScoreCeiling } from '../../src/game/scoring';
 import { maximumScore } from '../../src/game/awards';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateCurrentWoodlandTrip as generateWoodlandTrip } from '../../src/game/woodland-population';
+import { generateSqueezeWoodlandTrip as generateWoodlandTrip } from '../../src/game/squeeze-generator';
 import { generateWoodland } from '../../src/game/woodland-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import { planFalcons, moveFalcons, falconMoves, falconCaptures, falconArc } from '../../src/game/falcon';

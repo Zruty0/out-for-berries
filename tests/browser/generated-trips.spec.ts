@@ -8,7 +8,7 @@ import { decodeSave, SAVE_KEY, difficultyBestKey } from '../../src/game/storage'
 import { completionStar, maximumScore, formatScore, starLabel, starGlyphs } from '../../src/game/awards';
 import { directScoreCeiling } from '../../src/game/scoring';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateWoodlandTrip } from '../../src/game/woodland-generator';
+import { generateSqueezeWoodlandTrip as generateWoodlandTrip } from '../../src/game/squeeze-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { Action, GameState, Species } from '../../src/game/types';
 const evidence = JSON.parse(readFileSync(new URL('../../calibration/training.json', import.meta.url), 'utf8')) as {
@@ -53,7 +53,7 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button', { name: 'Go', exact: true }).click();
     await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
-    expect(before.trip?.version).toBe(4); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
+    expect(before.trip?.version).toBe(5); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
     expect(maximumScore(before)).toBeCloseTo(directScoreCeiling(species,5), 10);
     await expect(page.locator('#trail-number')).toHaveText('Level 5 · Trail 1 / 3');
     await expect(page.locator('#trail-name')).toHaveText('Woodland 5');

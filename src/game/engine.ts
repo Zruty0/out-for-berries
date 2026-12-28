@@ -453,7 +453,8 @@ function exitHint(state: GameState): string {
   return (dy < 0 ? 'N' : dy > 0 ? 'S' : '') + (dx < 0 ? 'W' : dx > 0 ? 'E' : '') || 'Here';
 }
 function nearbyThreat(state: GameState): boolean {
-  return state.snakes.some(s => isOwl(state) ? squareDistance(s,state.mouse)<=7 : (isSnake(state) ? squareDistance(s, state.mouse) : distance(s, state.mouse)) <= 5);
+  return state.snakes.some(s => (!s.ambush || playerDetects(state,s) || state.turn===s.ambush.start)
+    && (isOwl(state) ? squareDistance(s,state.mouse)<=7 : (isSnake(state) ? squareDistance(s, state.mouse) : distance(s, state.mouse)) <= 5));
 }
 function tallyScore(tally: Tally): number {
   return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * VALUES[kind], 0);

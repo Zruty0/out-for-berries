@@ -4,7 +4,7 @@ import { test,startNewTrip } from './fixtures';
 import { act,newGame,levelOf,visibleTiles,swoopPath,planSnakes } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateCurrentWoodlandTrip as generateWoodlandTrip } from '../../src/game/woodland-population';
+import { generateSqueezeWoodlandTrip as generateWoodlandTrip } from '../../src/game/squeeze-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { GameState } from '../../src/game/types';
 
@@ -121,7 +121,7 @@ for(const species of ['squirrel','fox','owl'] as const){
     await page.screenshot({path:info.outputPath('chooser-'+species+'.png'),fullPage:true});
     await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
     let s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
-    expect(s.species).toBe(species);expect(s.trip!.version).toBe(4);
+    expect(s.species).toBe(species);expect(s.trip!.version).toBe(5);
     expect(s.snakes).toHaveLength(species==='squirrel'?1:0);
     if(species==='squirrel'){
       await page.getByRole('button',{name:/^Climb/}).click();await expect(page.locator('#cover')).toHaveText('↑ In the tree');

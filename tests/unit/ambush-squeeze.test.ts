@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { act, createEngine, key, levelOf, newGame, planSnakes, rustles, visibleAnimal, visibleTiles } from '../../src/game/engine';
+import { act, createEngine, key, levelOf, newGame, planSnakes, nearbyThreat, rustles, visibleAnimal, visibleTiles } from '../../src/game/engine';
 import { ambushDuration } from '../../src/game/snake-ambush';
 import { decodeSave } from '../../src/game/storage';
 import { soundForAction } from '../../src/sounds';
@@ -16,16 +16,25 @@ function arena(species:Species='mouse'){
   return {level,engine,start:()=>engine.newGame(species)};
 }
 describe('NPC Snake Ambush',()=>{
-  it('hides in grass for a deterministic 3–7 turns, with no initial marker and a one-turn-delayed rustle',()=>{
+  it('hides for deterministic 3–7 turns: first-turn rustle, then no continuing marker or warning',()=>{
     const {state}=ambushScene(),copy=structuredClone(state);
     const plans=planSnakes(state);expect(plans[0].ambush?.action).toBe('hide');expect(state).toEqual(copy);
     const hidden=act(state,wait).state,a=hidden.snakes[0].ambush!;
     expect(a.start).toBe(1);expect(a.end-a.start).toBeGreaterThanOrEqual(3);expect(a.end-a.start).toBeLessThanOrEqual(7);
-    expect(visibleTiles(hidden).has(key(hidden.snakes[0]))).toBe(true);expect(visibleAnimal(hidden,hidden.snakes[0])).toBe(false);expect(rustles(hidden)).toEqual([]);
-    const next=act(hidden,wait).state;expect(rustles(next)).toEqual([{x:hidden.snakes[0].x,y:hidden.snakes[0].y}]);
+    expect(visibleTiles(hidden).has(key(hidden.snakes[0]))).toBe(true);expect(visibleAnimal(hidden,hidden.snakes[0])).toBe(false);expect(rustles(hidden)).toEqual([{x:hidden.snakes[0].x,y:hidden.snakes[0].y}]);expect(nearbyThreat(hidden)).toBe(true);
+    const next=act(hidden,wait).state;expect(rustles(next)).toEqual([]);expect(nearbyThreat(next)).toBe(false);
+    const later=act(next,wait).state;expect(rustles(later)).toEqual([]);expect(visibleAnimal(later,later.snakes[0])).toBe(false);
     expect(act(state,wait).state).toEqual(hidden);expect(decodeSave(JSON.stringify(hidden))).toEqual(hidden);
     expect(act(decodeSave(JSON.stringify(hidden))!,wait).state).toEqual(next);
     expect(new Set(Array.from({length:100},(_,i)=>ambushDuration('snake',i,'arena')))).toEqual(new Set([3,4,5,6,7]));
+  });
+  it('does not replay an unseen hiding event when the concealed tile enters view later',()=>{
+    const {engine,start}=arena();const original=start();original.mouse={x:8,y:4};
+    const hidden=engine.act(original,wait).state;expect(hidden.snakes[0].ambush?.start).toBe(1);
+    expect(engine.visibleTiles(hidden).has(key(hidden.snakes[0]))).toBe(false);expect(engine.rustles(hidden)).toEqual([]);
+    const later=engine.act(hidden,{type:'move',dx:-1,dy:0}).state;
+    expect(engine.visibleTiles(later).has(key(later.snakes[0]))).toBe(true);
+    expect(engine.visibleAnimal(later,later.snakes[0])).toBe(false);expect(engine.rustles(later)).toEqual([]);
   });
   it('cardinal approach discovers safely even after a rustle; the following ambush can strike on a slow/rest turn',()=>{
     const {state,dx,dy}=ambushScene();let s=act(act(state,wait).state,wait).state;
@@ -81,7 +90,7 @@ describe('NPC Snake Ambush',()=>{
   });
   it('Owl detects its concealed prey only on approach; neither rustles nor hidden prey leak Swoop targets',()=>{
     const {state,snakeId,dx,dy}=ambushScene('owl'),s=state.prey!.find(p=>p.id===snakeId)!;
-    expect(visibleAnimal(state,s)).toBe(false);expect(rustles(state)).toEqual([]);
+    expect(visibleAnimal(state,s)).toBe(false);expect(rustles(state)).toEqual([{x:s.x,y:s.y}]);
     expect(act(state,{type:'swoop',dx:2*dx,dy:2*dy}).accepted).toBe(false);
     const approached=act(state,{type:'move',dx,dy}).state;
     expect(visibleAnimal(approached,approached.prey!.find(p=>p.id===snakeId)!)).toBe(true);

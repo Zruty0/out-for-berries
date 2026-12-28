@@ -3,19 +3,24 @@ import { test } from './fixtures';
 import { act, rustles, visibleAnimal } from '../../src/game/engine';
 import { SAVE_KEY, decodeSave } from '../../src/game/storage';
 import { ambushScene, squeezeScene } from '../mechanics-scenes';
-for(const species of ['mouse','owl'] as const)test(`${species} concealed NPC snake has delayed rustle, safe discovery and reload`,async({page},info)=>{
+for(const species of ['mouse','owl'] as const)test(`${species} NPC snake rustles only on hiding, disappears later, and is safely discovered after reload`,async({page},info)=>{
   const fixture=ambushScene(species);let expected=fixture.state;
   await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(expected)});
   await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
   if(species==='mouse'){await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;}
   const animal=()=>species==='mouse'?expected.snakes[0]:expected.prey!.find(p=>p.id===fixture.snakeId)!;
-  expect(visibleAnimal(expected,animal())).toBe(false);expect(rustles(expected)).toEqual([]);
-  await expect(page.locator('#observations')).not.toContainText('rustling grass');
+  const cue='rustling grass at column '+(animal().x+1)+', row '+(animal().y+1);
+  expect(visibleAnimal(expected,animal())).toBe(false);expect(rustles(expected)).toContainEqual({x:animal().x,y:animal().y});
+  await expect(page.locator('#observations')).toContainText(cue);
   if(species==='mouse')await expect(page.locator('#observations')).not.toContainText('snake:');
-  await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;
-  expect(rustles(expected)).not.toEqual([]);await expect(page.locator('#observations')).toContainText('rustling grass');
-  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   await page.screenshot({path:info.outputPath('rustle-'+species+'.png'),fullPage:true});
+  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
+  await expect(page.locator('#observations')).toContainText(cue);
+  await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;
+  expect(rustles(expected)).not.toContainEqual({x:animal().x,y:animal().y});await expect(page.locator('#observations')).not.toContainText(cue);
+  expect(visibleAnimal(expected,animal())).toBe(false);
+  if(species==='mouse')await expect(page.locator('#threat')).not.toContainText('rustle');
+  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   const move=page.getByRole('button',{name:'Move '+fixture.direction,exact:true});

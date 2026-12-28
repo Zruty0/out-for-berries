@@ -32,5 +32,5 @@ export function playerDetects(state:GameState,animal:Ambusher&Point):boolean {
   return !animal.ambush||animal.ambush.discovered||squareDistance(animal,state.mouse)<=1;
 }
 export function rustleSquares(state:GameState,visible:ReadonlySet<string>):Point[]{
-  return [...state.snakes,...(state.prey??[])].filter(p=>p.ambush&&!playerDetects(state,p)&&state.turn>p.ambush.start&&visible.has(key(p))).map(p=>({x:p.x,y:p.y}));
+  return [...state.snakes,...(state.prey??[])].filter(p=>p.ambush&&!playerDetects(state,p)&&state.turn===p.ambush.start&&visible.has(key(p))).map(p=>({x:p.x,y:p.y}));
 }
