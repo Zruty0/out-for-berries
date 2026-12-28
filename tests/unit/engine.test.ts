@@ -108,8 +108,9 @@ describe('predators', () => {
     expect(next.status).toBe('playing'); expect(next.snakes[0].alert).toBe(true);
     expect(next.snakes[0].x).toBe(old.x); expect(next.snakes[0].y).toBe(old.y);
   });
-  it('catches a stationary mouse on the following turn', () => {
-    const s = act(act(at({ x: 7, y: 4 }), { type: 'wait' }).state, { type: 'wait' }).state;
+  it('catches a stationary mouse on the next ordinary movement turn after spotting', () => {
+    let s = act(act(at({ x: 7, y: 4 }), { type: 'wait' }).state, { type: 'wait' }).state;
+    expect(s.status).toBe('playing');s=act(s,{type:'wait'}).state;
     expect(s.status).toBe('caught');
   });
   it('moving onto a snake is not a way to eat it', () => {

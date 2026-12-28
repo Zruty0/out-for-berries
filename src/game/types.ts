@@ -6,7 +6,11 @@ export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl';
 export type PredatorKind = 'fox' | 'owl' | 'wolf' | 'falcon';
 export type TreeKind = 'oak' | 'pine' | 'birch';
 export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake';
-export interface Prey extends FacingPoint {
+export interface Ambusher {
+  ambush?: { start:number; end:number; discovered:boolean };
+  ambushReadyTurn?: number;
+}
+export interface Prey extends FacingPoint, Ambusher {
   id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake';
   climbed?: boolean;
   roamTarget?: Point | null;
@@ -14,7 +18,7 @@ export interface Prey extends FacingPoint {
 }
 export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' }
 export interface Beetle extends FacingPoint { id: string }
-export interface Snake extends FacingPoint {
+export interface Snake extends FacingPoint, Ambusher {
   id: string;
   patrolIndex: number;
   lastSeen: Point | null;

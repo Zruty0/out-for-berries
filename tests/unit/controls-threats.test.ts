@@ -84,7 +84,7 @@ describe('honest snake telegraphs', () => {
     expect(next.status).toBe('playing'); expect({ x: next.snakes[0].x, y: next.snakes[0].y }).toEqual(plan.to);
     expect(next.mouse).toEqual({ x: 6, y: 4 });
   });
-  it('rests every fourth accepted turn but still observes the mouse', () => {
+  it('rests every second ordinary turn but still observes the mouse', () => {
     let s = hunting(); s.turn = 3;
     expect(planSnakes(s)[0]).toMatchObject({ resting: true, to: null, seesMouse: true });
     const before = { x: s.snakes[0].x, y: s.snakes[0].y };
@@ -94,7 +94,7 @@ describe('honest snake telegraphs', () => {
     let safe = newGame();
     for (let turn = 1; turn <= 16; turn++) {
       const plan = planSnakes(safe)[0];
-      expect(plan.resting).toBe(turn % 4 === 0);
+      expect(plan.resting).toBe(turn % 2 === 0);
       if (plan.resting) expect(plan.to).toBeNull();
       safe = act(safe, { type: 'wait' }).state;
     }

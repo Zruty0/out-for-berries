@@ -45,10 +45,10 @@ describe('published calibration evidence', () => {
       expect(summarize(raw)).toEqual(map.rawSummary);
     }
   });
-  it('reproduces all terrain and replays every attainable-maximum certificate through the real engine', () => {
+  it('reproduces all terrain and replays immutable certificates with explicit historical NPC rules', () => {
     for (const map of evidence.maps) {
       expect(generateMap(map.species, map.difficulty, map.seed)).toMatchObject({ level: map.level, foodValue: map.foodValue });
-      const engine = createEngine({ mouse: [map.level], snake: [map.level] });
+      const engine = createEngine({ mouse: [map.level], snake: [map.level] }, {historicalNpcSnakes:true});
       let state = engine.newGame(map.species);
       expect(map.fullClearWitness.actions?.length).toBeGreaterThan(0);
       for (const action of map.fullClearWitness.actions!) {

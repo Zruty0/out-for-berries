@@ -1,6 +1,6 @@
 import { PREY_RETURN_DELAY } from './prey-return';
 import { owlPassable } from './squirrel-predators';
-import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleTiles } from './engine';
+import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleTiles, squeezePeek } from './engine';
 import type { GameState, Level, Point, Species, Star, Tally } from './types';
 import { MAX_TRIP_LEVEL, validTrip } from './generated';
 import { foodValue } from '../calibration/generator';
@@ -30,6 +30,16 @@ const facing = (v: unknown): boolean => v === undefined || v === 'left' || v ===
 const unique = (a: { id: string }[]): boolean => new Set(a.map(v => v.id)).size === a.length;
 export const MAX_SCORE = Math.max(...(['mouse', 'snake'] as const).map(species => levelsFor(species).reduce((sum, level) => sum + FOOD_KINDS.reduce((n, kind) => n + count(level, kind) * VALUES[kind], 0), 0)));
 
+function validAmbush(animal:Record<string,unknown>,allowed:boolean,level:Level,turn:unknown):boolean {
+  const a=animal.ambush,ready=animal.ambushReadyTurn;
+  if(a===undefined&&ready===undefined)return true;
+  if(!allowed||!integer(turn))return false;
+  if(ready!==undefined&&(!integer(ready,turn+2)||a!==undefined))return false;
+  return a===undefined || object(a)&&point(animal,level)&&tileAt(level,animal)==='grass'
+    &&integer(a.start,turn)&&a.start>=1&&integer(a.end,turn+7)&&a.end>=turn
+    &&a.end-a.start>=3&&a.end-a.start<=7&&typeof a.discovered==='boolean';
+}
+
 /** Treat localStorage as untrusted input, including old/incomplete game versions. */
 export function decodeSave(raw: string): GameState | null {
   try {
@@ -49,6 +59,7 @@ export function decodeSave(raw: string): GameState | null {
     if (v.heard !== undefined && (v.species !== 'fox' || !Array.isArray(v.heard) || v.heard.length>(level.prey??[]).length || !v.heard.every(p=>point(p,level)) || v.status !== 'playing')) return null;
     if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
+      if(!validAmbush(p,p.kind==='snake'&&v.species==='owl',level,v.turn))return false;
       if (p.kind === 'squirrel') return (p.climbed === undefined || typeof p.climbed === 'boolean') && (!p.climbed || tileAt(level,p)==='tree') && p.roamTarget===undefined && p.roamRecent===undefined;
       if (p.climbed !== undefined) return false;
       if (p.kind !== 'mouse') return p.roamTarget === undefined && p.roamRecent === undefined;
@@ -65,6 +76,7 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.snakes) || v.snakes.length !== level.snakes.length || !v.snakes.every(s => {
       if (!object(s) || !facing(s.facing)) return false;
       const initial = level.snakes.find(a => a.id === s.id);
+      if(!validAmbush(s,(v.species??'mouse')==='mouse'&&!initial?.kind,level,v.turn))return false;
       const positioned = initial?.kind === 'owl' || initial?.kind === 'falcon' ? integer(s.x,level.width-1) && integer(s.y,level.height-1) && owlPassable(level,s as unknown as Point) : point(s,level);
       if (!positioned) return false;
       if (initial?.kind === 'falcon') {
@@ -101,7 +113,14 @@ export function decodeSave(raw: string): GameState | null {
     if (state.climbed && (tileAt(level,state.mouse) !== 'tree' || state.status !== 'playing')) return null;
     if (state.hidden && tileAt(level, state.mouse) !== 'grass') return null;
     if (state.status !== 'caught' && state.snakes.some(s => same(s, state.mouse))) return null;
-    if ([...visibleTiles(state)].some(k => !state.seen.includes(k))) return null;
+    const newlyVisible=[...visibleTiles(state)].filter(k=>!state.seen.includes(k));
+    // Old Mouse saves could not see through squeeze corners; reveal only these new peeks on load.
+    if(newlyVisible.some(k=>{
+      const [x,y]=k.split(',').map(Number);
+      const adjacentSnake=(state.species??'mouse')==='mouse'&&state.snakes.some(p=>key(p)===k&&Math.max(Math.abs(p.x-state.mouse.x),Math.abs(p.y-state.mouse.y))<=1);
+      return !squeezePeek(state,{x,y})&&!adjacentSnake;
+    }))return null;
+    if(newlyVisible.length)state.seen=[...state.seen,...newlyVisible].sort();
     // Preserve an old Fox trip while removing its obsolete Hide state, without spending a turn.
     if (state.species === 'fox' && state.hidden) {
       if (state.trip!.version >= 4) return null;

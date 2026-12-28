@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { act, newGame, totalScore, levelOf } from '../../src/game/engine';
+import { createEngine, act, newGame, totalScore, levelOf } from '../../src/game/engine';
 import { completionStar, maximumScore, formatScore, formatMultiplier, starGlyphs } from '../../src/game/awards';
 import { decodeSave, recordBest, loadBest, loadStar } from '../../src/game/storage';
 import type { Store } from '../../src/game/storage';
@@ -19,11 +19,13 @@ const memoryStore = (): Store => {
   return { getItem: k => data.get(k) ?? null, setItem: (k, v) => { data.set(k, v); }, removeItem: k => { data.delete(k); } };
 };
 function won(species: Species, difficulty: number): GameState {
+  // Historical v1 certificates build scoring receipts; live gameplay uses the new NPC rules.
+  const historical=createEngine(undefined,{historicalNpcSnakes:true});
   const maps = evidence.maps.filter(m => m.species === species && m.difficulty === difficulty);
   let state = newGame(species, { version: 1, difficulty, seeds: maps.map(m => m.seed) });
   for (let i = 0; i < 3; i++) {
     for (const action of maps[i].fullClearWitness.actions) {
-      const next = act(state, action); expect(next.accepted).toBe(true); state = next.state;
+      const next = historical.act(state, action); expect(next.accepted).toBe(true); state = next.state;
     }
     expect(state.levelScore).toBe(160);
     expect(decodeSave(JSON.stringify(state))).toEqual(state);
@@ -37,7 +39,7 @@ function won(species: Species, difficulty: number): GameState {
   return state;
 }
 describe('generated three-trail progression and awards', () => {
-  it.each(['mouse', 'snake'] as const)('%s all five difficulties retain certified behavior through all three stages', species => {
+  it.each(['mouse', 'snake'] as const)('%s historical v1 certificates retain their receipts and scoring through all three stages', species => {
     for (let d = 1; d <= 5; d++) {
       const state = won(species, d);
       expect(totalScore(state)).toBe(Math.round(480 * 1.025 ** (d - 1)));

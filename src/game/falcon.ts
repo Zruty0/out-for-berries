@@ -35,11 +35,11 @@ function route(from:Point,steps:readonly Point[]):Point[]{
   let p=from;return steps.map(d=>{p={x:p.x+d.x,y:p.y+d.y};return p;});
 }
 function preyForFalcon(state:GameState):FalconPrey[]{
-  return [{...state.mouse,id:'player',species:'owl'},...(state.prey??[]).map(p=>({...p,species:p.kind}))];
+  return [{...state.mouse,id:'player',species:'owl'},...(state.prey??[]).filter(p=>!p.ambush).map(p=>({...p,species:p.kind}))];
 }
 export function planFalcons(state:GameState,level:Level):SnakePlan[]{
   const animals=structuredClone(state.snakes),plans:SnakePlan[]=[];
-  const landing=(p:Point)=>owlPassable(level,p)&&tileAt(level,p)!=='tree';
+  const landing=(p:Point)=>owlPassable(level,p)&&tileAt(level,p)!=='tree'&&!(state.prey??[]).some(q=>q.ambush&&same(q,p));
   for(const animal of animals){
     const def=level.snakes.find(p=>p.id===animal.id)!,seesMouse=falconSees(state,animal,level);
     const visible=preyForFalcon(state).filter(p=>squareDistance(animal,p)<=4&&!(p.species==='owl'&&tileAt(level,p)==='tree'));
@@ -93,7 +93,7 @@ export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[],seenPr
       path.push(p);
     }
     // A cancelled pass may not leave the falcon perched on a transit tree.
-    while(path.length&&tileAt(level,path.at(-1)!)==='tree')path.pop();
+    while(path.length&&(tileAt(level,path.at(-1)!)==='tree'||(state.prey??[]).some(p=>p.ambush&&same(p,path.at(-1)!))))path.pop();
     let actualHeading=animal.heading??heading;
     for(const p of path){
       actualHeading={x:p.x-animal.x,y:p.y-animal.y};

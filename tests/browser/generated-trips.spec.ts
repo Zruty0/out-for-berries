@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test, startNewTrip } from './fixtures';
-import { act, newGame, totalScore } from '../../src/game/engine';
+import { createEngine, act, newGame, totalScore } from '../../src/game/engine';
 import { decodeSave, SAVE_KEY, difficultyBestKey } from '../../src/game/storage';
 import { completionStar, maximumScore, formatScore, starLabel, starGlyphs } from '../../src/game/awards';
 import { directScoreCeiling } from '../../src/game/scoring';
@@ -22,10 +22,12 @@ async function credit(page: Page, species: Species, level: number): Promise<void
   await page.addInitScript(key => localStorage.setItem(key, 'bronze'), 'out-for-berries:best:' + species + ':d' + level + ':v1:star');
 }
 function completed(species: Species, difficulty: number): GameState {
+  // Restore historical v1 awards without pretending their old foraging scripts describe the new AI.
+  const historical=createEngine(undefined,{historicalNpcSnakes:true});
   const maps = evidence.maps.filter(m => m.species === species && m.difficulty === difficulty);
   let s = newGame(species, { version: 1, difficulty, seeds: maps.map(m => m.seed) });
   for (let i = 0; i < 3; i++) {
-    for (const action of maps[i].fullClearWitness.actions) s = act(s, action).state;
+    for (const action of maps[i].fullClearWitness.actions) s = historical.act(s, action).state;
     if (i < 2) s = act(s, { type: 'continue' }).state;
   }
   expect(s.status).toBe('won'); return s;

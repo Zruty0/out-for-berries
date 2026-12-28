@@ -24,7 +24,9 @@ describe('capture requires visibility before the action',()=>{
       expect(next.accepted).toBe(true);expect(next.state.status).toBe('playing');expect(next.state.turn).toBe(1);
       expect(next.state.mouse).toEqual({x:5,y:7});expect(next.state.snakes[0]).toMatchObject({x:6,y:7});
       expect(engine.visibleTiles(next.state).has(key(next.state.snakes[0]))).toBe(true);
-      expect(engine.act(next.state,{type:'wait'}).state.status).toBe('caught');
+      const response=engine.act(next.state,{type:'wait'}).state;
+      if(species==='mouse'){expect(response.status).toBe('playing');expect(engine.act(response,{type:'wait'}).state.status).toBe('caught');}
+      else expect(response.status).toBe('caught');
     });
     it(`${species}/${kind??'legacy'} still allows a previously visible hunter to capture immediately`,()=>{
       const {level,engine,start}=fixture(species,kind);level.tiles[7][5]='ground';const before=start();

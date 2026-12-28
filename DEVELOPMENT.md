@@ -53,7 +53,7 @@ No deployment should be claimed until the Pages job and public URL have both bee
 - src/sprite-art.ts: source/crop/orientation registry and deterministic decorative rock variants.
 - src/sprites.ts / sprite-pixels.ts: one-time alpha cleanup, cached half-size canvases and high-quality DPI-aware sampling; no per-frame preprocessing. Rock art inherits fog opacity and keeps intentional detached pebbles.
 - public/sprites/: supplied WebPs plus three split rock PNGs. art-source/rocks.webp retains the original sheet. `npx playwright test --config tools/art.config.ts` regenerates independent crops in ignored .local/rock-splits/ (does not overwrite shipped assets).
-- src/view.ts: pure camera geometry, cardinal hit testing, zoom bounds and multi-touch lifecycle.
+- src/view.ts: pure camera geometry, far-cardinal hit testing, zoom bounds and multi-touch lifecycle. Mouse's eligible adjacent squeeze taps/buttons use the engine's shared canMove/squeezePeek rules; no general diagonal auto-walking.
 - src/main.ts: screens, touch/keyboard controls, persistence.
 - src/sounds.ts: exclusive pickup/step selection, offline preload/decode, gesture unlock and immediate single-voice buffer playback.
 - public/audio/: user-provided clips; no generated replacements or inferred license.
@@ -80,4 +80,5 @@ No service worker in this prototype: a reload requests the latest deployment ins
 - `campaign.test.ts` covers ascending live-state escape replay, growth boundaries, final-only weighted scoring, star/progression migration, storage denial, highest-level saves and worker history/cancellation. All historical direct-map checksums/witnesses still replay.
 - generated-trips.test.ts replays all 30 maximum-score witnesses in actual three-stage trips, validates saves/death/retry/best/star rules, and tests pool errors/history.
 - generated-trips.spec.ts covers selector/320px/accessibility, all medals/species, reload/cancel, unused-map handoff, pending-worker errors/cross-tab safety, real three-stage generated input journeys and native worker responsiveness in all engines.
+- `snake-ambush.ts` owns deterministic hide plans, player-only discovery and delayed rustle markers; actor state/validation, actual visibility, UI and wildlife conservation share those rules. `ambush-squeeze.test.ts` and browser counterparts cover timers/reload, eight-neighbor detection, NPC meals/returns, cancellation, concealed-target leaks, four squeeze corners, old-save peeks and real touch/assistive input. Historical v1 award/certificate fixtures explicitly restore old NPC snake cadence/no Ambush; current gameplay/worker validation never enables that replay switch. New mechanics do not recalibrate old evidence.
 - Existing control/audio tests use explicitly resumed legacy saves where they need authored coordinates; new-game tests use the actual generated flow. All browser checks remain silent.

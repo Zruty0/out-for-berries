@@ -1,4 +1,4 @@
-import { isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, playerPassable, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
+import { canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { drawSprite } from './sprites';
 import { rockSprite } from './sprite-art';
@@ -247,7 +247,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
-        if (lit && !state.climbed && Math.abs(dx) + Math.abs(dy) === 1 && playerPassable(state, p)) {
+        if (lit && canMove(state,dx,dy)) {
           ctx.fillStyle = 'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
           drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);
@@ -277,7 +277,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   // Visible animals advertise planned movement; prey may brake for a new blockage. Never reveal fogged animals.
   ctx.save(); ctx.beginPath(); ctx.rect(left, top, cols * tile, rows * tile); ctx.clip();
   for (const plan of plans) {
-    if (!visible.has(key(plan.from))) continue;
+    if (!visibleAnimal(state,state.snakes.find(p=>p.id===plan.id)??plan.from,visible)) continue;
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
     for (const p of plan.danger??[]) if (visible.has(key(p))) {
       ctx.fillStyle='rgba(247,119,96,.25)'; ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
@@ -302,7 +302,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   }
   for (const plan of preyPlans) {
     if (isFox(state) && state.prey?.find(p=>p.id===plan.id)?.climbed) continue;
-    if (!visible.has(key(plan.from))) continue;
+    if (!visibleAnimal(state,state.prey?.find(p=>p.id===plan.id)??plan.from,visible)) continue;
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
     if (plan.kind === 'beetle') { drawBeetle(ctx, cx, cy, tile, state.beetles.find(b => b.id === plan.id)?.facing); continue; }
     if (plan.to) { const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y; drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#8fc8fa', .27); }
@@ -311,6 +311,14 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     else if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey, false, state.prey?.find(p => p.id === plan.id)?.facing);
     else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey, state.prey?.find(p => p.id === plan.id)?.facing);
     awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
+  }
+  for(const p of rustles(state)){
+    const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
+    ctx.strokeStyle='#d7bb73';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+    ctx.strokeRect(x+3,y+3,tile-6,tile-6);ctx.setLineDash([]);
+    ctx.beginPath();
+    for(const offset of [.35,.5,.65]){ctx.moveTo(x+tile*offset,y+tile*.65);ctx.quadraticCurveTo(x+tile*(offset-.12),y+tile*.45,x+tile*(offset+.06),y+tile*.35);}
+    ctx.stroke();
   }
   for (const p of state.heard??[]) {
     const hx=left+(p.x-cameraX+.5)*tile,hy=top+(p.y-cameraY+.5)*tile;

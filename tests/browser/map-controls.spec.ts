@@ -28,7 +28,8 @@ async function tapSquare(page: Page, p: Point, touch: boolean): Promise<void> {
 }
 test('map neighbors replace bottom arrows; far cardinal taps move exactly one step', async ({ page }, info) => {
   await start(page);
-  await expect(page.locator('.map-stage .map-step')).toHaveCount(4);
+  await expect(page.locator('.map-stage .map-step:not(.squeeze-target)')).toHaveCount(4);
+  await expect(page.locator('.squeeze-target:visible')).toHaveCount(0);
   await expect(page.locator('.controls button')).toHaveCount(2);
   await tapSquare(page, { x: 2, y: 11 }, !!info.project.use.hasTouch);
   expect((await saved(page)).mouse).toEqual({ x: 2, y: 13 });

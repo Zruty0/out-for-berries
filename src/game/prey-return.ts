@@ -17,7 +17,7 @@ export function returnPrey(state: GameState, level: Level, visible: ReadonlySet<
   const reachable = new Set([key(level.start)]), queue: Point[] = [level.start], sites: Point[] = [];
   for (let i = 0; i < queue.length; i++) {
     const p = queue[i];
-    if (!visible.has(key(p)) && !occupied.has(key(p)) && state.snakes.every(s => squareDistance(s,p) > 3)) sites.push(p);
+    if (!visible.has(key(p)) && !occupied.has(key(p)) && [...state.snakes,...(state.prey??[]).filter(s=>s.kind==='snake')].every(s => squareDistance(s,p) > 3)) sites.push(p);
     for (const q of neighbors(p)) if (passable(level,q) && tileAt(level,q) !== 'exit' && !reachable.has(key(q))) {
       reachable.add(key(q)); queue.push(q);
     }

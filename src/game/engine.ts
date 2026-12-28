@@ -1,4 +1,5 @@
-import { returnPrey } from './prey-return';
+import { queuePreyReturn, returnPrey } from './prey-return';
+import { discoverSnakes, finishAmbush, planAmbush, playerDetects, rustleSquares, type AmbushPlan } from './snake-ambush';
 import { huntPreySees, planHuntingPrey, planFalcons, moveFalcons, falconSees } from './woodland-hunting';
 import { owlPassable } from './squirrel-predators';
 import { moveSquirrelPredators, planSquirrelPredators, predatorKind, squirrelSees } from './squirrel-predators';
@@ -20,6 +21,7 @@ export const isFox = (state: GameState): boolean => state.species === 'fox';
 export const sightRadius = (state: GameState): number => isOwl(state) || (isSquirrel(state) && state.climbed) ? 5 : SIGHT;
 export const predatorName = (state: GameState, animal?: Snake): string => isSquirrel(state) ? animal ? predatorKind(levelOf(state),animal.id) : 'fox' : isFox(state) ? 'wolf' : isOwl(state) ? 'falcon' : isSnake(state) ? 'raccoon' : 'snake';
 export interface SnakePlan {
+  ambush?: AmbushPlan;
   kind?: PredatorKind;
   targetSeen?: boolean;
   path?: Point[];
@@ -36,12 +38,14 @@ export interface SnakePlan {
   spotting: boolean;
 }
 export interface PreyPlan {
+  ambush?: AmbushPlan;
   id: string; kind: 'beetle' | 'mouse' | 'lizard' | 'squirrel' | 'snake'; path?: Point[]; climbed?: boolean; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
   roamTarget?: Point | null;
 }
 
-/** Isolated catalogs let headless calibration use exactly the shipped rules, without global mutation. */
-export function createEngine(catalog: Readonly<Record<'mouse' | 'snake', readonly Level[]> & Partial<Record<'squirrel' | 'fox' | 'owl', readonly Level[]>>> = { mouse: LEVELS, snake: SNAKE_LEVELS }) {
+/** Isolated catalogs use current rules by default. The explicit historical replay switch is
+ * only for immutable pre-Ambush certificates, never default gameplay or fresh-trip validation. */
+export function createEngine(catalog: Readonly<Record<'mouse' | 'snake', readonly Level[]> & Partial<Record<'squirrel' | 'fox' | 'owl', readonly Level[]>>> = { mouse: LEVELS, snake: SNAKE_LEVELS }, replay: { historicalNpcSnakes?:boolean } = {}) {
 const levelsFor = (species: Species = 'mouse', trip?: GeneratedTrip): readonly Level[] => trip ? generatedLevels(species, trip) : catalog[species] ?? generatedLevels(species, { version:CURRENT_TRIP_VERSION, difficulty:1, seeds:[101,202,303] });
 const levelOf = (state: GameState): Level => levelsFor(state.species, state.trip)[state.levelIndex];
 const emptyTally = (): Tally => ({ berry: 0, seed: 0, beetle: 0 });
@@ -66,16 +70,31 @@ function lineOfSight(level: Level, from: Point, to: Point): boolean {
   return true;
 }
 
+function squeezePeek(state: GameState, p: Point): boolean {
+  const dx=p.x-state.mouse.x,dy=p.y-state.mouse.y;
+  if((state.species??'mouse')!=='mouse'||Math.abs(dx)!==1||Math.abs(dy)!==1)return false;
+  const level=levelOf(state);
+  return tileAt(level,{x:p.x,y:state.mouse.y})==='rock' && tileAt(level,{x:state.mouse.x,y:p.y})==='rock';
+}
+function canMove(state:GameState,dx:number,dy:number):boolean {
+  const p={x:state.mouse.x+dx,y:state.mouse.y+dy};
+  return !state.climbed && Number.isInteger(dx)&&Number.isInteger(dy)
+    && (Math.abs(dx)+Math.abs(dy)===1||squeezePeek(state,p))&&playerPassable(state,p);
+}
 function visibleTiles(state: GameState): Set<string> {
   const level = levelOf(state), result = new Set<string>(), radius = sightRadius(state);
   for (let y = Math.max(0, state.mouse.y - radius); y <= Math.min(level.height - 1, state.mouse.y + radius); y++) {
     for (let x = Math.max(0, state.mouse.x - radius); x <= Math.min(level.width - 1, state.mouse.x + radius); x++) {
       const p = { x, y };
-      if (isOwl(state) || (isSquirrel(state) && state.climbed) || lineOfSight(level, state.mouse, p)) result.add(key(p));
+      if (isOwl(state) || (isSquirrel(state) && state.climbed) || squeezePeek(state,p) || lineOfSight(level, state.mouse, p)) result.add(key(p));
     }
   }
+  // Only the player detects a concealed snake in any of the eight neighboring cells.
+  for(const p of [...((state.species??'mouse')==='mouse'?state.snakes:[]),...(state.prey??[]).filter(p=>p.kind==='snake')])if(squareDistance(p,state.mouse)<=1)result.add(key(p));
   return result;
 }
+const visibleAnimal = (state:GameState,animal:Point & import('./types').Ambusher,visible=visibleTiles(state)):boolean => visible.has(key(animal))&&playerDetects(state,animal);
+const rustles = (state:GameState):Point[] => rustleSquares(state,visibleTiles(state));
 function reveal(state: GameState): void {
   state.seen = [...new Set([...state.seen, ...visibleTiles(state)])].sort();
 }
@@ -143,13 +162,15 @@ function planSnakes(state: GameState): SnakePlan[] {
   const level = levelOf(state), snakes = structuredClone(state.snakes), plans: SnakePlan[] = [];
   for (const snake of snakes) {
     const seesMouse = snakeSeesMouse(state, snake);
-    const resting = (state.turn + 1) % 4 === 0;
-    const spotting = seesMouse && snake.lastSeen === null;
     const definition = level.snakes.find(s => s.id === snake.id)!;
+    const npcSnake=(state.species??'mouse')==='mouse'&&!definition.kind&&!replay.historicalNpcSnakes;
+    const ambush=npcSnake?planAmbush(state,level,snake,seesMouse?[{...state.mouse,id:'player'}]:[]):null;
+    const resting = (state.turn + 1) % (npcSnake?2:4) === 0;
+    const spotting = seesMouse && snake.lastSeen === null;
     const target = seesMouse ? state.mouse : snake.lastSeen ?? snake.lastHeard ?? definition.patrol[snake.patrolIndex];
     const blocked = new Set([...snakes.filter(s => s.id !== snake.id), ...state.beetles, ...(state.prey ?? []), ...level.exits].map(key));
-    const to = resting || spotting ? null : pathStep(level, snake, target, blocked);
-    plans.push({ id: snake.id, ...(definition.kind ? {kind:definition.kind} : {}), from: { x: snake.x, y: snake.y }, to, target: { ...target }, seesMouse, resting, spotting });
+    const to = ambush ? ambush.action==='strike'&&!blocked.has(key(ambush.target!))?ambush.target!:null : resting || spotting ? null : pathStep(level, snake, target, blocked);
+    plans.push({ ...(ambush?{ambush}:{}), id: snake.id, ...(definition.kind ? {kind:definition.kind} : {}), from: { x: snake.x, y: snake.y }, to, target: { ...target }, seesMouse, resting:ambush?ambush.action!=='strike':resting, spotting:ambush?false:spotting });
     if (to) { snake.x = to.x; snake.y = to.y; }
   }
   return plans;
@@ -164,6 +185,7 @@ function moveSnakes(state: GameState, plans: SnakePlan[], seenPredators: Readonl
   for (const snake of state.snakes) {
     const plan = plans.find(p => p.id === snake.id)!;
     const wasHunting = snake.lastSeen !== null;
+    finishAmbush(state,snake,plan.ambush);
     if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
     const surprise = !!plan.to && same(plan.to,state.mouse) && !seenPredators.has(snake.id);
     if (plan.to && !surprise && !state.snakes.some(other=>other.id!==snake.id&&same(other,plan.to!))) {
@@ -258,8 +280,19 @@ function planPrey(state: GameState, predators = planSnakes(state)): PreyPlan[] {
   return plans;
 }
 function movePrey(state: GameState, plans: PreyPlan[]): void {
+  // Snake strikes resolve before their unsuspecting prey moves; commitments never retarget.
+  for(const plan of plans.filter(p=>p.kind==='snake')){
+    const snake=state.prey?.find(p=>p.id===plan.id);if(!snake)continue;
+    if(plan.to&&!same(plan.to,state.mouse)&&!state.snakes.some(p=>same(p,plan.to!))){
+      const victim=state.prey?.find(p=>p.id===plan.ambush?.victimId&&p.kind==='mouse'&&same(p,plan.to!));
+      if(victim)queuePreyReturn(state,victim.id);
+      if(!state.prey?.some(p=>p.id!==snake.id&&same(p,plan.to!))){faceMovement(snake,snake,plan.to);snake.x=plan.to.x;snake.y=plan.to.y;}
+    }
+    finishAmbush(state,snake,plan.ambush);
+  }
   const animals = [...state.beetles, ...(state.prey ?? [])];
   for (const plan of plans) {
+    if(plan.kind==='snake')continue;
     const prey = animals.find(p => p.id === plan.id);
     // Do not retarget mid-turn. A stopped leader also blocks its followers' committed steps.
     let moves = false;
@@ -300,7 +333,7 @@ function swoopPath(state: GameState, dx: number, dy: number): Point[] | null {
     || !((Math.abs(dx)===2&&dy===0)||(Math.abs(dy)===2&&dx===0))) return null;
   const target={x:state.mouse.x+dx,y:state.mouse.y+dy};
   const prey=state.prey?.find(p=>same(p,target));
-  if (!prey || preySeesPlayer(state,prey)) return null;
+  if (!prey || !visibleAnimal(state,prey) || preySeesPlayer(state,prey)) return null;
   const path=[{x:state.mouse.x+dx/2,y:state.mouse.y+dy/2},target];
   return path.every(p=>owlPassable(levelOf(state),p)) ? path : null;
 }
@@ -346,7 +379,7 @@ function act(original: GameState, action: Action): Transition {
   if (action.type === 'listen' && !isFox(original)) return {state:original,accepted:false};
   let path: Point[] = [];
   if (action.type === 'move') {
-    if (!Number.isInteger(action.dx) || !Number.isInteger(action.dy) || Math.abs(action.dx) + Math.abs(action.dy) !== 1) return { state: original, accepted: false };
+    if (!canMove(original,action.dx,action.dy)) return { state: original, accepted: false };
     path = [{ x: original.mouse.x + action.dx, y: original.mouse.y + action.dy }];
     if (!playerPassable(original,path[0])) return { state: original, accepted: false };
   }
@@ -358,7 +391,7 @@ function act(original: GameState, action: Action): Transition {
   if (action.type === 'hide' && !canHide(original)) return { state: original, accepted: false };
   // Capture permission is fixed before this action: remembered terrain and mid-move reveals do not count.
   const visible = visibleTiles(original);
-  const seenPredators = new Set(original.snakes.filter(s=>visible.has(key(s))).map(s=>s.id));
+  const seenPredators = new Set(original.snakes.filter(s=>visibleAnimal(original,s,visible)).map(s=>s.id));
   const plans = planSnakes(original), preyPlans = planPrey(original, plans), noises: Point[] = [];
   const state = structuredClone(original);
   state.turn++;
@@ -374,6 +407,7 @@ function act(original: GameState, action: Action): Transition {
       }
       faceMovement(state, state.mouse, p);
       state.mouse = { ...p };
+      discoverSnakes(state);
       if (predator) { catchMouse(state); break; }
       if (collect(state)) noises.push({ ...state.mouse });
       if (tileAt(level, state.mouse) === 'exit') {
@@ -406,6 +440,7 @@ function act(original: GameState, action: Action): Transition {
     state.heard=(state.prey??[]).filter(p=>!p.climbed && squareDistance(p,state.mouse)<=6).map(p=>({x:p.x,y:p.y}));
     state.message=state.heard.length ? 'Movement beyond the leaves.' : 'No nearby footsteps.';
   }
+  discoverSnakes(state);
   reveal(state);
   return { state, accepted: true };
 }
@@ -424,8 +459,8 @@ function tallyScore(tally: Tally): number {
   return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * VALUES[kind], 0);
 }
 
-return { levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
+return { canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
 }
 
 export type GameEngine = ReturnType<typeof createEngine>;
-export const { levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore } = createEngine();
+export const { canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore } = createEngine();
