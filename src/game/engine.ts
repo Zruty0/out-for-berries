@@ -8,7 +8,7 @@ import { SNAKE_LEVELS } from './snake-levels';
 import type { Action, Facing, GameState, GeneratedTrip, Level, Point, PredatorKind, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
 import { generatedLevels, CURRENT_TRIP_VERSION } from './generated';
 import { settlement } from './scoring';
-import { VALUES, FOOD_KINDS } from './food';
+import { foodPoints, VALUES, FOOD_KINDS } from './food';
 import { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
 export { VALUES, FOOD_KINDS } from './food';
 export { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
@@ -357,10 +357,10 @@ const playerPassable = (state: GameState, p: Point): boolean => !state.climbed
   && !(isFox(state) && state.prey?.some(prey=>prey.climbed&&same(prey,p)));
 function collect(state: GameState): boolean {
   if (state.climbed) return false;
-  const before = state.levelScore;
+  const before = state.levelScore, level=levelOf(state);
   for (const food of state.food.filter(f => same(f, state.mouse))) {
-    state.tally[food.kind] = (state.tally[food.kind] ?? 0) + 1; state.levelScore += VALUES[food.kind];
-    state.message = food.kind==='shoots'||food.kind==='clover'||food.kind==='dandelion' ? 'Fresh '+food.kind+' for the little ones. +'+VALUES[food.kind] : food.kind === 'acorn' ? 'An acorn for the little ones. +10' : food.kind === 'mushroom' ? 'A mushroom for dinner. +20' : food.kind === 'berry' ? 'A berry for the little ones. +10' : food.kind === 'egg' ? 'An egg for the little ones. +10' : 'Seeds in your satchel. +5';
+    state.tally[food.kind] = (state.tally[food.kind] ?? 0) + 1; state.levelScore += foodPoints(food.kind,level);
+    state.message = food.kind==='shoots'||food.kind==='clover'||food.kind==='dandelion' ? 'Fresh '+food.kind+' for the little ones. +'+foodPoints(food.kind,level) : food.kind === 'acorn' ? 'An acorn for the little ones. +10' : food.kind === 'mushroom' ? 'A mushroom for dinner. +20' : food.kind === 'berry' ? 'A berry for the little ones. +10' : food.kind === 'egg' ? 'An egg for the little ones. +10' : 'Seeds in your satchel. +5';
   }
   state.food = state.food.filter(f => !same(f, state.mouse));
   const beetle = state.beetles.find(b => same(b, state.mouse));
@@ -468,8 +468,8 @@ function nearbyThreat(state: GameState): boolean {
   return state.snakes.some(s => (!s.ambush || playerDetects(state,s) || state.turn===s.ambush.start)
     && (isOwl(state) ? squareDistance(s,state.mouse)<=7 : (isSnake(state) ? squareDistance(s, state.mouse) : distance(s, state.mouse)) <= 5));
 }
-function tallyScore(tally: Tally): number {
-  return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * VALUES[kind], 0);
+function tallyScore(tally: Tally, level?: Level): number {
+  return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * foodPoints(kind,level), 0);
 }
 
 return { boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };

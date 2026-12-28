@@ -211,7 +211,7 @@ function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.strokeStyle = '#334d3b'; ctx.beginPath(); ctx.moveTo(x, y - s * .13); ctx.lineTo(x, y + s * .13); ctx.stroke();
   ellipse(ctx, x, y - s * .18, s * .07, s * .06, '#d7c591');
 }
-export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
+export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { boundSelected?:boolean; zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
   const rect = canvas.getBoundingClientRect();
   const w = rect.width, h = rect.height;
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
@@ -228,7 +228,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const { tile, cols, rows, cameraX, cameraY, left, top } = view;
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
-  const landings = new Set((isRabbit(state)?boundTargets(state):strikeTargets(state)).map(key));
+  const landings = new Set(strikeTargets(state).map(key));
+  const bounds = new Set((options.boundSelected?boundTargets(state):[]).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -263,7 +264,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
-        if (lit && canMove(state,dx,dy)) {
+        if (lit && (canMove(state,dx,dy)||bounds.has(k))) {
           ctx.fillStyle = 'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
           drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);
@@ -313,7 +314,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
       const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y;
       drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#ff8d80', .27);
     }
-    if (isSquirrel(state) || isFox(state) || isOwl(state)) drawWoodlandPredator(ctx,cx,cy,tile,plan,state.snakes.find(s=>s.id===plan.id)?.facing);
+    if (isSquirrel(state) || isRabbit(state) || isFox(state) || isOwl(state)) drawWoodlandPredator(ctx,cx,cy,tile,plan,state.snakes.find(s=>s.id===plan.id)?.facing);
     else if (isSnake(state)) drawRaccoon(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true, state.snakes.find(s => s.id === plan.id)?.facing);
     else drawSnake(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true, state.snakes.find(s => s.id === plan.id)?.facing);
   }

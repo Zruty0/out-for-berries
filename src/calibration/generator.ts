@@ -1,12 +1,12 @@
 import { distance, key, neighbors, passable } from '../game/geometry';
-import { VALUES } from '../game/food';
+import { foodPoints, VALUES } from '../game/food';
 import type { Level, Point, Species, Tile } from '../game/types';
 import { random, shuffle } from './random';
 
 export const GENERATOR_VERSION = 'woodland-calibration-v1';
 export interface GeneratedMap { species: Species; difficulty: number; seed: number; level: Level; foodValue: number }
 export function foodValue(level: Level): number {
-  return level.food.reduce((n, f) => n + VALUES[f.kind], 0) + level.beetles.length * VALUES.beetle
+  return level.food.reduce((n, f) => n + foodPoints(f.kind,level), 0) + level.beetles.length * VALUES.beetle
     + (level.prey ?? []).reduce((n, p) => n + VALUES[p.kind], 0);
 }
 export function reachable(level: Level): Set<string> {

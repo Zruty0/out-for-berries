@@ -70,7 +70,7 @@ export function decodeSave(raw: string): GameState | null {
     })) return null;
     if (!['playing', 'caught', 'between', 'won'].includes(String(v.status))) return null;
     if (!(v.species === 'owl' ? flightPoint(v.mouse,level) : point(v.mouse, level)) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
-    if (!tally(v.tally, level) || tallyScore(v.tally) !== v.levelScore) return null;
+    if (!tally(v.tally, level) || tallyScore(v.tally,level) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
     if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && same(initial, f as unknown as Point)))) return null;
     if (!Array.isArray(v.beetles) || v.beetles.length > level.beetles.length || !v.beetles.every(b => object(b) && point(b, level) && facing(b.facing) && level.beetles.some(initial => initial.id === b.id) && tileAt(level, b as unknown as Point) !== 'exit')) return null;
@@ -91,7 +91,7 @@ export function decodeSave(raw: string): GameState | null {
         && (s.lastSeen === null || (initial.kind === 'falcon' ? flightPoint(s.lastSeen,level) : point(s.lastSeen, level))) && (s.lastHeard === undefined || s.lastHeard === null || (v.species === 'snake' && point(s.lastHeard, level))) && typeof s.alert === 'boolean' && tileAt(level, s as unknown as Point) !== 'exit';
     })) return null;
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
-    if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food) && integer(r.turns) && r.turns > 0)) return null;
+    if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food,levels[i]) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
     if (state.preyReturns !== undefined && (state.species !== 'owl' || !Array.isArray(state.preyReturns)
       || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)
@@ -149,7 +149,7 @@ export function loadBest(storage: Store, species: Species = 'mouse', difficulty?
     if (!raw || !/^\d+$/.test(raw)) return 0;
     const n = Number(raw);
     return difficulty === undefined ? integer(n, MAX_SCORE) ? n : 0
-      : integer(n, Math.round(version >= 2 ? directScoreCeiling(species, difficulty) : 480 * scoreMultiplier(difficulty))) ? n : 0;
+      : integer(n, Math.round(version >= 2 ? Math.max(directScoreCeiling(species, difficulty,6),directScoreCeiling(species, difficulty)) : 480 * scoreMultiplier(difficulty))) ? n : 0;
   } catch { return 0; }
 }
 export function recordBest(storage: Store, state: GameState): number {

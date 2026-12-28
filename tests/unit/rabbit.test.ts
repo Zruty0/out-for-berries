@@ -2,7 +2,8 @@ import { describe,it,expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createEngine,newGame,act,levelOf,key,VALUES,FOOD_KINDS,totalScore,boundTargets } from '../../src/game/engine';
-import { generateMeadowTrip,rabbitInventory } from '../../src/game/rabbit-generator';
+import { generateForageTrip as generateMeadowTrip,currentRabbitInventory as rabbitInventory } from '../../src/game/rabbit-forage';
+import { foodPoints } from '../../src/game/food';
 import { generateSqueezeWoodlandTrip } from '../../src/game/squeeze-generator';
 import { generatedLevels } from '../../src/game/generated';
 import { prepareTrip } from '../../src/game/prepare-trip';
@@ -90,7 +91,7 @@ describe('Rabbit Bound',()=>{
     const caught=engine.act(after,{type:'wait'}).state;expect(caught.status).toBe('caught');expect(caught.climbed).toBeUndefined();expect(caught.boundRest).toBe(false);
   });
 });
-describe('version-six meadow trips, saves and accounting',()=>{
+describe('current meadow trips, saves and accounting',()=>{
   it('freezes every existing species’ v5 maps and retains v5 save replay',()=>{
     const hashes={mouse:'d57addd9b1794911592d928a3e7f64a90e983565618fe87ee3a66c7f7fadbef5',snake:'df26eaadfa02307547dfa7098dffa24bf43536abe10fd266e0ed9bc97766318f',squirrel:'af9a7532817f80ff3bc633640f09eececde5e0b9ba47d8e9cd1ba75e8a05431c',fox:'fb930da187bdbd00062fb373e696fa679833d9f91d2bbd2372c6642a7c1f240b',owl:'c77dd31724be0fd26dcb600c925cdae568cdb424651cd011057beb382d095ab0'};
     for(const species of Object.keys(hashes)as(keyof typeof hashes)[]){
@@ -101,7 +102,7 @@ describe('version-six meadow trips, saves and accounting',()=>{
   });
   for(const difficulty of [1,4,13,48,98])it('grass-only distributed forage, fixed counts and engine escape through '+difficulty+'/+1/+2',()=>{
     const trip=prepareTrip({species:'rabbit',difficulty,baseSeed:734111,exclude:[]}),maps=generateMeadowTrip('rabbit',difficulty,trip.seeds);
-    expect(trip.version).toBe(6);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+    expect(trip.version).toBe(7);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
     expect(generateMeadowTrip('rabbit',difficulty,trip.seeds)).toEqual(maps);expect(generatedLevels('rabbit',trip)).toEqual(maps.map(m=>m.level));
     for(const map of maps){const l=map.level,inventory=rabbitInventory(l.width,l.height),reachable=groundDistances(l),sectors=new Set<string>();
       expect(l.food.length).toBe(inventory.shoots+inventory.clover+inventory.dandelion);expect(l.beetles).toEqual([]);expect(l.prey).toBeUndefined();
@@ -111,7 +112,7 @@ describe('version-six meadow trips, saves and accounting',()=>{
       expect(new Set(l.food.map(key)).size).toBe(l.food.length);
       for(const f of l.food){expect(l.tiles[f.y][f.x]).toBe('grass');expect(reachable.has(key(f))).toBe(true);
         sectors.add(Math.min(2,Math.floor((f.x-1)*3/(l.width-2)))+','+Math.min(2,Math.floor((f.y-1)*3/(l.height-2))));}
-      expect(sectors.size).toBeGreaterThanOrEqual(7);expect(map.foodValue).toBe(inventory.shoots*2+inventory.clover*3+inventory.dandelion*5);
+      expect(sectors.size).toBeGreaterThanOrEqual(7);expect(map.foodValue).toBe(inventory.shoots*3+inventory.clover*4+inventory.dandelion*6);
     }
     const proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');expect(proof.actions.some(a=>a.type==='bound')).toBe(true);
     let state=newGame('rabbit',trip);expect(maximumScore(state)).toBeCloseTo(directScoreCeiling('rabbit',difficulty),7);
@@ -149,7 +150,7 @@ describe('version-six meadow trips, saves and accounting',()=>{
     for(const species of ['mouse','snake','squirrel','fox','owl'] as const)expect(unlockedLevel(store,species)).toBe(1);
     const penalized={...s,retries:2};expect(totalScore(penalized)).toBe(Math.round(s.completed.reduce((n,r,i)=>n+r.score*scoreMultiplier(1+i),0)-20));
     // Award arithmetic fixture, not evidence that a human can collect every pickup.
-    const full=structuredClone(s);full.completed.forEach((r,i)=>{r.food={...r.food,...rabbitInventory(maps[i].level.width,maps[i].level.height)};r.score=FOOD_KINDS.reduce((n,k)=>n+(r.food[k]??0)*VALUES[k],0);});
+    const full=structuredClone(s);full.completed.forEach((r,i)=>{r.food={...r.food,...rabbitInventory(maps[i].level.width,maps[i].level.height)};r.score=FOOD_KINDS.reduce((n,k)=>n+(r.food[k]??0)*foodPoints(k,maps[i].level),0);});
     full.tally={...full.completed[2].food};full.levelScore=full.completed[2].score;full.food=[];
     expect(decodeSave(JSON.stringify(full))).toEqual(full);expect(completionStar(full)).toBe('gold');recordBest(store,full);recordBest(store,s);expect(loadStar(store,'rabbit',1)).toBe('gold');
   });

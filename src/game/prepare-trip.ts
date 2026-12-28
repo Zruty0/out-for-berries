@@ -1,4 +1,4 @@
-import { generateMeadowTrip } from './rabbit-generator';
+import { generateForageTrip } from './rabbit-forage';
 import { certifyTrip } from '../calibration/direct-viability';
 import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './generated';
 import type { GeneratedTrip, Species } from './types';
@@ -18,7 +18,7 @@ export function prepareTrip(request: DirectRequest): GeneratedTrip {
     if (seeds.some(seed => excluded.has(seed))) continue;
     try {
       const trip: GeneratedTrip = { version: CURRENT_TRIP_VERSION, difficulty: request.difficulty, seeds };
-      const maps = generateMeadowTrip(request.species, request.difficulty, seeds);
+      const maps = generateForageTrip(request.species, request.difficulty, seeds);
       // Use real generated-trip state, including its deterministic prey phases.
       if (certifyTrip(maps, trip).status === 'survived') return trip;
     } catch { /* An invalid layout may be retried, never a measured difficulty miss. */ }

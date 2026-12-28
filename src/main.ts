@@ -1,6 +1,6 @@
 import './style.css';
 import { GameSounds, soundForAction } from './sounds';
-import { boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
+import { boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun, unlockedLevel } from './game/storage';
 import type { Store } from './game/storage';
@@ -40,6 +40,7 @@ let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
 const gesture = new MapGesture();
 let mapClickPending = false;
+let boundSelected = false;
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame: number | null = null;
 let lastFrame = 0;
@@ -176,11 +177,15 @@ function updatePlaying(): void {
   threat.textContent = nearbyThreat(state) ? '⚠ A rustle nearby. Tread carefully.' : 'The woodland moves only when you do.';
   threat.classList.toggle('danger', nearbyThreat(state));
   const hide = $<HTMLButtonElement>('#hide');
-  hide.disabled = !canHide(state);hide.hidden=isRabbit(state);
-  if(isRabbit(state))$('#map-hint').textContent=state.boundRest?'Catch your breath':'Bound · gold arrows';
+  hide.disabled = !canHide(state);
   hide.setAttribute('aria-pressed', String(state.hidden));
   hide.innerHTML = state.hidden ? 'Stay hidden <small>Keep your cover</small>' : 'Hide <small>In grass only</small>';
-  if (isSquirrel(state)) {
+  if(isRabbit(state)){
+    hide.dataset.action='bound-toggle';hide.disabled=boundTargets(state).length===0;
+    hide.setAttribute('aria-pressed',String(boundSelected));
+    hide.setAttribute('aria-label','Bound '+(state.boundRest?'0/1':'1/1')+' charge');
+    hide.innerHTML='Bound <small>'+(state.boundRest?'0/1':'1/1')+'</small>';
+  } else if (isSquirrel(state)) {
     hide.disabled=!state.climbed && !canClimb(state); hide.dataset.action=state.climbed?'descend':'climb';
     hide.setAttribute('aria-pressed',String(!!state.climbed));
     hide.innerHTML=state.climbed?'Descend <small>Back to ground</small>':'Climb <small>At a tree</small>';
@@ -213,13 +218,13 @@ function updatePlaying(): void {
 }
 function redrawBoard(time = performance.now()): void {
   if (!state || screen !== 'run' || state.status !== 'playing') return;
-  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, reducedMotion: motion.matches });
+  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, boundSelected, reducedMotion: motion.matches });
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
     const bounding=button.dataset.action==='bound-target';
     const pouncing = button.dataset.action === 'pounce-target' || bounding;
     const [dx, dy] = pouncing ? [Number(button.dataset.dx), Number(button.dataset.dy)] : moves[button.dataset.action!];
     const target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
-    const valid = bounding ? !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : canMove(state, dx, dy);
+    const valid = bounding ? boundSelected && !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : canMove(state, dx, dy);
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
     button.hidden = !valid || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
@@ -303,6 +308,7 @@ function updateGeneration(): void {
   $<HTMLButtonElement>('[data-action="retry-generation"]').hidden = !trails.error || saveConflict;
 }
 function render(): void {
+  if(screen!=='run'||state?.status!=='playing')boundSelected=false;
   if (screen === 'generating') renderGenerating();
   else if (screen === 'choose') renderChoice();
   else if (screen === 'title' || !state) renderTitle();
@@ -315,7 +321,7 @@ function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
-  state = result.state;
+  state = result.state;boundSelected=false;
   if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
   else sounds.play(soundForAction(previous, state, action));
   persist(); // Schedule sound before synchronous storage and drawing can hold up the input handler.
@@ -385,7 +391,10 @@ app.addEventListener('click', event => {
     const target = strikeTargets(state)[0];
     if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
   }
-  else if (action === 'bound-target' && event.detail === 0) perform({type:'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
+  else if(action==='bound-toggle'&&state&&isRabbit(state)&&screen==='run'&&!saveConflict&&!app.querySelector('dialog[open]')){
+    boundSelected=!boundSelected;updatePlaying();
+  }
+  else if (action === 'bound-target' && boundSelected && event.detail === 0) perform({type:'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'climb' || action === 'descend' || action === 'listen' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
@@ -407,6 +416,7 @@ document.addEventListener('keydown', event => {
   prepareSounds();
   if (isSquirrel(state) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
   if (isFox(state) && event.key.toLowerCase()==='l') { event.preventDefault(); if (!event.repeat) perform({type:'listen'}); return; }
+  if(event.key==='Escape'&&boundSelected){event.preventDefault();boundSelected=false;updatePlaying();return;}
   const diagonals: Record<string, [number, number]> = { q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1] };
   if (isSnake(state) && diagonals[event.key.toLowerCase()]) {
     event.preventDefault(); if (!event.repeat) { const [dx, dy] = diagonals[event.key.toLowerCase()]; perform({ type: 'pounce', dx, dy }); } return;
@@ -441,7 +451,7 @@ app.addEventListener('pointerup', event => {
   else {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
-    if(p&&boundPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});
+    if(p&&boundSelected&&boundPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});
     else if (p && strikePath(state, p.x - state.mouse.x, p.y - state.mouse.y)) perform({ type: isOwl(state) ? 'swoop' : 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });
     else if(p&&Math.abs(p.x-state.mouse.x)===1&&Math.abs(p.y-state.mouse.y)===1&&canMove(state,p.x-state.mouse.x,p.y-state.mouse.y))directionInput(p.x-state.mouse.x,p.y-state.mouse.y);
     else { const direction = p && tapDirection(state.mouse, p); if (direction) perform({ type: 'move', ...direction }); }

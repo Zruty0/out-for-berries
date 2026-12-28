@@ -4,8 +4,9 @@ import { decodeSave } from '../src/game/storage';
 import type { Action,GameState,Species } from '../src/game/types';
 
 /** Stored-state control fixture; it is not a foraging or difficulty certificate. */
-export function rabbitBoundScene():{state:GameState;action:Extract<Action,{type:'bound'}>} {
-  const original=newGame('rabbit',prepareTrip({species:'rabbit',difficulty:1,baseSeed:9271227,exclude:[]})),level=levelOf(original);
+export function rabbitBoundScene(version:6|7=7):{state:GameState;action:Extract<Action,{type:'bound'}>} {
+  const trip=prepareTrip({species:'rabbit',difficulty:1,baseSeed:9271227,exclude:[]});
+  const original=newGame('rabbit',{...trip,version}),level=levelOf(original);
   for(const f of original.food){
     const state=structuredClone(original);state.mouse={x:f.x-1,y:f.y};
     if(level.tiles[state.mouse.y]?.[state.mouse.x]!=='grass'&&level.tiles[state.mouse.y]?.[state.mouse.x]!=='ground')continue;
