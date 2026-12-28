@@ -56,9 +56,10 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
   await page.keyboard.press('Enter'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Space');
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
-  for (const animal of ['Mouse','Snake']) {
+  for (const animal of ['Mouse','Snake','Squirrel','Fox','Owl']) {
     const box = (await page.getByRole('button', { name: animal, exact: true }).boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(100); expect(box.height).toBeGreaterThanOrEqual(100);
+    // Five choices use a compact two-row grid, retaining generous 80px+ touch targets.
+    expect(box.width).toBeGreaterThanOrEqual(80); expect(box.height).toBeGreaterThanOrEqual(80);
   }
   const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
   expect(go.y + go.height).toBeLessThanOrEqual(568);
