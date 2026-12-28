@@ -4,7 +4,7 @@ import { test,startNewTrip } from './fixtures';
 import { act,newGame,levelOf,visibleTiles,swoopPath,planSnakes } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateWoodlandTrip } from '../../src/game/woodland-generator';
+import { generateCurrentWoodlandTrip as generateWoodlandTrip } from '../../src/game/woodland-population';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { GameState } from '../../src/game/types';
 
@@ -30,6 +30,11 @@ test('Listen gives temporary markers without revealing hidden terrain',async({pa
   const state=newGame('fox',prepareTrip({species:'fox',difficulty:1,baseSeed:9271227,exclude:[]}));
   await page.setViewportSize({width:320,height:568});
   await resume(page,state);
+  await expect(page.getByRole('button',{name:/^Hide/})).toHaveCount(0);
+  await expect(page.locator('.abilities button')).toHaveCount(2);
+  await expect(page.locator('.abilities button').first()).toHaveText('Listen Nearby prey');
+  await page.keyboard.press('h');
+  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(state);
   const beforeWidth=(await page.locator('.map-step:not([hidden])').first().boundingBox())!.width;
   await page.getByRole('button',{name:/^Listen/}).click();
   const expected=act(state,{type:'listen'}).state;expect(expected.heard!.length).toBeGreaterThan(0);
@@ -39,6 +44,24 @@ test('Listen gives temporary markers without revealing hidden terrain',async({pa
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   await page.getByRole('button',{name:/^Wait/}).click();
   expect((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).heard).toBeUndefined();
+});
+test('a previously hidden Fox resumes its old map with Listen instead of Hide',async({page})=>{
+  const state=newGame('fox',{version:3,difficulty:1,seeds:[734111,734222,734333]}),level=levelOf(state);
+  const occupied=[...state.snakes,...state.prey!];
+  const grass=level.tiles.flatMap((row,y)=>row.map((tile,x)=>({tile,x,y}))).find(p=>p.tile==='grass'&&!occupied.some(a=>a.x===p.x&&a.y===p.y))!;
+  state.mouse={x:grass.x,y:grass.y};state.seen=[...new Set([...state.seen,...visibleTiles(state)])].sort();state.hidden=true;
+  const restored=decodeSave(JSON.stringify(state))!;expect(restored.hidden).toBe(false);
+  await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});
+  await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
+  await expect(page.getByRole('button',{name:/^Hide/})).toHaveCount(0);
+  await expect(page.locator('.abilities button').first()).toHaveText('Listen Nearby prey');
+  await expect(page.locator('#cover')).not.toContainText('Hidden');
+  await page.keyboard.press('l');
+  const expected=act(restored,{type:'listen'}).state;
+  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
+  expect(expected.trip!.version).toBe(3);
+  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
+  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
 });
 test('unseen owl Swoop uses a gold target and survives reload with its catch',async({page},info)=>{
   const original=newGame('owl',prepareTrip({species:'owl',difficulty:1,baseSeed:9271227,exclude:[]}));
@@ -73,7 +96,8 @@ for(const species of ['squirrel','fox','owl'] as const){
     await page.screenshot({path:info.outputPath('chooser-'+species+'.png'),fullPage:true});
     await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
     let s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
-    expect(s.species).toBe(species);expect(s.trip!.version).toBe(3);
+    expect(s.species).toBe(species);expect(s.trip!.version).toBe(4);
+    expect(s.snakes).toHaveLength(species==='squirrel'?1:0);
     if(species==='squirrel'){
       await page.getByRole('button',{name:/^Climb/}).click();await expect(page.locator('#cover')).toHaveText('↑ In the tree');
       await expect(page.getByRole('button',{name:'Move north',exact:true})).toBeHidden();

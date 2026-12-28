@@ -11,7 +11,7 @@ import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } f
 import type { BoardView } from './view';
 import { completionStar, formatScore, starGlyphs, starLabel } from './game/awards';
 import { FreshTrips } from './fresh-trips';
-import { MAX_TRIP_LEVEL } from './game/generated';
+import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './game/generated';
 
 const ANIMALS = ['mouse','snake','squirrel','fox','owl'] as const;
 const animalName = (species: Species = 'mouse'): string => species[0].toUpperCase()+species.slice(1);
@@ -144,7 +144,7 @@ function renderPlaying(): void {
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
-    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isFox(state!) ? '<button data-action="listen">Listen <small>Nearby prey</small></button>' : ''}${isSnake(state!) ? '<button id="pounce" class="pounce-indicator" disabled aria-live="polite" title="Charge indicator only. Tap a gold food arrow to pounce.">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isSnake(state!) ? '<button id="pounce" class="pounce-indicator" disabled aria-live="polite" title="Charge indicator only. Tap a gold food arrow to pounce.">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -181,6 +181,9 @@ function updatePlaying(): void {
     hide.disabled=!state.climbed && !canClimb(state); hide.dataset.action=state.climbed?'descend':'climb';
     hide.setAttribute('aria-pressed',String(!!state.climbed));
     hide.innerHTML=state.climbed?'Descend <small>Back to ground</small>':'Climb <small>At a tree</small>';
+  } else if (isFox(state)) {
+    hide.disabled=false; hide.dataset.action='listen'; hide.removeAttribute('aria-pressed');
+    hide.innerHTML='Listen <small>Nearby prey</small>';
   } else if (isOwl(state)) {
     const ready=strikeTargets(state).length>0; hide.disabled=true; hide.classList.add('pounce-indicator');hide.dataset.ready=String(ready);
     hide.removeAttribute('aria-pressed');
@@ -326,7 +329,7 @@ function finishFresh(): boolean {
   const seeds = trails.take(selectedSpecies, selectedDifficulty);
   if (!seeds) return false;
   stopSounds(); prepareSounds();
-  const next = newGame(selectedSpecies, { version: 3, difficulty: selectedDifficulty, seeds });
+  const next = newGame(selectedSpecies, { version: CURRENT_TRIP_VERSION, difficulty: selectedDifficulty, seeds });
   if (savedRaw() !== generationSave) {
     saveConflict = true; warning = 'Another tab changed this trip. Reload its saved progress.'; render(); return false;
   }

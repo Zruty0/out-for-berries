@@ -4,7 +4,7 @@ import { moveSquirrelPredators, planSquirrelPredators, predatorKind, squirrelSee
 import { LEVELS } from './levels';
 import { SNAKE_LEVELS } from './snake-levels';
 import type { Action, Facing, GameState, GeneratedTrip, Level, Point, PredatorKind, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
-import { generatedLevels } from './generated';
+import { generatedLevels, CURRENT_TRIP_VERSION } from './generated';
 import { settlement } from './scoring';
 import { VALUES, FOOD_KINDS } from './food';
 import { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
@@ -40,7 +40,7 @@ export interface PreyPlan {
 
 /** Isolated catalogs let headless calibration use exactly the shipped rules, without global mutation. */
 export function createEngine(catalog: Readonly<Record<'mouse' | 'snake', readonly Level[]> & Partial<Record<'squirrel' | 'fox' | 'owl', readonly Level[]>>> = { mouse: LEVELS, snake: SNAKE_LEVELS }) {
-const levelsFor = (species: Species = 'mouse', trip?: GeneratedTrip): readonly Level[] => trip ? generatedLevels(species, trip) : catalog[species] ?? generatedLevels(species, { version:3, difficulty:1, seeds:[101,202,303] });
+const levelsFor = (species: Species = 'mouse', trip?: GeneratedTrip): readonly Level[] => trip ? generatedLevels(species, trip) : catalog[species] ?? generatedLevels(species, { version:CURRENT_TRIP_VERSION, difficulty:1, seeds:[101,202,303] });
 const levelOf = (state: GameState): Level => levelsFor(state.species, state.trip)[state.levelIndex];
 const emptyTally = (): Tally => ({ berry: 0, seed: 0, beetle: 0 });
 
@@ -95,12 +95,12 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
   return state;
 }
 const newGame = (species: Species = 'mouse', trip?: GeneratedTrip): GameState => beginLevel(0, [], 0, species,
-  trip ?? (['squirrel','fox','owl'].includes(species) && !catalog[species] ? { version:3, difficulty:1, seeds:[101,202,303] } : undefined));
+  trip ?? (['squirrel','fox','owl'].includes(species) && !catalog[species] ? { version:CURRENT_TRIP_VERSION, difficulty:1, seeds:[101,202,303] } : undefined));
 const totalScore = (state: GameState): number => {
   const result = settlement(state);
   return state.status === 'won' ? result.score : result.raw - result.penalties;
 };
-const canHide = (state: GameState): boolean => state.status === 'playing' && !isSquirrel(state) && !isOwl(state) && tileAt(levelOf(state), state.mouse) === 'grass';
+const canHide = (state: GameState): boolean => state.status === 'playing' && (state.species === undefined || state.species === 'mouse' || isSnake(state)) && tileAt(levelOf(state), state.mouse) === 'grass';
 const canClimb = (state: GameState): boolean => state.status === 'playing' && isSquirrel(state) && !state.climbed && tileAt(levelOf(state),state.mouse) === 'tree';
 
 /** One shortest-path step. The fixed neighbor order makes replays deterministic. */

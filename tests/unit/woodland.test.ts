@@ -6,7 +6,8 @@ import { decodeSave, recordBest, unlockedLevel } from '../../src/game/storage';
 import { directScoreCeiling } from '../../src/game/scoring';
 import { maximumScore } from '../../src/game/awards';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateWoodlandTrip, generateWoodland } from '../../src/game/woodland-generator';
+import { generateCurrentWoodlandTrip as generateWoodlandTrip } from '../../src/game/woodland-population';
+import { generateWoodland } from '../../src/game/woodland-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import { planFalcons, moveFalcons, falconMoves, falconCaptures, falconArc } from '../../src/game/falcon';
 import type { Action, Level, Species } from '../../src/game/types';
@@ -194,6 +195,6 @@ describe('versioned woodland construction and persistence',()=>{
       expect(decodeSave(JSON.stringify(s))).toEqual(s);
       expect(decodeSave(JSON.stringify({...s,trip:{...trip,version:2}}))).toBeNull();
     }
-    const s=newGame('owl');s.snakes[0].heading={x:2,y:0};expect(decodeSave(JSON.stringify(s))).toBeNull();
+    const s=newGame('owl',{version:3,difficulty:1,seeds:[101,202,303]});s.snakes[0].heading={x:2,y:0};expect(decodeSave(JSON.stringify(s))).toBeNull();
   });
 });

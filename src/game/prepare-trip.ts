@@ -1,6 +1,6 @@
-import { generateWoodlandTrip } from './woodland-generator';
+import { generateCurrentWoodlandTrip } from './woodland-population';
 import { certifyTrip } from '../calibration/direct-viability';
-import { MAX_TRIP_LEVEL } from './generated';
+import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './generated';
 import type { GeneratedTrip, Species } from './types';
 
 export interface DirectRequest { species: Species; difficulty: number; baseSeed: number; exclude: number[] }
@@ -17,8 +17,8 @@ export function prepareTrip(request: DirectRequest): GeneratedTrip {
     const seeds = [0, 1, 2].map(i => (request.baseSeed + attempt * 104729 + i * 99991) >>> 0);
     if (seeds.some(seed => excluded.has(seed))) continue;
     try {
-      const trip: GeneratedTrip = { version: 3, difficulty: request.difficulty, seeds };
-      const maps = generateWoodlandTrip(request.species, request.difficulty, seeds);
+      const trip: GeneratedTrip = { version: CURRENT_TRIP_VERSION, difficulty: request.difficulty, seeds };
+      const maps = generateCurrentWoodlandTrip(request.species, request.difficulty, seeds);
       // Use real generated-trip state, including its deterministic prey phases.
       if (certifyTrip(maps, trip).status === 'survived') return trip;
     } catch { /* An invalid layout may be retried, never a measured difficulty miss. */ }

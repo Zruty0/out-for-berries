@@ -1,6 +1,6 @@
 # Direct-generator experiment
 
-Current new-trip generation is v3 woodland-roster-v1: see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species.
+Current new-trip generation is v4 woodland-roster-v2 (corrected predator counts; v3 woodland-roster-v1 stays frozen): see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species.
 
 Updated: 2026-12-27
 

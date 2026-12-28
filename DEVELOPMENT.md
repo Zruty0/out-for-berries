@@ -1,6 +1,6 @@
 # Development
 
-Current roster/terrain: WOODLAND-ROSTER.md. New trips are v3 woodland-roster-v1; the v2 direct-v6 generator remains frozen for saved runs. Five playable animals; no animal unlock mechanics.
+Current roster/terrain: WOODLAND-ROSTER.md. New trips are v4 woodland-roster-v2 (corrected predator counts); v3 woodland-roster-v1 stays frozen; the v2 direct-v6 generator remains frozen for saved runs. Five playable animals; no animal unlock mechanics.
 
 ## Run
 
@@ -75,7 +75,7 @@ No service worker in this prototype: a reload requests the latest deployment ins
 ## Generated trips / completion stars
 - Runtime: game/generated.ts resolves validated versioned seed triples; awards.ts computes exact thresholds/maxima. Legacy saves still use authored catalogs. Generated map roaming is independent of its position in the trip, preserving calibration certificates.
 - `fresh-trips.ts` owns on-demand generation/history/cancellation; `direct.worker.ts` calls `game/prepare-trip.ts`, using bounded structural and actual-engine escape checks only. No bot difficulty screening or certified stock in the live path. `trail-pool.ts` / `generation.worker.ts` remain historical code covered by legacy tests, not imported by the app.
-- Legacy trip metadata v2 maps to frozen direct-v6; v3 uses woodland-roster-v1, with map difficulties N/N+1/N+2; v1 still resolves the original generator. Selection is per species through highest completed+1 (cap98), derived from persistent earned stars; any medal qualifies. A recovered won save repairs missing award writes. Blocked storage retains this session's completions.
+- Legacy trip metadata v2 maps to frozen direct-v6; v3 uses frozen woodland-roster-v1; v4 uses woodland-roster-v2, with map difficulties N/N+1/N+2; v1 still resolves the original generator. Selection is per species through highest completed+1 (cap98), derived from persistent earned stars; any medal qualifies. A recovered won save repairs missing award writes. Blocked storage retains this session's completions.
 - New best-score keys use `out-for-berries:best:<species>:d<N>:v3`, isolating old scores. Existing `:d<N>:v1:star` awards carry forward; authored stars count as level-one completion. The save envelope/key remains v1. Each v2 map is weighted by its own difficulty only at final settlement, with unmultiplied death deductions and one rounding.
 - `campaign.test.ts` covers ascending live-state escape replay, growth boundaries, final-only weighted scoring, star/progression migration, storage denial, highest-level saves and worker history/cancellation. All historical direct-map checksums/witnesses still replay.
 - generated-trips.test.ts replays all 30 maximum-score witnesses in actual three-stage trips, validates saves/death/retry/best/star rules, and tests pool errors/history.

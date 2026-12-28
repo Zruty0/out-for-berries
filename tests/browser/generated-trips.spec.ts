@@ -51,7 +51,7 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button', { name: 'Go', exact: true }).click();
     await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
-    expect(before.trip?.version).toBe(3); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
+    expect(before.trip?.version).toBe(4); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
     expect(maximumScore(before)).toBeCloseTo(directScoreCeiling(species,5), 10);
     await expect(page.locator('#trail-number')).toHaveText('Level 5 · Trail 1 / 3');
     await expect(page.locator('#trail-name')).toHaveText('Woodland 5');

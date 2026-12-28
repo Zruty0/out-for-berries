@@ -36,7 +36,7 @@ export function decodeSave(raw: string): GameState | null {
     const v: unknown = JSON.parse(raw);
     if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl')) return null;
     if (v.trip !== undefined && !validTrip(v.trip)) return null;
-    if (['squirrel','fox','owl'].includes(String(v.species)) && v.trip?.version !== 3) return null;
+    if (['squirrel','fox','owl'].includes(String(v.species)) && (!v.trip || v.trip.version < 3)) return null;
     if (v.species === 'squirrel' ? typeof v.climbed !== 'boolean' || v.hidden !== false : v.climbed !== undefined) return null;
     const levels = levelsFor(v.species as Species | undefined, v.trip);
     if (!integer(v.levelIndex, levels.length - 1)) return null;
@@ -96,6 +96,11 @@ export function decodeSave(raw: string): GameState | null {
     if (state.hidden && tileAt(level, state.mouse) !== 'grass') return null;
     if (state.status !== 'caught' && state.snakes.some(s => same(s, state.mouse))) return null;
     if ([...visibleTiles(state)].some(k => !state.seen.includes(k))) return null;
+    // Preserve an old Fox trip while removing its obsolete Hide state, without spending a turn.
+    if (state.species === 'fox' && state.hidden) {
+      if (state.trip!.version >= 4) return null;
+      return structuredClone({ ...state, hidden: false, message: 'Listen for prey beyond the leaves.' });
+    }
     return structuredClone(state);
   } catch { return null; }
 }
