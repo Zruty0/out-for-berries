@@ -10,9 +10,9 @@ import { createEngine, key, newGame, passable, tileAt } from '../../src/game/eng
 import { decodeSave } from '../../src/game/storage';
 import type { Species } from '../../src/game/types';
 const seeds=[734111,734222,734333];
-const frozen:Record<Species,string>={mouse:'564848bf7878f4032af0c5f30774cfaed0e49c324c3afb4b8ffde45ce5770384',snake:'df26eaadfa02307547dfa7098dffa24bf43536abe10fd266e0ed9bc97766318f',squirrel:'af9a7532817f80ff3bc633640f09eececde5e0b9ba47d8e9cd1ba75e8a05431c',fox:'fb930da187bdbd00062fb373e696fa679833d9f91d2bbd2372c6642a7c1f240b',owl:'c77dd31724be0fd26dcb600c925cdae568cdb424651cd011057beb382d095ab0'};
+const frozen:Record<Exclude<Species,'rabbit'>,string>={mouse:'564848bf7878f4032af0c5f30774cfaed0e49c324c3afb4b8ffde45ce5770384',snake:'df26eaadfa02307547dfa7098dffa24bf43536abe10fd266e0ed9bc97766318f',squirrel:'af9a7532817f80ff3bc633640f09eececde5e0b9ba47d8e9cd1ba75e8a05431c',fox:'fb930da187bdbd00062fb373e696fa679833d9f91d2bbd2372c6642a7c1f240b',owl:'c77dd31724be0fd26dcb600c925cdae568cdb424651cd011057beb382d095ab0'};
 describe('versioned Mouse squeeze terrain',()=>{
-  for(const species of Object.keys(frozen) as Species[])it(`${species} v4 stays byte-for-byte frozen and resumable`,()=>{
+  for(const species of Object.keys(frozen) as Exclude<Species,'rabbit'>[])it(`${species} v4 stays byte-for-byte frozen and resumable`,()=>{
     const old=generateCurrentWoodlandTrip(species,1,seeds);
     expect(createHash('sha256').update(JSON.stringify(old)).digest('hex')).toBe(frozen[species]);
     const saved=newGame(species,{version:4,difficulty:1,seeds}),before=JSON.stringify(generatedLevels(species,saved.trip!));
@@ -27,7 +27,7 @@ describe('versioned Mouse squeeze terrain',()=>{
   for(const difficulty of [1,4,13,48,98])it(`Mouse level ${difficulty} always prepares three connected maps with early and spread squeeze opportunities`,()=>{
     for(const baseSeed of [1,7,101]){
       const trip=prepareTrip({species:'mouse',difficulty,baseSeed,exclude:[]}),maps=generateSqueezeWoodlandTrip('mouse',difficulty,trip.seeds),old=generateCurrentWoodlandTrip('mouse',difficulty,trip.seeds);
-      expect(trip.version).toBe(5);expect(validTrip(trip)).toBe(true);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+      expect(trip.version).toBe(6);expect(validTrip(trip)).toBe(true);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
       for(const [i,map] of maps.entries()){
         const level=map.level,before=old[i].level,gaps=squeezeGaps(level),dist=groundDistances(level),previous=groundDistances(before);
         expect(gaps.filter(g=>dist.has(key(g.a))&&dist.has(key(g.b))).length).toBeGreaterThanOrEqual(squeezeGapCount(level));

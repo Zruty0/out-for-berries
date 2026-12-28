@@ -45,9 +45,10 @@ export function decodeSave(raw: string): GameState | null {
   try {
     if (raw.length > 100_000) return null;
     const v: unknown = JSON.parse(raw);
-    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl')) return null;
+    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit')) return null;
     if (v.trip !== undefined && !validTrip(v.trip)) return null;
     if (['squirrel','fox','owl'].includes(String(v.species)) && (!v.trip || v.trip.version < 3)) return null;
+    if (v.species === 'rabbit' ? !v.trip || v.trip.version<6 || typeof v.boundRest!=='boolean' || v.hidden!==false || (v.turn===0&&v.boundRest) : v.boundRest!==undefined) return null;
     if (v.species === 'squirrel' ? typeof v.climbed !== 'boolean' || v.hidden !== false : v.climbed !== undefined) return null;
     const levels = levelsFor(v.species as Species | undefined, v.trip);
     if (!integer(v.levelIndex, levels.length - 1)) return null;

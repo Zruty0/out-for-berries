@@ -1,21 +1,21 @@
 import './style.css';
 import { GameSounds, soundForAction } from './sounds';
-import { canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
+import { boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun, unlockedLevel } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState, Species } from './game/types';
 import { spritesReady } from './sprites';
-import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl } from './render';
+import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl, drawRabbit } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
 import { completionStar, formatScore, starGlyphs, starLabel } from './game/awards';
 import { FreshTrips } from './fresh-trips';
 import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './game/generated';
 
-const ANIMALS = ['mouse','snake','squirrel','fox','owl'] as const;
+const ANIMALS = ['mouse','snake','squirrel','fox','owl','rabbit'] as const;
 const animalName = (species: Species = 'mouse'): string => species[0].toUpperCase()+species.slice(1);
-const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirrel, fox:drawFox, owl:drawOwl };
+const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirrel, fox:drawFox, owl:drawOwl, rabbit:drawRabbit };
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
 let storage: Store;
@@ -114,7 +114,7 @@ function renderTitle(): void {
       <button class="quiet wide" data-action="new">New trail</button>` : '<button class="primary wide" data-action="new">New trail <span aria-hidden="true">→</span></button>'}
     </div>
     <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${formatScore(best)}</strong></span>` : ''}</div>
-    <span class="prototype-label">Five woodland lives</span>
+    <span class="prototype-label">Six woodland lives</span>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
 }
@@ -138,6 +138,7 @@ function renderPlaying(): void {
         <button class="map-step" data-action="east" aria-label="Move east"></button>
         <button class="map-step" data-action="south" aria-label="Move south"></button>
         ${(state!.species??'mouse')==='mouse' ? ['northwest','northeast','southwest','southeast'].map(name=>`<button hidden class="map-step squeeze-target" data-action="${name}" aria-label="Squeeze ${name}"></button>`).join('') : ''}
+        ${isRabbit(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west']].map(([dx,dy,name])=>`<button hidden class="map-step bound-target" data-action="bound-target" data-dx="${dx}" data-dy="${dy}" aria-label="Bound ${name}"></button>`).join('') : ''}
         ${isSnake(state!) || isOwl(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west'],[-1,-1,'northwest'],[1,-1,'northeast'],[-1,1,'southwest'],[1,1,'southeast']].map(([dx,dy,name]) => `<button hidden class="map-step pounce-target" data-action="pounce-target" data-dx="${dx}" data-dy="${dy}" aria-label="${isOwl(state!) ? 'Swoop' : 'Pounce'} ${name}"></button>`).join('') : ''}
       </div>
     </div>
@@ -175,7 +176,8 @@ function updatePlaying(): void {
   threat.textContent = nearbyThreat(state) ? '⚠ A rustle nearby. Tread carefully.' : 'The woodland moves only when you do.';
   threat.classList.toggle('danger', nearbyThreat(state));
   const hide = $<HTMLButtonElement>('#hide');
-  hide.disabled = !canHide(state);
+  hide.disabled = !canHide(state);hide.hidden=isRabbit(state);
+  if(isRabbit(state))$('#map-hint').textContent=state.boundRest?'Catch your breath':'Bound · gold arrows';
   hide.setAttribute('aria-pressed', String(state.hidden));
   hide.innerHTML = state.hidden ? 'Stay hidden <small>Keep your cover</small>' : 'Hide <small>In grass only</small>';
   if (isSquirrel(state)) {
@@ -213,10 +215,11 @@ function redrawBoard(time = performance.now()): void {
   if (!state || screen !== 'run' || state.status !== 'playing') return;
   view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, reducedMotion: motion.matches });
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
-    const pouncing = button.dataset.action === 'pounce-target';
+    const bounding=button.dataset.action==='bound-target';
+    const pouncing = button.dataset.action === 'pounce-target' || bounding;
     const [dx, dy] = pouncing ? [Number(button.dataset.dx), Number(button.dataset.dy)] : moves[button.dataset.action!];
     const target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
-    const valid = pouncing ? !!strikePath(state, dx, dy) : canMove(state, dx, dy);
+    const valid = bounding ? !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : canMove(state, dx, dy);
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
     button.hidden = !valid || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
@@ -260,14 +263,15 @@ function renderBetween(): void {
   </section>`);
 }
 function renderCaught(): void {
+  const caughtBy=state!.snakes.find(p=>p.x===state!.mouse.x&&p.y===state!.mouse.y);
   shell(`<section class="chapter-card">
     <span class="eyebrow">A close encounter</span><div class="trail-glyph danger" aria-hidden="true">!</div>
     <h1>Caught in the open.</h1>
-    <p>The ${predatorName(state!)} found you.<br>Let’s try that trail another way.</p>
+    <p>The ${predatorName(state!,caughtBy)} found you.<br>Let’s try that trail another way.</p>
     <p class="muted">Your completed trails stay safe.</p>
     <button class="primary wide" data-action="retry">Try this trail again →</button>
     <button class="quiet wide" data-action="new">Start from the beginning</button>
-    <div class="note-card"><strong>A little field wisdom</strong><p>${isSquirrel(state!) ? 'Climb a tree to escape a fox. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
+    <div class="note-card"><strong>A little field wisdom</strong><p>${isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb a tree to escape a fox. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
   </section>`);
 }
 function renderWon(): void {
@@ -280,7 +284,7 @@ function renderWon(): void {
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${s.species ?? 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
     <div class="completion-award ${star}" role="img" aria-label="${starLabel(star)}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
     <div class="final-score"><span>Dinner is served${s.trip ? ' · Level ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
-    <div class="food-receipt">${isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
+    <div class="food-receipt">${isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
     <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
@@ -381,6 +385,7 @@ app.addEventListener('click', event => {
     const target = strikeTargets(state)[0];
     if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
   }
+  else if (action === 'bound-target' && event.detail === 0) perform({type:'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'climb' || action === 'descend' || action === 'listen' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
@@ -408,7 +413,7 @@ document.addEventListener('keydown', event => {
   }
   const direction: Record<string, string> = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east', w: 'north', s: 'south', a: 'west', d: 'east' };
   const d = direction[event.key] ?? direction[event.key.toLowerCase()];
-  if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; if (event.shiftKey) perform({ type: isOwl(state) ? 'swoop' : 'pounce', dx: dx * 2, dy: dy * 2 }); else directionInput(dx, dy); } }
+  if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; if (event.shiftKey) perform({ type: isRabbit(state) ? 'bound' : isOwl(state) ? 'swoop' : 'pounce', dx: dx * 2, dy: dy * 2 }); else directionInput(dx, dy); } }
   else if (event.key.toLowerCase() === 'h' || (event.key === ' ' && !(event.target instanceof HTMLButtonElement))) {
     event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? 'wait' : 'hide' });
   }
@@ -436,7 +441,8 @@ app.addEventListener('pointerup', event => {
   else {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
-    if (p && strikePath(state, p.x - state.mouse.x, p.y - state.mouse.y)) perform({ type: isOwl(state) ? 'swoop' : 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });
+    if(p&&boundPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});
+    else if (p && strikePath(state, p.x - state.mouse.x, p.y - state.mouse.y)) perform({ type: isOwl(state) ? 'swoop' : 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });
     else if(p&&Math.abs(p.x-state.mouse.x)===1&&Math.abs(p.y-state.mouse.y)===1&&canMove(state,p.x-state.mouse.x,p.y-state.mouse.y))directionInput(p.x-state.mouse.x,p.y-state.mouse.y);
     else { const direction = p && tapDirection(state.mouse, p); if (direction) perform({ type: 'move', ...direction }); }
   }

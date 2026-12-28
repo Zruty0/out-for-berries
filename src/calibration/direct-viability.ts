@@ -18,7 +18,7 @@ function flightStep(state:GameState,level:Level,danger:Set<string>):Point|null{
 /** Legacy route replay; v4 Owl uses bounded flight escape through committed danger. No difficulty measurement. */
 export function certifyTrip(maps: readonly DirectMap[], trip?: GeneratedTrip) {
   if (!maps.length || maps.some(m => m.species !== maps[0].species)) throw Error('Invalid trip catalog');
-  const engine = createEngine({ mouse: maps.map(m => m.level), snake: maps.map(m => m.level), squirrel: maps.map(m => m.level), fox: maps.map(m => m.level), owl: maps.map(m => m.level) });
+  const engine = createEngine({ mouse: maps.map(m => m.level), snake: maps.map(m => m.level), squirrel: maps.map(m => m.level), fox: maps.map(m => m.level), owl: maps.map(m => m.level), rabbit: maps.map(m => m.level) });
   let state = engine.newGame(maps[0].species, trip);
   const actions: Action[] = [];
   for (const [i, map] of maps.entries()) {
@@ -35,8 +35,12 @@ export function certifyTrip(maps: readonly DirectMap[], trip?: GeneratedTrip) {
       if(state.status==='playing')return {status:'uncertified',turns:actions.length,actions};
     } else {
     if (map.escapeRoute.length < 2) return { status: 'uncertified', turns: actions.length, actions };
-    for (const destination of map.escapeRoute.slice(1)) {
-      const action: Action = { type: 'move', dx: destination.x - state.mouse.x, dy: destination.y - state.mouse.y };
+    for (let j=1;j<map.escapeRoute.length;j++) {
+      const destination=map.escapeRoute[j],next=map.escapeRoute[j+1];
+      const bound=map.species==='rabbit'&&next&&engine.boundPath(state,next.x-state.mouse.x,next.y-state.mouse.y);
+      const action: Action = bound&&same(bound[0],destination) ? {type:'bound',dx:next.x-state.mouse.x,dy:next.y-state.mouse.y}
+        : { type: 'move', dx: destination.x - state.mouse.x, dy: destination.y - state.mouse.y };
+      if(action.type==='bound')j++;
       const result = engine.act(state, action); actions.push(action); state = result.state;
       if (!result.accepted || state.status === 'caught') return { status: 'uncertified', turns: actions.length, actions };
     }
@@ -47,5 +51,5 @@ export function certifyTrip(maps: readonly DirectMap[], trip?: GeneratedTrip) {
       state = next.state; actions.push(action);
     }
   }
-  return { status: state.status === 'won' ? 'survived' : 'uncertified', turns: actions.filter(a => a.type === 'move' || a.type === 'wait').length, actions };
+  return { status: state.status === 'won' ? 'survived' : 'uncertified', turns: actions.filter(a => a.type === 'move' || a.type === 'wait' || a.type === 'bound').length, actions };
 }

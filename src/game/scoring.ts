@@ -1,4 +1,5 @@
-import type { GameState, GeneratedTrip, Species } from './types';
+import type { FoodKind, GameState, GeneratedTrip, Species } from './types';
+import { rabbitInventory, rabbitProfile } from './rabbit-generator';
 import { woodlandInventory, woodlandProfile } from './woodland-generator';
 import { FOOD_KINDS, VALUES } from './food';
 
@@ -11,8 +12,8 @@ export const mapMultiplier = (trip: GeneratedTrip | undefined, index: number): n
 /** Seed-independent ceiling for validating new level records, without constructing maps. */
 export function directScoreCeiling(species: Species, level: number): number {
   return [0, 1, 2].reduce((sum, i) => {
-    const p = woodlandProfile(species, level + i);
-    const inventory = woodlandInventory(species,p.width,p.height);
+    const p = species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);
+    const inventory:Partial<Record<FoodKind,number>> = species==='rabbit' ? rabbitInventory(p.width,p.height) : woodlandInventory(species,p.width,p.height);
     return sum + FOOD_KINDS.reduce((n, kind) => n + (inventory[kind] ?? 0) * VALUES[kind], 0) * scoreMultiplier(level + i);
   }, 0);
 }

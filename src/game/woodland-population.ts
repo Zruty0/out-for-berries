@@ -6,7 +6,7 @@ export const POPULATION_VERSION = 'woodland-roster-v2';
 /** Counts are per map difficulty, not per three-map trip or predator species. */
 export function predatorCount(species: Species, difficulty: number): number {
   if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > 100) throw Error('Invalid woodland difficulty');
-  return species === 'mouse' || species === 'squirrel'
+  return species === 'mouse' || species === 'squirrel' || species === 'rabbit'
     ? 1 + Math.floor((difficulty - 1) / 3)
     : Math.floor((difficulty + 1) / 3);
 }

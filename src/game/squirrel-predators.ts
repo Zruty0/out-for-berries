@@ -61,7 +61,7 @@ export function moveSquirrelPredators(state: GameState, plans: SnakePlan[], leve
       animal.x=plan.to.x; animal.y=plan.to.y;
     }
     if (same(animal,state.mouse) && seenPredators.has(animal.id)) {
-      state.status='caught'; state.hidden=false; state.climbed=false;
+      state.status='caught'; state.hidden=false; if(state.species==='squirrel')state.climbed=false;
       state.message='Caught by '+(fox?'a fox':'an owl')+'. Your earlier trails are safe.'; return;
     }
     animal.alert=squirrelSees(state,animal,level,sight);

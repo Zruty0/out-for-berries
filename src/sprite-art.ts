@@ -9,6 +9,13 @@ export interface SpriteArt {
   keepParts?: boolean;
 }
 export const SPRITE_ART = {
+  rabbit: { file: 'rabbit.webp', crop: [140,240,670,550], contain: true },
+  shoots: { file: 'rabbit-foods.webp', crop: [100,80,380,410], contain: true },
+  clover: { file: 'rabbit-foods.webp', crop: [670,80,380,410], contain: true },
+  dandelion: { file: 'rabbit-foods.webp', crop: [1240,80,390,410], contain: true },
+  mushroom: { file: 'squirrel-foods.webp', crop: [100,80,380,410], contain: true },
+  acorn: { file: 'squirrel-foods.webp', crop: [670,80,380,410], contain: true },
+  berry: { file: 'squirrel-foods.webp', crop: [1240,80,390,410], contain: true },
   wolf: { file: 'wolf.webp', crop: [110, 210, 830, 620] },
   falcon: { file: 'falcon.webp', crop: [190, 185, 710, 690], contain: true },
   oak: { file: 'trees.webp', crop: [55, 35, 460, 510], contain: true },

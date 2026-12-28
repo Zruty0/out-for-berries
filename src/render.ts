@@ -1,4 +1,4 @@
-import { canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
+import { boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { drawSprite } from './sprites';
 import { rockSprite } from './sprite-art';
@@ -57,6 +57,19 @@ export function drawFox(ctx: CanvasRenderingContext2D, x: number, y: number, s: 
 export function drawOwl(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden=false, facing:Facing='left'): void {
   if (!drawSprite('owl',ctx,x,y,s,hidden,facing)) { ellipse(ctx,x,y,s*.25,s*.38,'#a8b1a6'); ellipse(ctx,x-s*.1,y-s*.15,s*.04,s*.05,'#ecc86e'); ellipse(ctx,x+s*.1,y-s*.15,s*.04,s*.05,'#ecc86e'); }
 }
+export function drawRabbit(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void {
+  if(drawSprite('rabbit',ctx,x,y,s,hidden,facing))return;
+  ctx.save();ctx.translate(x,y);ctx.scale(facing==='right'?-1:1,1);
+  ellipse(ctx,0,s*.12,s*.32,s*.22,'#c7d4da');ellipse(ctx,-s*.23,0,s*.15,s*.17,'#e6ecdf');
+  ellipse(ctx,-s*.25,-s*.26,s*.06,s*.22,'#c7d4da',-.15);ellipse(ctx,-s*.10,-s*.24,s*.06,s*.22,'#c7d4da',.15);
+  ellipse(ctx,-s*.29,-s*.035,s*.025,s*.03,'#20352d');ctx.restore();
+}
+function drawForage(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,kind:'shoots'|'clover'|'dandelion'='clover'):void {
+  if(drawSprite(kind,ctx,x,y,s*.72))return;
+  if(kind==='dandelion')ellipse(ctx,x,y-s*.1,s*.18,s*.18,'#efc63d');
+  else for(const dx of [-.12,0,.12])ellipse(ctx,x+s*dx,y,s*.1,s*.19,'#b9d67a',dx*3);
+  ctx.fillStyle='#b9d67a';ctx.fillRect(x-s*.025,y,s*.05,s*.25);
+}
 function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   ctx.fillStyle='#a58253'; ctx.fillRect(x-s*.065,y-s*.02,s*.13,s*.42);
   ellipse(ctx,x-s*.16,y-s*.10,s*.24,s*.22,'#547844');
@@ -64,11 +77,13 @@ function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   ellipse(ctx,x,y-s*.23,s*.24,s*.20,'#83a05a');
 }
 function drawAcorn(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  if(drawSprite('acorn',ctx,x,y,s*.65))return;
   ellipse(ctx,x,y+s*.07,s*.14,s*.18,'#dba65f');
   ellipse(ctx,x,y-s*.08,s*.18,s*.09,'#91653e');
   ctx.fillStyle='#d3b788'; ctx.fillRect(x-s*.025,y-s*.22,s*.05,s*.09);
 }
 function drawMushroom(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  if(drawSprite('mushroom',ctx,x,y,s*.65))return;
   ctx.fillStyle='#ead4aa'; ctx.fillRect(x-s*.06,y-s*.02,s*.12,s*.25);
   ellipse(ctx,x,y-s*.07,s*.23,s*.14,'#c78b68');
   ellipse(ctx,x-s*.08,y-s*.12,s*.04,s*.025,'#f2d6a7');
@@ -150,6 +165,7 @@ function drawRaccoon(ctx: CanvasRenderingContext2D, x: number, y: number, s: num
   awareness(ctx, x, y, s, plan.seesMouse, '#ffe3d6');
 }
 function drawBerry(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  if(drawSprite('berry',ctx,x,y,s*.65))return;
   ellipse(ctx, x + s * .07, y - s * .18, s * .12, s * .05, '#adc77e', -.5);
   ellipse(ctx, x - s * .08, y - s * .02, s * .12, s * .12, '#d6758d');
   ellipse(ctx, x + s * .08, y, s * .12, s * .12, C.berry);
@@ -212,7 +228,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const { tile, cols, rows, cameraX, cameraY, left, top } = view;
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
-  const landings = new Set(strikeTargets(state).map(key));
+  const landings = new Set((isRabbit(state)?boundTargets(state):strikeTargets(state)).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -259,6 +275,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
         }
         if (lit) {
           const food = state.food.find(f => f.x === p.x && f.y === p.y);
+          if(food?.kind==='shoots'||food?.kind==='clover'||food?.kind==='dandelion')drawForage(ctx,cx,cy,tile,food.kind);
           if (food?.kind === 'acorn') drawAcorn(ctx,cx,cy,tile);
           if (food?.kind === 'mushroom') drawMushroom(ctx,cx,cy,tile);
           if (food?.kind === 'egg') drawEgg(ctx, cx, cy, tile);
@@ -336,6 +353,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
       ctx.strokeStyle='#f5df9f'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(mx-tile*.25,my+tile*.25); ctx.lineTo(mx+tile*.25,my+tile*.25); ctx.stroke();
     }
   }
+  else if (isRabbit(state)) drawRabbit(ctx,mx,my,tile,false,state.facing);
   else if (isFox(state)) drawFox(ctx,mx,my,tile,state.hidden,state.facing);
   else if (isOwl(state)) drawOwl(ctx,mx,my,tile,false,state.facing);
   else if (isSnake(state)) drawPlayerSnake(ctx, mx, my, tile * CREATURE_SCALE.snakePlayer, state.hidden, state.facing);
@@ -343,8 +361,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   return view;
 }
 export function drawNest(canvas: HTMLCanvasElement, complete: boolean, species: Species = 'mouse'): void {
-  const animal = species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
-  const dinner = species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
+  const animal = species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
+  const dinner = species === 'rabbit' ? (ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s) : species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
   const ctx = canvas.getContext('2d')!;
   canvas.width = 900; canvas.height = 390;
   ctx.clearRect(0, 0, 900, 390);
