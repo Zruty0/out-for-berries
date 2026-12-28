@@ -137,7 +137,7 @@ function renderPlaying(): void {
         <button class="map-step" data-action="west" aria-label="Move west"></button>
         <button class="map-step" data-action="east" aria-label="Move east"></button>
         <button class="map-step" data-action="south" aria-label="Move south"></button>
-        ${isSnake(state!) || isOwl(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west'],[-1,-1,'northwest'],[1,-1,'northeast'],[-1,1,'southwest'],[1,1,'southeast']].map(([dx,dy,name]) => `<button hidden class="map-step pounce-target" data-action="pounce-target" data-dx="${dx}" data-dy="${dy}" aria-label="Pounce ${name}"></button>`).join('') : ''}
+        ${isSnake(state!) || isOwl(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west'],[-1,-1,'northwest'],[1,-1,'northeast'],[-1,1,'southwest'],[1,1,'southeast']].map(([dx,dy,name]) => `<button hidden class="map-step pounce-target" data-action="pounce-target" data-dx="${dx}" data-dy="${dy}" aria-label="${isOwl(state!) ? 'Swoop' : 'Pounce'} ${name}"></button>`).join('') : ''}
       </div>
     </div>
   </div>
@@ -183,6 +183,7 @@ function updatePlaying(): void {
     hide.innerHTML=state.climbed?'Descend <small>Back to ground</small>':'Climb <small>At a tree</small>';
   } else if (isOwl(state)) {
     const ready=strikeTargets(state).length>0; hide.disabled=true; hide.classList.add('pounce-indicator');hide.dataset.ready=String(ready);
+    hide.removeAttribute('aria-pressed');
     hide.innerHTML='Swoop <small>'+(ready?'Ready':'Stay unseen')+'</small>';
     $('#map-hint').textContent=ready?'Swoop ready · gold arrows on prey':'Approach unseen to swoop';
   }

@@ -48,7 +48,7 @@ test('unseen owl Swoop uses a gold target and survives reload with its catch',as
   expect(chosen).toBeDefined();const {state,dx,dy}=chosen!;
   await resume(page,state);
   const target=page.locator('[data-action="pounce-target"][data-dx="'+dx+'"][data-dy="'+dy+'"]');
-  await expect(target).toBeVisible();await page.screenshot({path:info.outputPath('owl-swoop.png'),fullPage:true});
+  await expect(target).toBeVisible();await expect(target).toHaveAccessibleName(/^Swoop /);await page.screenshot({path:info.outputPath('owl-swoop.png'),fullPage:true});
   if(info.project.use.hasTouch)await target.tap();else await target.click();
   const expected=act(state,{type:'swoop',dx,dy}).state;
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
