@@ -202,7 +202,7 @@ function updatePlaying(): void {
   const canvas = $<HTMLCanvasElement>('#board');
   canvas.setAttribute('aria-label', `Woodland map. ${animalName(state.species)} at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${state.climbed ? 'Climbed.' : state.hidden ? 'Hidden.' : ''}`);
   const visible = visibleTiles(state);
-  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p=>visibleAnimal(state!,state!.prey?.find(a=>a.id===p.id)??p.from,visible)).filter(p => !isFox(state!) || !state!.prey?.find(a=>a.id===p.id)?.climbed).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle' : p.kind + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.seesPlayer ? 'sees you' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.filter(s=>visibleAnimal(state!,s,visible)).map(s => {
+  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p=>visibleAnimal(state!,state!.prey?.find(a=>a.id===p.id)??p.from,visible)).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle' : p.kind + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.seesPlayer ? 'sees you' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.filter(s=>visibleAnimal(state!,s,visible)).map(s => {
     const plan = plans.find(p => p.id === s.id)!;
     const sweep = plan.danger?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
     const arc=plan.arc?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');

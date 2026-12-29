@@ -51,6 +51,9 @@ export function drawSquirrel(ctx: CanvasRenderingContext2D, x: number, y: number
   ellipse(ctx,-s*.26,-s*.15,s*.05,s*.11,'#c87b43');
   ellipse(ctx,-s*.28,-s*.03,s*.025,s*.025,'#273c30'); ctx.restore();
 }
+function drawClimbedIndicator(ctx:CanvasRenderingContext2D,x:number,y:number,s:number):void {
+  ctx.strokeStyle='#f5df9f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-s*.25,y+s*.25);ctx.lineTo(x+s*.25,y+s*.25);ctx.stroke();
+}
 export function drawFox(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden=false, facing:Facing='left'): void {
   if (!drawSprite('fox',ctx,x,y,s,hidden,facing)) drawSquirrel(ctx,x,y,s,hidden,facing);
 }
@@ -319,7 +322,6 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     else drawSnake(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true, state.snakes.find(s => s.id === plan.id)?.facing);
   }
   for (const plan of preyPlans) {
-    if (isFox(state) && state.prey?.find(p=>p.id===plan.id)?.climbed) continue;
     if (!visibleAnimal(state,state.prey?.find(p=>p.id===plan.id)??plan.from,visible)) continue;
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
     if (plan.kind === 'beetle') { drawBeetle(ctx, cx, cy, tile, state.beetles.find(b => b.id === plan.id)?.facing); continue; }
@@ -329,6 +331,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     else if (plan.kind === 'snake') drawPlayerSnake(ctx,cx,cy,tile*.65,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey, false, state.prey?.find(p => p.id === plan.id)?.facing);
     else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey, state.prey?.find(p => p.id === plan.id)?.facing);
+    if(plan.kind==='squirrel'&&state.prey?.find(p=>p.id===plan.id)?.climbed)drawClimbedIndicator(ctx,cx,cy,tile);
     awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
   }
   for(const p of rustles(state)){
@@ -351,9 +354,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   ctx.beginPath(); ctx.roundRect(mx - tile * .44, my - tile * .44, tile * .88, tile * .88, 8); ctx.stroke(); ctx.setLineDash([]);
   if (isSquirrel(state)) {
     drawSquirrel(ctx,mx,my+(state.climbed ? -tile*.15 : tile*.10),tile*.86,false,state.facing);
-    if (state.climbed) {
-      ctx.strokeStyle='#f5df9f'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(mx-tile*.25,my+tile*.25); ctx.lineTo(mx+tile*.25,my+tile*.25); ctx.stroke();
-    }
+    if (state.climbed) drawClimbedIndicator(ctx,mx,my,tile);
   }
   else if (isRabbit(state)) drawRabbit(ctx,mx,my,tile,false,state.facing);
   else if (isFox(state)) drawFox(ctx,mx,my,tile,state.hidden,state.facing);
