@@ -1,6 +1,6 @@
 # Direct-generator experiment
 
-Current new-trip generation is v7 meadow-rabbit-v2 (thinner, higher-value Rabbit forage; terrain/actors and other species unchanged; v1–v6 generators stay frozen): see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species. They also predate the global pre-action-visibility capture safety rule, NPC Snake Ambush/slower movement and Mouse Squeeze: historical difficulty measurements remain historical, while historical map geometry/checksums are unchanged. V5 Mouse terrain and v6/v7 Rabbit are also outside those measurements. Reproduce old behavioral experiments from their historical commits, not the current engine.
+Current new-trip generation is v8 woodland-wildlife-v1 (expanded predator/prey species within existing actor slots and food budgets; v1–v7 generators stay frozen): see WOODLAND-ROSTER.md. The direct-v6 implementation/evidence below remains frozen for v2 saved trips and historical research; its reliability figures do not measure the new forests/species. They also predate the global pre-action-visibility capture safety rule, NPC Snake Ambush/slower movement and Mouse Squeeze: historical difficulty measurements remain historical, while historical map geometry/checksums are unchanged. V5 Mouse terrain, v6/v7 Rabbit and v8 wildlife are also outside those measurements. Reproduce old behavioral experiments from their historical commits, not the current engine.
 
 Updated: 2026-12-27
 
