@@ -41,13 +41,13 @@ async function resume(page:Page,state:GameState){
 }
 const direction=(dx:number,dy:number)=>dx>0?'east':dx<0?'west':dy>0?'south':'north';
 
-test('seven explicit animal choices, native Rabbit worker, finite forage and 320px accessibility',async({page},info)=>{
+test('nine explicit animal choices, native Rabbit worker, finite forage and 320px accessibility',async({page},info)=>{
   await artProbe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
-  await expect(page.locator('.species-picker button')).toHaveCount(7);await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator('.species-picker button')).toHaveCount(9);await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.screenshot({path:info.outputPath('rabbit-chooser-320.png'),fullPage:true});
   await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(9);expect(state.boundRest).toBe(false);
+  const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(10);expect(state.boundRest).toBe(false);
   expect(state.food).toHaveLength(42);expect(state.food.every(f=>levelOf(state).tiles[f.y][f.x]==='grass')).toBe(true);
   await expect(page.getByRole('button',{name:/^(Hide|Climb|Pounce|Swoop|Graze)/})).toHaveCount(0);
   await expect(page.locator('.bound-target:visible')).not.toHaveCount(0);
