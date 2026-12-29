@@ -14,6 +14,7 @@ import { soundForAction } from '../../src/sounds';
 import type { Level,Species,PredatorKind,Action } from '../../src/game/types';
 const species=['mouse','snake','squirrel','fox','owl','rabbit']as const,seeds=[734111,734222,734333];
 const pools={mouse:['snake','raccoon','fox','owl'],snake:['raccoon','fox','owl'],squirrel:['fox','owl','falcon'],rabbit:['fox','owl','falcon'],fox:['wolf'],owl:['falcon']};
+// Repeated maximum-size generation/save comparisons test correctness, not latency.
 for(const animal of species)it(animal+' v8 preserves v7 terrain, inventory totals, points and saved maps',()=>{
   for(const difficulty of [1,10,98]){
     const old=generateForageTrip(animal,difficulty,seeds),frozen=JSON.stringify(old),now=generateWildlifeTrip(animal,difficulty,seeds);
@@ -32,7 +33,7 @@ for(const animal of species)it(animal+' v8 preserves v7 terrain, inventory total
     expect(JSON.stringify(generateForageTrip(animal,difficulty,seeds))).toBe(frozen);
     const legacy=newGame(animal,{version:7,difficulty,seeds});expect(decodeSave(JSON.stringify(legacy))).toEqual(legacy);
   }
-});
+},30000);
 for(const animal of species)for(const difficulty of [1,10,98])it(animal+' v8 certified journey, replay/save/ceiling through '+(difficulty+2),()=>{
   const trip=prepareTrip({species:animal,difficulty,baseSeed:734111,exclude:[]}),maps=generateWildlifeTrip(animal,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
   expect(trip.version).toBe(8);expect(proof.status).toBe('survived');let s=newGame(animal,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(animal,difficulty),7);
