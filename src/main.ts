@@ -169,8 +169,9 @@ function updatePlaying(): void {
   if (isSnake(state)) {
     const charged = canPounce(state), ready = strikeTargets(state).length > 0, charge = state.stillTurns ?? 0, button = $<HTMLButtonElement>('#pounce');
     button.disabled = !ready; button.dataset.ready = String(ready);
-    button.setAttribute('aria-label', 'Pounce charge ' + charge + ' of 2. ' + (ready ? 'Ready.' : charged ? 'No target in reach.' : 'Wait or hide to charge.'));
-    button.innerHTML = 'Pounce <small>' + (ready ? 'Ready · 2/2' : charged ? 'No target · 2/2' : 'Wait/Hide ' + charge + '/2') + '</small>';
+    const caption=ready?'Ready · 2/2':charged?'No target · 2/2':'Wait/Hide '+charge+'/2';
+    button.setAttribute('aria-label','Pounce '+caption);
+    button.innerHTML = 'Pounce <small>' + caption + '</small>';
     $('#map-hint').textContent = ready ? 'Pounce ready · gold arrows on food' : charged ? 'No pounce target in reach' : 'Pounce: Wait/Hide ' + charge + '/2';
   }
   const threat = $('#threat');
