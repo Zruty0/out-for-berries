@@ -99,6 +99,25 @@ it('pending plan and cooldown survive saved old/current Fox trips; malformed ove
     const next=act(d,{type:'wait'}).state;expect(decodeSave(JSON.stringify(next))).toEqual(next);
   }
 });
+it('Distract ignores Fox, not a nearby exposed Snake threat',()=>{
+  const {level,engine,start}=fixture();level.prey=[{id:'m',kind:'mouse',x:9,y:7},{id:'s',kind:'snake',x:9,y:9}];level.tiles[7][10]='rock';
+  const s=start();s.turn=1;expect(engine.planPrey(s).find(p=>p.id==='m')!.to).toEqual({x:9,y:6});
+  const d=engine.act(s,{type:'distract',id:'m',actor:'prey'}).state;
+  expect(engine.planPrey(d).find(p=>p.id==='m')!.to).toEqual({x:8,y:7});
+});
+it('distracting a boxed mouse does not cancel another Snake\'s committed meal',()=>{
+  const {level,engine,start}=fixture();level.prey=[{id:'m',kind:'mouse',x:8,y:7},{id:'s',kind:'snake',x:9,y:7}];level.beetles=[{id:'north',x:8,y:6},{id:'south',x:8,y:8}];
+  const s=start(),before=engine.planPrey(s).find(p=>p.id==='s'&&p.kind==='snake')!;expect(before.ambush?.victimId).toBe('m');
+  const d=engine.act(s,{type:'distract',id:'m',actor:'prey'}).state;expect(d.distracted).toBeDefined();
+  expect(engine.planPrey(d).find(p=>p.kind==='snake')).toEqual(before);
+  const next=engine.act(d,{type:'wait'}).state;expect(next.prey!.some(p=>p.id==='m')).toBe(false);expect(next.preyReturns!.map(p=>p.id)).toContain('m');expect(next.levelScore).toBe(0);
+});
+it('distracting stationary prey gives no immunity to a committed Falcon capture',()=>{
+  const {level,engine,start}=fixture();level.start={x:8,y:5};level.tiles[7][7]='rock';level.prey=[{id:'m',kind:'mouse',x:8,y:7}];level.beetles=[{id:'n',x:8,y:6},{id:'s',x:8,y:8}];level.snakes=[{id:'f',kind:'falcon',start:{x:9,y:7},patrol:[{x:9,y:7},{x:4,y:7}]}];
+  const s=start();s.snakes[0].heading={x:-1,y:0};s.snakes[0].flightSteps=2;const before=engine.planSnakes(s)[0];expect(before.path).toContainEqual({x:8,y:7});
+  const d=engine.act(s,{type:'distract',id:'m',actor:'prey'}).state;expect(d.distracted).toBeDefined();expect(engine.planSnakes(d)[0]).toEqual(before);
+  const next=engine.act(d,{type:'wait'}).state;expect(next.status).toBe('playing');expect(next.prey).toEqual([]);expect(next.preyReturns!.map(p=>p.id)).toContain('m');expect(next.levelScore).toBe(0);
+});
 for(const species of ['fox','raccoon']as const)it(species+' mixed actions retain occupancy, inventory and reload state',()=>{
   let s=newGame(species,prepareTrip({species,difficulty:10,baseSeed:734111,exclude:[]})),random=17;
   for(let i=0;i<160&&s.status!=='won';i++){

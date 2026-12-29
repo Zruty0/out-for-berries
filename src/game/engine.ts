@@ -341,7 +341,8 @@ function distractedPlans(state:GameState):{predators:SnakePlan[];prey:PreyPlan[]
       :!changed.ambush&&!animal?.climbed&&!(changed as PreyPlan).climbed
         &&(changed.kind!=='beetle'||(state.turn+1)%2!==0)&&(changed.kind!=='lizard'||(state.turn+1)%3!==0)&&(changed.kind!=='snake'||(state.turn+1)%2!==0);
     if(allowed){
-      const options=neighbors(changed.from).filter(p=>(changed.kind==='owl'?owlPassable(level,p):passable(level,p))&&tileAt(level,p)!=='exit'&&!blocked.has(key(p)));
+      const threat=changed.kind==='mouse'?(state.prey??[]).filter(p=>p.kind==='snake'&&!p.ambush&&squareDistance(p,changed.from)<=2&&lineOfSight(level,p,changed.from)).sort((a,b)=>distance(a,changed.from)-distance(b,changed.from))[0]:undefined;
+      const options=neighbors(changed.from).filter(p=>(changed.kind==='owl'?owlPassable(level,p):passable(level,p))&&tileAt(level,p)!=='exit'&&!blocked.has(key(p))&&(!threat||distance(p,threat)>distance(changed.from,threat)));
       const alternatives=options.filter(p=>!oldHeading||!same({x:p.x-changed.from.x,y:p.y-changed.from.y},oldHeading));
       const choice=changed.to&&alternatives.some(p=>same(p,changed.to!))?changed.to:alternatives[0]
         ??(changed.to&&options.some(p=>same(p,changed.to!))?changed.to:options[0])??null;
@@ -352,6 +353,8 @@ function distractedPlans(state:GameState):{predators:SnakePlan[];prey:PreyPlan[]
   // The target can stop/descend instead of vacating its old cell. Cancel conflicting commitments, never retarget them.
   const held=new Set([changed.to??changed.from,...(changed.path??[])].map(key));
   for(const plan of otherPlans){
+    // Existing predation is not an occupancy conflict: Distract grants no protection from other hunters.
+    if(d.actor==='prey'&&(plan.kind==='falcon'||'seesPlayer'in plan&&plan.ambush?.victimId===d.id))continue;
     const path=plan.path??(plan.to?[plan.to]:[]),collision=path.findIndex(p=>held.has(key(p)));
     if(collision>=0){
       // A cancelled Falcon pass holds its momentum; it must not invent a new destination arc.
