@@ -271,7 +271,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
-        if (lit && ((!options.boundSelected&&canMove(state,dx,dy))||bounds.has(k))) {
+        if (lit && !options.distractSelected && ((!options.boundSelected&&canMove(state,dx,dy))||bounds.has(k))) {
           ctx.fillStyle = options.boundSelected&&bounds.has(k) ? 'rgba(219,231,153,.20)' : 'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
           drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);

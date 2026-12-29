@@ -354,7 +354,8 @@ function distractedPlans(state:GameState):{predators:SnakePlan[];prey:PreyPlan[]
   for(const plan of otherPlans){
     const path=plan.path??(plan.to?[plan.to]:[]),collision=path.findIndex(p=>held.has(key(p)));
     if(collision>=0){
-      plan.path=path.slice(0,collision);plan.to=plan.path.at(-1)??null;
+      // A cancelled Falcon pass holds its momentum; it must not invent a new destination arc.
+      plan.path=plan.kind==='falcon'?[]:path.slice(0,collision);plan.to=plan.path.at(-1)??null;
       if('seesMouse'in plan){plan.danger=plan.path;plan.arc=[];plan.braking=false;}
     }
   }

@@ -25,6 +25,7 @@ for(const version of [3,8,9]as const)for(const input of ['pointer','Enter','Spac
   await page.getByRole('button',{name:/^Distract/}).click();expect(await saved(page)).toEqual(state);
   const button=page.locator('.distract-target').and(page.locator('[data-id='+JSON.stringify(id)+']'));
   await expect(button).toBeVisible();await expect(button).toHaveAccessibleName(/Distract mouse at column/);
+  if(version===9&&input==='pointer')await page.screenshot({path:info.outputPath('fox-distract-targets.png'),fullPage:true});
   if(input==='pointer'){if(info.project.use.hasTouch)await button.tap();else await button.click();}else{await button.focus();await page.keyboard.press(input);}
   const expected=act(state,{type:'distract',id,actor}).state;expect(await saved(page)).toEqual(expected);expect(expected.turn).toBe(state.turn);
   expect(planPrey(expected).find(p=>p.id===id)!.to).not.toEqual(planPrey(state).find(p=>p.id===id)!.to);
@@ -48,6 +49,12 @@ test('Fox can redirect a visible Wolf without advancing it or receiving collisio
   const wolf=state.snakes.find(p=>p.id===id)!,dx=wolf.x-state.mouse.x,dy=wolf.y-state.mouse.y;await page.keyboard.press(dx===1?'ArrowRight':dx===-1?'ArrowLeft':dy===1?'ArrowDown':'ArrowUp');
   const caught=act(expected,{type:'move',dx,dy}).state;expect(await saved(page)).toEqual(caught);expect(caught.status).toBe('caught');await expect(page.getByRole('button',{name:/Try this trail again/})).toBeVisible();
   await page.screenshot({path:info.outputPath('distract-no-immunity.png'),fullPage:true});
+});
+test('another-tab conflict prevents free Distract from overwriting the saved trip',async({page})=>{
+  const {state,id}=foxDistractScene();await resume(page,state);await page.getByRole('button',{name:/^Distract/}).click();
+  await page.evaluate(key=>dispatchEvent(new StorageEvent('storage',{key,newValue:'another save'})),SAVE_KEY);
+  await page.locator('.distract-target').and(page.locator('[data-id='+JSON.stringify(id)+']')).click();expect(await saved(page)).toEqual(state);
+  await expect(page.locator('#storage-warning-text')).toContainText('Another tab changed');
 });
 test('legacy Listen markers migrate away without revealing terrain or losing the Fox trip',async({page})=>{
   const {state}=foxDistractScene(8),old={...state,heard:[{...state.prey![0]}]};const restored=decodeSave(JSON.stringify(old))!;expect(restored.heard).toBeUndefined();expect(restored.seen).toEqual(state.seen);
