@@ -10,10 +10,12 @@ export function huntPreySees(state:GameState,prey:Prey,level:Level,sight:Sight):
   if(prey.kind==='squirrel'&&prey.climbed)return squareDistance(prey,state.mouse)<=5;
   return squareDistance(prey,state.mouse)<=2 && sight(level,prey,state.mouse);
 }
-export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predators:SnakePlan[]):PreyPlan[]{
-  const animals=structuredClone(state.prey??[]).sort((a,b)=>Number(b.kind==='snake')-Number(a.kind==='snake')), plans:PreyPlan[]=[],claimed=new Set<string>();
+export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predators:SnakePlan[],ignorePlayerId?:string):PreyPlan[]{
+  const animals:(Omit<Prey,'kind'>&{kind:Prey['kind']|'beetle'})[]=structuredClone(state.prey??[]).sort((a,b)=>Number(b.kind==='snake')-Number(a.kind==='snake'));
+  animals.push(...state.beetles.map(p=>({...p,kind:'beetle' as const})));
+  const plans:PreyPlan[]=[],claimed=new Set<string>();
   for(const [i,p] of animals.entries()){
-    const from={x:p.x,y:p.y}, seesPlayer=huntPreySees(state,p,level,sight), path:Point[]=[];
+    const from={x:p.x,y:p.y}, seesPlayer=p.kind!=='beetle'&&p.id!==ignorePlayerId&&huntPreySees(state,p as Prey,level,sight), path:Point[]=[];
     if(p.kind==='rabbit'){
       const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
       const legal=(q:Point)=>passable(level,q)&&!blocked.has(key(q));
@@ -54,11 +56,11 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
     const fleeFrom=[...(seesPlayer?[state.mouse]:[]),...snakeThreats].sort((a,b)=>distance(p,a)-distance(p,b))[0];
     let climbed=p.climbed;
     if(p.kind==='squirrel'&&p.climbed){
-      if(state.species==='owl'&&seesPlayer || squareDistance(p,state.mouse)>5)climbed=false;
+      if(p.id===ignorePlayerId || state.species==='owl'&&seesPlayer || squareDistance(p,state.mouse)>5)climbed=false;
     }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&(state.species==='fox'&&seesPlayer || !seesPlayer&&(state.turn+i)%7===0))climbed=true;
     else{
       const blocked=new Set([...animals.filter(a=>a.id!==p.id),...state.snakes,...predators.flatMap(a=>a.to?[a.to]:[]),...level.exits,state.mouse].map(key));
-      const moves=p.kind==='lizard'?((state.turn+1)%3===0?0:1):state.species==='owl'&&(state.turn+1)%4===0?2:1;
+      const moves=p.kind==='beetle'?((state.turn+1)%2===0?0:1):p.kind==='lizard'?((state.turn+1)%3===0?0:1):state.species==='owl'&&(state.turn+1)%4===0?2:1;
       for(let n=0;n<moves;n++){
         const options=neighbors(p).filter(q=>passable(level,q)&&!blocked.has(key(q)));
         if(!options.length)break;

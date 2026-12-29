@@ -2,7 +2,7 @@ export interface Point { x: number; y: number }
 export type Facing = 'left' | 'right';
 export interface FacingPoint extends Point { facing?: Facing }
 export type Tile = 'ground' | 'grass' | 'rock' | 'exit' | 'tree';
-export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit';
+export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit' | 'raccoon';
 export type PredatorKind = 'snake' | 'raccoon' | 'fox' | 'owl' | 'wolf' | 'falcon';
 export type TreeKind = 'oak' | 'pine' | 'birch';
 export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit';
@@ -53,7 +53,7 @@ export interface Level {
 export type Status = 'playing' | 'caught' | 'between' | 'won';
 export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState {
   version: 1;
@@ -70,7 +70,9 @@ export interface GameState {
   facing?: Facing;
   hidden: boolean;
   climbed?: boolean;
-  heard?: Point[];
+  heard?: Point[]; // Legacy Listen saves only.
+  distractReadyTurn?: number;
+  distracted?: { id:string; actor:'predator'|'prey'|'beetle' };
   turn: number;
   retries: number;
   food: Food[];
@@ -90,7 +92,8 @@ export type Action =
   | { type: 'hide' }
   | { type: 'climb' }
   | { type: 'descend' }
-  | { type: 'listen' }
+  | { type: 'listen' } // Retired; rejected by the live engine.
+  | { type: 'distract'; id:string; actor:'predator'|'prey'|'beetle' }
   | { type: 'swoop'; dx: number; dy: number }
   | { type: 'retry' }
   | { type: 'continue' };

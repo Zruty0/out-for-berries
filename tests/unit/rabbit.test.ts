@@ -103,7 +103,7 @@ describe('current meadow trips, saves and accounting',()=>{
   });
   for(const difficulty of [1,4,13,48,98])it('grass-only distributed forage, fixed counts and engine escape through '+difficulty+'/+1/+2',()=>{
     const trip=prepareTrip({species:'rabbit',difficulty,baseSeed:734111,exclude:[]}),maps=generateMeadowTrip('rabbit',difficulty,trip.seeds);
-    expect(trip.version).toBe(8);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+    expect(trip.version).toBe(9);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
     expect(generateMeadowTrip('rabbit',difficulty,trip.seeds)).toEqual(maps);expect(generatedLevels('rabbit',trip)).toEqual(maps.map(m=>m.level));
     for(const map of maps){const l=map.level,inventory=rabbitInventory(l.width,l.height),reachable=groundDistances(l),sectors=new Set<string>();
       expect(l.food.length).toBe(inventory.shoots+inventory.clover+inventory.dandelion);expect(l.beetles).toEqual([]);expect(l.prey).toBeUndefined();

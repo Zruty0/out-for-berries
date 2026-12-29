@@ -36,7 +36,7 @@ for(const animal of species)it(animal+' v8 preserves v7 terrain, inventory total
 },30000);
 for(const animal of species)for(const difficulty of [1,10,98])it(animal+' v8 certified journey, replay/save/ceiling through '+(difficulty+2),()=>{
   const trip=prepareTrip({species:animal,difficulty,baseSeed:734111,exclude:[]}),maps=generateWildlifeTrip(animal,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
-  expect(trip.version).toBe(8);expect(proof.status).toBe('survived');let s=newGame(animal,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(animal,difficulty),7);
+  expect(trip.version).toBe(9);expect(proof.status).toBe('survived');let s=newGame(animal,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(animal,difficulty),7);
   for(const a of proof.actions){const next=act(s,a);expect(next.accepted).toBe(true);s=next.state;expect(decodeSave(JSON.stringify(s))).toEqual(s);}
   expect(s.status).toBe('won');expect(rawCollected(s)).toBe(s.completed.reduce((n,r)=>n+r.score,0));expect(completionStar(s)).not.toBeNull();
 },30000);
@@ -119,9 +119,9 @@ for(const animal of ['fox','owl']as const)it(animal+' collects rabbit for 45 poi
   const s=start(),action:Action=animal==='fox'?{type:'move',dx:1,dy:0}:{type:'swoop',dx:2,dy:0},next=engine.act(s,action);
   expect(next.accepted).toBe(true);expect(next.state.levelScore).toBe(45);expect(next.state.tally.rabbit).toBe(1);expect(next.state.prey).toEqual([]);
 });
-it('Listen does not expose a motionless ambushing snake',()=>{
+it('retired Listen and Distract do not expose a concealed ambushing snake',()=>{
   const {level,engine,start}=fixture('fox');level.tiles[5][8]='grass';level.prey=[{id:'s',kind:'snake',x:8,y:5,ambush:{start:1,end:6,discovered:false}}];
-  const s=start();s.turn=1;const next=engine.act(s,{type:'listen'}).state;expect(next.heard).toEqual([]);expect(next.prey![0].ambush?.discovered).toBe(false);
+  const s=start();s.turn=1;const next=engine.act(s,{type:'listen'}).state;expect(next).toBe(s);expect(engine.act(s,{type:'distract',id:'s',actor:'prey'}).accepted).toBe(false);expect(next.heard).toBeUndefined();expect(next.prey![0].ambush?.discovered).toBe(false);
 });
 for(const animal of species)it(animal+' mixed random actions preserve occupancy and reload for 160 turns',()=>{
   let s=newGame(animal,prepareTrip({species:animal,difficulty:10,baseSeed:9271227,exclude:[]})),seed=17;

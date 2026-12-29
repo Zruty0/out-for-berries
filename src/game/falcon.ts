@@ -38,13 +38,13 @@ function route(from:Point,steps:readonly Point[]):Point[]{
 function preyForFalcon(state:GameState):FalconPrey[]{
   return [{...state.mouse,id:'player',species:state.species??'mouse',climbed:state.climbed},...(state.prey??[]).filter(p=>!p.ambush).map(p=>({...p,species:p.kind}))];
 }
-export function planFalcons(state:GameState,level:Level,onlyId?:string):SnakePlan[]{
+export function planFalcons(state:GameState,level:Level,onlyId?:string,ignorePlayerId?:string,avoidHeading?:Point):SnakePlan[]{
   const animals=structuredClone(state.snakes),plans:SnakePlan[]=[];
   const landing=(p:Point)=>owlPassable(level,p)&&tileAt(level,p)!=='tree'&&!(state.prey??[]).some(q=>q.ambush&&same(q,p));
   for(const animal of animals.filter(p=>!onlyId||p.id===onlyId)){
-    const def=level.snakes.find(p=>p.id===animal.id)!,seesMouse=falconSees(state,animal,level);
+    const def=level.snakes.find(p=>p.id===animal.id)!,seesMouse=animal.id!==ignorePlayerId&&falconSees(state,animal,level);
     const visible=preyForFalcon(state).filter(p=>squareDistance(animal,p)<=4&&!falconSheltered(level,p)&&(p.id!=='player'||seesMouse));
-    const fallback=animal.lastSeen??def.patrol[animal.patrolIndex];
+    const fallback=(animal.id===ignorePlayerId?null:animal.lastSeen)??def.patrol[animal.patrolIndex];
     const blocked=new Set(animals.filter(p=>p.id!==animal.id).map(key)),previousSteps=animal.flightSteps??0;
     const choices=falconMoves(animal.heading,previousSteps).map(steps=>({steps,path:route(animal,steps)})).filter(c=>{
       if(!c.path.length)return true;
@@ -65,6 +65,10 @@ export function planFalcons(state:GameState,level:Level,onlyId?:string):SnakePla
       }
       return {...c,heading,target,cost};
     });
+    if(animal.id===ignorePlayerId&&avoidHeading){
+      const alternatives=choices.filter(c=>c.steps.length&&!same(c.steps[0],avoidHeading));
+      if(alternatives.length)choices.splice(0,choices.length,...alternatives);
+    }
     choices.sort((a,b)=>a.cost-b.cost);
     const choice=choices[0],path=choice?.path??[],heading=choice?.heading??animal.heading??{x:0,y:-1};
     const target=choice?.target??fallback,to=path.at(-1)??null,stopping=!!choice&&!path.length;

@@ -35,7 +35,7 @@ p { line-height: 1.6; }
 .quiet { border-color: transparent; background: transparent; color: #cdd5bd; font-weight: 500; }
 .title-actions { max-width: 320px; margin: auto; display: grid; gap: 8px; }
 .title-actions .primary { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; }
-.animal-choice { text-align: center; padding-top: 12px; }
+.animal-choice { text-align: center; padding-top: 6px; }
 .animal-choice h1 { font-size: clamp(1.7rem, 6vw, 2rem); margin-bottom: 8px; }
 .species-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 .species-picker button { display: flex; flex-direction: column; align-items: center; padding: 5px 4px; border: 2px solid var(--border); }

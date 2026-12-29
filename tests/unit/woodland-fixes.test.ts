@@ -54,17 +54,16 @@ function grassFox(version:3|4) {
   }
   throw Error('Missing grass fixture');
 }
-describe('Fox Listen replaces Hide',()=>{
-  it('rejects hiding without advancing a turn, while Listen remains available',()=>{
+describe('Fox Distract replaces obsolete Hide/Listen',()=>{
+  it('rejects hiding and retired Listen without advancing a turn',()=>{
     const state=grassFox(4);expect(canHide(state)).toBe(false);
     expect(act(state,{type:'hide'})).toEqual({state,accepted:false});
-    const next=act(state,{type:'listen'});expect(next.accepted).toBe(true);expect(next.state.hidden).toBe(false);
-    expect(next.state.turn).toBe(state.turn+1);expect(decodeSave(JSON.stringify(next.state))).toEqual(next.state);
+    const next=act(state,{type:'listen'});expect(next).toEqual({state,accepted:false});expect(decodeSave(JSON.stringify(state))).toEqual(state);
   });
   it('restores old hidden Fox saves without losing progress, but rejects hidden new Fox saves',()=>{
     const state=grassFox(3);state.hidden=true;state.message='Still as a leaf.';
     const restored=decodeSave(JSON.stringify(state));
-    expect(restored).toEqual({...state,hidden:false,message:'Listen for prey beyond the leaves.'});
+    expect(restored).toEqual({...state,hidden:false,message:'A feint, then a step. Distract one visible animal.'});
     expect(restored!.trip).toEqual(state.trip);expect(restored!.snakes).toEqual(state.snakes);
     const current=grassFox(4);current.hidden=true;expect(decodeSave(JSON.stringify(current))).toBeNull();
   });

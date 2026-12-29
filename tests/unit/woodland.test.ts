@@ -47,11 +47,11 @@ describe('squirrel refuge and predators',()=>{
   });
 });
 describe('fox and owl hunting',()=>{
-  it('Listen locates grounded prey without revealing terrain or climbed squirrels, then clears',()=>{
+  it('retired Listen cannot reveal grounded or climbed prey or advance time',()=>{
     const {level,engine,start}=fixture('fox');level.tiles[2][8]='tree';
     level.prey=[{id:'m',kind:'mouse',x:8,y:4},{id:'s',kind:'squirrel',x:8,y:2,climbed:true}];
     const state=start(),next=engine.act(state,{type:'listen'}).state;
-    expect(next.turn).toBe(1);expect(next.heard).toHaveLength(1);expect(next.heard![0]).toEqual({x:next.prey![0].x,y:next.prey![0].y});
+    expect(next).toBe(state);expect(next.heard).toBeUndefined();
     expect(next.seen).toEqual(state.seen);expect(engine.act(next,{type:'wait'}).state.heard).toBeUndefined();
   });
   it('grounded squirrels can climb away from a player fox; the fox cannot enter their refuge',()=>{

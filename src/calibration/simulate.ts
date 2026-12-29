@@ -9,7 +9,7 @@ export interface Trial {
   raw: number | null; collected: number; turns: number; actions?: Action[];
 }
 export function simulate(map: GeneratedMap, seed: number, profileIndex: number, options: { oracle?: boolean; record?: boolean; maxTurns?: number; exitOnly?: boolean } = {}): Trial {
-  const catalog: Record<Species, readonly typeof map.level[]> = { mouse: [map.level], snake: [map.level], squirrel: [map.level], fox: [map.level], owl: [map.level], rabbit: [map.level] };
+  const catalog: Record<Species, readonly typeof map.level[]> = { mouse: [map.level], snake: [map.level], squirrel: [map.level], fox: [map.level], owl: [map.level], rabbit: [map.level], raccoon: [map.level] };
   const engine = createEngine(catalog), choose = createPlayer(map.species, seed, profileIndex, options.oracle, options.exitOnly);
   let state = engine.newGame(map.species);
   const maxTurns = options.maxTurns ?? map.level.width * map.level.height * (options.oracle ? 8 : 4);

@@ -5,7 +5,7 @@ export const PREY_RETURN_DELAY = 3;
 /** NPC meals are temporary absences, never player pickups or extra food inventory. */
 export function queuePreyReturn(state: GameState, id: string): boolean {
   const prey = state.prey?.find(p => p.id === id);
-  if (!prey || !['owl','fox'].includes(state.species??'')) return false;
+  if (!prey || !['owl','fox','raccoon'].includes(state.species??'')) return false;
   state.prey = state.prey!.filter(p => p.id !== id);
   (state.preyReturns ??= []).push({ id: prey.id, kind: prey.kind, readyTurn: state.turn + PREY_RETURN_DELAY });
   return true;

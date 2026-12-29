@@ -1,21 +1,21 @@
 import './style.css';
 import { GameSounds, soundForAction } from './sounds';
-import { boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
+import { canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun, unlockedLevel } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, GameState, Species } from './game/types';
 import { spritesReady } from './sprites';
-import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl, drawRabbit } from './render';
+import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl, drawRabbit, drawPlayerRaccoon } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
 import { completionStar, formatScore, starGlyphs, starLabel } from './game/awards';
 import { FreshTrips } from './fresh-trips';
 import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './game/generated';
 
-const ANIMALS = ['mouse','snake','squirrel','fox','owl','rabbit'] as const;
+const ANIMALS = ['mouse','snake','squirrel','fox','owl','rabbit','raccoon'] as const;
 const animalName = (species: Species = 'mouse'): string => species[0].toUpperCase()+species.slice(1);
-const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirrel, fox:drawFox, owl:drawOwl, rabbit:drawRabbit };
+const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirrel, fox:drawFox, owl:drawOwl, rabbit:drawRabbit, raccoon:drawPlayerRaccoon };
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
 let storage: Store;
@@ -41,6 +41,7 @@ let resize: ResizeObserver | null = null;
 const gesture = new MapGesture();
 let mapClickPending = false;
 let boundSelected = false;
+let distractSelected = false;
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame: number | null = null;
 let lastFrame = 0;
@@ -115,7 +116,7 @@ function renderTitle(): void {
       <button class="quiet wide" data-action="new">New trail</button>` : '<button class="primary wide" data-action="new">New trail <span aria-hidden="true">→</span></button>'}
     </div>
     <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${formatScore(best)}</strong></span>` : ''}</div>
-    <span class="prototype-label">Six woodland lives</span>
+    <span class="prototype-label">Woodland lives</span>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
 }
@@ -142,6 +143,7 @@ function renderPlaying(): void {
         ${isRabbit(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west']].map(([dx,dy,name])=>`<button hidden class="map-step bound-target" data-action="bound-target" data-dx="${dx}" data-dy="${dy}" aria-label="Bound ${name}"></button>`).join('') : ''}
         ${isSnake(state!) || isOwl(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west'],[-1,-1,'northwest'],[1,-1,'northeast'],[-1,1,'southwest'],[1,1,'southeast']].map(([dx,dy,name]) => `<button hidden class="map-step pounce-target" data-action="pounce-target" data-dx="${dx}" data-dy="${dy}" aria-label="${isOwl(state!) ? 'Swoop' : 'Pounce'} ${name}"></button>`).join('') : ''}
       </div>
+      <div class="distract-targets" role="group" aria-label="Distract targets"></div>
     </div>
   </div>
   <p id="observations" class="sr-only"></p>
@@ -191,14 +193,20 @@ function updatePlaying(): void {
     hide.setAttribute('aria-pressed',String(!!state.climbed));
     hide.innerHTML=state.climbed?'Descend <small>Back to ground</small>':'Climb <small>At a tree</small>';
   } else if (isFox(state)) {
-    hide.disabled=false; hide.dataset.action='listen'; hide.removeAttribute('aria-pressed');
-    hide.innerHTML='Listen <small>Nearby prey</small>';
+    const ready=canDistract(state);hide.disabled=!ready||distractTargets(state).length===0;hide.dataset.action='distract-toggle';
+    hide.setAttribute('aria-pressed',String(distractSelected));
+    hide.innerHTML='Distract <small>'+(ready?'1/1':state.distracted?'Used this turn':'0/1')+'</small>';
+    if(distractSelected)$('#map-hint').textContent='Choose an animal · no turn cost';
+  } else if(isRaccoon(state)){
+    hide.hidden=true;
+    $('#map-hint').textContent='Grab gathers food beside each step';
   } else if (isOwl(state)) {
     const ready=strikeTargets(state).length>0; hide.disabled=!ready; hide.dataset.action='swoop'; hide.classList.add('pounce-indicator');hide.dataset.ready=String(ready);
     hide.removeAttribute('aria-pressed');
     hide.innerHTML='Swoop <small>'+(ready?'Ready':'Stay unseen')+'</small>';
     $('#map-hint').textContent=ready?'Swoop ready · gold arrows on prey':'Approach unseen to swoop';
   }
+  $('.distract-targets').innerHTML=distractSelected?distractTargets(state).map(p=>`<button class="map-step distract-target" data-action="distract-target" data-id="${escape(p.id)}" data-actor="${p.actor}" data-x="${p.x}" data-y="${p.y}" aria-label="Distract ${p.name} at column ${p.x+1}, row ${p.y+1}"></button>`).join(''):'';
   const canvas = $<HTMLCanvasElement>('#board');
   canvas.setAttribute('aria-label', `Woodland map. ${animalName(state.species)} at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${state.climbed ? 'Climbed.' : state.hidden ? 'Hidden.' : ''}`);
   const visible = visibleTiles(state);
@@ -219,13 +227,18 @@ function updatePlaying(): void {
 }
 function redrawBoard(time = performance.now()): void {
   if (!state || screen !== 'run' || state.status !== 'playing') return;
-  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, boundSelected, reducedMotion: motion.matches });
+  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, boundSelected, distractSelected, reducedMotion: motion.matches });
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
+    if(button.dataset.action==='distract-target'){
+      const x=Number(button.dataset.x)-view.cameraX,y=Number(button.dataset.y)-view.cameraY;
+      button.hidden=!distractSelected||x<0||y<0||x>=view.cols||y>=view.rows;
+      button.style.left=(view.left+x*view.tile)+'px';button.style.top=(view.top+y*view.tile)+'px';button.style.width=view.tile+'px';button.style.height=view.tile+'px';continue;
+    }
     const bounding=button.dataset.action==='bound-target';
     const pouncing = button.dataset.action === 'pounce-target' || bounding;
     const [dx, dy] = pouncing ? [Number(button.dataset.dx), Number(button.dataset.dy)] : moves[button.dataset.action!];
     const target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
-    const valid = bounding ? !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : !boundSelected && canMove(state, dx, dy);
+    const valid = bounding ? !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : !boundSelected && !distractSelected && canMove(state, dx, dy);
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
     button.hidden = !valid || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
@@ -277,7 +290,7 @@ function renderCaught(): void {
     <p class="muted">Your completed trails stay safe.</p>
     <button class="primary wide" data-action="retry">Try this trail again →</button>
     <button class="quiet wide" data-action="new">Start from the beginning</button>
-    <div class="note-card"><strong>A little field wisdom</strong><p>${isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
+    <div class="note-card"><strong>A little field wisdom</strong><p>${isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Use trees and rocks to break a wolf’s line of sight.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
   </section>`);
 }
 function renderWon(): void {
@@ -290,7 +303,7 @@ function renderWon(): void {
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${s.species ?? 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
     <div class="completion-award ${star}" role="img" aria-label="${starLabel(star)}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
     <div class="final-score"><span>Dinner is served${s.trip ? ' · Level ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
-    <div class="food-receipt">${isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
+    <div class="food-receipt">${isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
     <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
@@ -309,7 +322,7 @@ function updateGeneration(): void {
   $<HTMLButtonElement>('[data-action="retry-generation"]').hidden = !trails.error || saveConflict;
 }
 function render(): void {
-  if(screen!=='run'||state?.status!=='playing')boundSelected=false;
+  if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;}
   if (screen === 'generating') renderGenerating();
   else if (screen === 'choose') renderChoice();
   else if (screen === 'title' || !state) renderTitle();
@@ -322,7 +335,7 @@ function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
-  state = result.state;boundSelected=false;
+  state = result.state;boundSelected=false;distractSelected=false;
   if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
   else sounds.play(soundForAction(previous, state, action));
   persist(); // Schedule sound before synchronous storage and drawing can hold up the input handler.
@@ -358,6 +371,10 @@ function startFresh(): void {
   if (!finishFresh()) { render(); focusHeading(); trails.start(selectedSpecies, selectedDifficulty); }
 }
 trails.onchange = () => { if (screen === 'generating' && !finishFresh()) updateGeneration(); };
+function toggleDistract():void {
+  if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!canDistract(state)||!distractTargets(state).length)return;
+  distractSelected=!distractSelected;updatePlaying();
+}
 function directionInput(dx: number, dy: number): void { perform({ type: 'move', dx, dy }); }
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northwest:[-1,-1], northeast:[1,-1], southwest:[-1,1], southeast:[1,1] };
 
@@ -370,7 +387,7 @@ app.addEventListener('click', event => {
   const action = button.dataset.action!;
   if (moves[action]) {
     // Pointer gestures already resolve on pointerup; only keyboard/assistive clicks move here.
-    if (event.detail !== 0 || boundSelected) return;
+    if (event.detail !== 0 || boundSelected || distractSelected) return;
     const [dx, dy] = moves[action]; directionInput(dx, dy);
   }
   else if (ANIMALS.some(s=>action==='choose-'+s)) {
@@ -392,13 +409,17 @@ app.addEventListener('click', event => {
     const target = strikeTargets(state)[0];
     if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
   }
+  else if(action==='distract-toggle')toggleDistract();
+  else if(action==='distract-target'&&event.detail===0){
+    perform({type:'distract',id:button.dataset.id!,actor:button.dataset.actor as 'predator'|'prey'|'beetle'});$('#board').focus({preventScroll:true});
+  }
   else if(action==='bound-toggle'&&state&&isRabbit(state)&&screen==='run'&&!saveConflict&&!app.querySelector('dialog[open]')){
     boundSelected=!boundSelected;updatePlaying();
   }
   else if (action === 'bound-target' && event.detail === 0) perform({type:'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
-  else if (action === 'hide' || action === 'climb' || action === 'descend' || action === 'listen' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
+  else if (action === 'hide' || action === 'climb' || action === 'descend' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
   else if (action === 'home') { stopSounds(); trails.stop(); screen = 'title'; render(); focusHeading(); }
   else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies, state?.trip?.difficulty, state?.trip?.version); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
@@ -416,7 +437,8 @@ document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
   prepareSounds();
   if (isSquirrel(state) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
-  if (isFox(state) && event.key.toLowerCase()==='l') { event.preventDefault(); if (!event.repeat) perform({type:'listen'}); return; }
+  if (isFox(state) && event.key.toLowerCase()==='f') { event.preventDefault(); if (!event.repeat) toggleDistract(); return; }
+  if(event.key==='Escape'&&distractSelected){event.preventDefault();distractSelected=false;updatePlaying();return;}
   if(event.key==='Escape'&&boundSelected){event.preventDefault();boundSelected=false;updatePlaying();return;}
   const diagonals: Record<string, [number, number]> = { q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1] };
   if (isSnake(state) && diagonals[event.key.toLowerCase()]) {
@@ -448,6 +470,13 @@ app.addEventListener('pointerup', event => {
   if (!document.hidden) prepareSounds(); // Touch activation is granted on release, not necessarily on press.
   const ended = gesture.up(event.pointerId, { x: event.clientX, y: event.clientY });
   if (!ended || !state || !view) return;
+  if(distractSelected){
+    if(ended.type==='tap'){
+      const rect=$<HTMLCanvasElement>('#board').getBoundingClientRect(),p=boardPoint(view,ended.point.x-rect.left,ended.point.y-rect.top);
+      const target=p&&distractTargets(state).find(a=>a.x===p.x&&a.y===p.y);
+      if(target)perform({type:'distract',id:target.id,actor:target.actor});
+    }return;
+  }
   if (ended.type === 'swipe') directionInput(ended.dx, ended.dy);
   else {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();

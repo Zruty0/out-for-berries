@@ -9,6 +9,7 @@ export interface SpriteArt {
   keepParts?: boolean;
 }
 export const SPRITE_ART = {
+  egg: { file:'woodland-foods.webp', crop:[710,100,310,370], contain:true },
   rabbit: { file: 'rabbit.webp', crop: [140,240,670,550], contain: true },
   shoots: { file: 'rabbit-foods.webp', crop: [100,80,380,410], contain: true },
   clover: { file: 'rabbit-foods.webp', crop: [670,80,380,410], contain: true },

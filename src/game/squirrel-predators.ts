@@ -26,15 +26,15 @@ export function woodlandStep(level: Level, start: Point, target: Point, blocked:
   }
   return null;
 }
-export function planSquirrelPredators(state: GameState, level: Level, sight: Sight, onlyId?:string): SnakePlan[] {
+export function planSquirrelPredators(state: GameState, level: Level, sight: Sight, onlyId?:string,ignorePlayerId?:string): SnakePlan[] {
   const animals = structuredClone(state.snakes), plans: SnakePlan[] = [];
   for (const animal of animals.filter(p=>!onlyId||p.id===onlyId)) {
-    const kind = predatorKind(level,animal.id), seesMouse = squirrelSees(state,animal,level,sight);
+    const kind = predatorKind(level,animal.id), seesMouse = animal.id!==ignorePlayerId&&squirrelSees(state,animal,level,sight);
     const definition = level.snakes.find(s => s.id === animal.id)!;
     let patrol = definition.patrol[animal.patrolIndex];
     if (kind === 'fox' && state.climbed && same(patrol,state.mouse))
       patrol = definition.patrol[(animal.patrolIndex+1)%definition.patrol.length];
-    const target = seesMouse ? state.mouse : kind === 'fox' && state.climbed ? patrol : animal.lastSeen ?? patrol;
+    const target = animal.id===ignorePlayerId ? patrol : seesMouse ? state.mouse : kind === 'fox' && state.climbed ? patrol : animal.lastSeen ?? patrol;
     const resting = kind === 'owl' && (state.turn+1)%4 === 0;
     const blocked = new Set([...animals.filter(s => s.id!==animal.id), ...level.exits,...state.beetles,...(state.prey??[]),
       ...(kind === 'fox' && state.climbed ? [state.mouse] : [])].map(key));

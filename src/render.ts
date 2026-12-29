@@ -1,4 +1,4 @@
-import { boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
+import { isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { drawSprite } from './sprites';
 import { rockSprite } from './sprite-art';
@@ -57,6 +57,9 @@ function drawClimbedIndicator(ctx:CanvasRenderingContext2D,x:number,y:number,s:n
 export function drawFox(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden=false, facing:Facing='left'): void {
   if (!drawSprite('fox',ctx,x,y,s,hidden,facing)) drawSquirrel(ctx,x,y,s,hidden,facing);
 }
+export function drawPlayerRaccoon(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void {
+  if(!drawSprite('raccoon',ctx,x,y,s,hidden,facing))drawMouse(ctx,x,y,s,hidden,facing);
+}
 export function drawOwl(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden=false, facing:Facing='left'): void {
   if (!drawSprite('owl',ctx,x,y,s,hidden,facing)) { ellipse(ctx,x,y,s*.25,s*.38,'#a8b1a6'); ellipse(ctx,x-s*.1,y-s*.15,s*.04,s*.05,'#ecc86e'); ellipse(ctx,x+s*.1,y-s*.15,s*.04,s*.05,'#ecc86e'); }
 }
@@ -102,6 +105,7 @@ function drawWoodlandPredator(ctx: CanvasRenderingContext2D, x: number, y: numbe
   awareness(ctx,x,y,s,plan.seesMouse,'#ffe3d6');
 }
 function drawEgg(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  if(drawSprite('egg',ctx,x,y,s*.65))return;
   ellipse(ctx, x, y, s * .15, s * .2, '#f1dfb6', -.2);
   ellipse(ctx, x - s * .04, y - s * .05, s * .025, s * .035, '#b79e78');
   ellipse(ctx, x + s * .06, y + s * .07, s * .02, s * .025, '#b79e78');
@@ -214,7 +218,7 @@ function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.strokeStyle = '#334d3b'; ctx.beginPath(); ctx.moveTo(x, y - s * .13); ctx.lineTo(x, y + s * .13); ctx.stroke();
   ellipse(ctx, x, y - s * .18, s * .07, s * .06, '#d7c591');
 }
-export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { boundSelected?:boolean; zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
+export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { distractSelected?:boolean; boundSelected?:boolean; zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
   const rect = canvas.getBoundingClientRect();
   const w = rect.width, h = rect.height;
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
@@ -334,6 +338,10 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     if(plan.kind==='squirrel'&&state.prey?.find(p=>p.id===plan.id)?.climbed)drawClimbedIndicator(ctx,cx,cy,tile);
     awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
   }
+  if(options.distractSelected)for(const p of distractTargets(state)){
+    const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
+    ctx.strokeStyle='#f5df9f';ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,tile-4,tile-4);
+  }
   for(const p of rustles(state)){
     const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
     ctx.strokeStyle='#d7bb73';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
@@ -357,6 +365,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     if (state.climbed) drawClimbedIndicator(ctx,mx,my,tile);
   }
   else if (isRabbit(state)) drawRabbit(ctx,mx,my,tile,false,state.facing);
+  else if (isRaccoon(state)) drawPlayerRaccoon(ctx,mx,my,tile,false,state.facing);
   else if (isFox(state)) drawFox(ctx,mx,my,tile,state.hidden,state.facing);
   else if (isOwl(state)) drawOwl(ctx,mx,my,tile,false,state.facing);
   else if (isSnake(state)) drawPlayerSnake(ctx, mx, my, tile * CREATURE_SCALE.snakePlayer, state.hidden, state.facing);
@@ -364,7 +373,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   return view;
 }
 export function drawNest(canvas: HTMLCanvasElement, complete: boolean, species: Species = 'mouse'): void {
-  const animal = species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
+  const animal = species === 'raccoon' ? drawPlayerRaccoon : species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
   const dinner = species === 'rabbit' ? (ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s) : species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
   const ctx = canvas.getContext('2d')!;
   canvas.width = 900; canvas.height = 390;
