@@ -1,3 +1,4 @@
+import { onRock } from './rock-rules';
 import { planAmbush } from './snake-ambush';
 import { distance, key, neighbors, passable, squareDistance, tileAt } from './geometry';
 import type { GameState, Level, Point, Prey } from './types';
@@ -5,6 +6,7 @@ import type { PreyPlan, SnakePlan } from './engine';
 export { falconSees, planFalcons, moveFalcons } from './falcon';
 type Sight=(level:Level,from:Point,to:Point)=>boolean;
 export function huntPreySees(state:GameState,prey:Prey,level:Level,sight:Sight):boolean {
+  if(onRock(state,level)&&['mouse','squirrel','rabbit'].includes(prey.kind))return false;
   if(state.species==='owl' && squareDistance(prey,state.mouse)<=1)return true;
   if(state.hidden)return false;
   if(prey.kind==='squirrel'&&prey.climbed)return squareDistance(prey,state.mouse)<=5;
@@ -56,8 +58,8 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
     const fleeFrom=[...(seesPlayer?[state.mouse]:[]),...snakeThreats].sort((a,b)=>distance(p,a)-distance(p,b))[0];
     let climbed=p.climbed;
     if(p.kind==='squirrel'&&p.climbed){
-      if(p.id===ignorePlayerId || state.species==='owl'&&seesPlayer || squareDistance(p,state.mouse)>5)climbed=false;
-    }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&(state.species==='fox'&&seesPlayer || !seesPlayer&&(state.turn+i)%7===0))climbed=true;
+      if(onRock(state,level) || p.id===ignorePlayerId || state.species==='owl'&&seesPlayer || squareDistance(p,state.mouse)>5)climbed=false;
+    }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&((state.species==='fox'||state.species==='bobcat')&&seesPlayer || !seesPlayer&&(state.turn+i)%7===0))climbed=true;
     else{
       const blocked=new Set([...animals.filter(a=>a.id!==p.id),...state.snakes,...predators.flatMap(a=>a.to?[a.to]:[]),...level.exits,state.mouse].map(key));
       const moves=p.kind==='beetle'?((state.turn+1)%2===0?0:1):p.kind==='lizard'?((state.turn+1)%3===0?0:1):state.species==='owl'&&(state.turn+1)%4===0?2:1;

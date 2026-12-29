@@ -2,10 +2,10 @@ export interface Point { x: number; y: number }
 export type Facing = 'left' | 'right';
 export interface FacingPoint extends Point { facing?: Facing }
 export type Tile = 'ground' | 'grass' | 'rock' | 'exit' | 'tree';
-export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit' | 'raccoon';
+export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit' | 'raccoon' | 'deer' | 'bobcat';
 export type PredatorKind = 'snake' | 'raccoon' | 'fox' | 'owl' | 'wolf' | 'falcon';
 export type TreeKind = 'oak' | 'pine' | 'birch';
-export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit';
+export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit' | 'leaves';
 export interface Ambusher {
   ambush?: { start:number; end:number; discovered:boolean };
   ambushReadyTurn?: number;
@@ -17,7 +17,7 @@ export interface Prey extends FacingPoint, Ambusher {
   roamTarget?: Point | null;
   roamRecent?: Point[];
 }
-export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' | 'shoots' | 'clover' | 'dandelion' }
+export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' | 'shoots' | 'clover' | 'dandelion' | 'leaves' }
 export interface Beetle extends FacingPoint { id: string }
 export interface Snake extends FacingPoint, Ambusher {
   id: string;
@@ -51,9 +51,9 @@ export interface Level {
   snakes: { id: string; start: Point; patrol: Point[]; kind?: PredatorKind }[];
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won';
-export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number }
+export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState {
   version: 1;
@@ -61,6 +61,7 @@ export interface GameState {
   species?: Species;
   stillTurns?: number;
   boundRest?: boolean;
+  vaultRest?: number;
   prey?: Prey[];
   preyReturns?: { id: string; kind: Prey['kind']; readyTurn: number }[];
   // Legacy names retained for v1 saves: mouse is the player; snakes are this mode's predators.
@@ -88,6 +89,7 @@ export type Action =
   | { type: 'move'; dx: number; dy: number }
   | { type: 'pounce'; dx: number; dy: number }
   | { type: 'bound'; dx: number; dy: number }
+  | { type: 'vault'; dx: number; dy: number }
   | { type: 'wait' }
   | { type: 'hide' }
   | { type: 'climb' }

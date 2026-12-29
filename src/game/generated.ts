@@ -1,3 +1,4 @@
+import { generateRocklandTrip } from './rockland-generator';
 import { generateForagerTrip } from './raccoon-generator';
 import { generateWildlifeTrip } from './wildlife-generator';
 import { generateForageTrip } from './rabbit-forage';
@@ -10,23 +11,24 @@ import { generateDirectTrip } from '../calibration/direct-generator';
 
 // The frozen direct generator supports map difficulties through 100: a trip needs N, N+1, N+2.
 export const MAX_TRIP_LEVEL = 98;
-export const CURRENT_TRIP_VERSION = 9;
+export const CURRENT_TRIP_VERSION = 10;
 import type { GeneratedTrip, Level, Species } from './types';
 
 export function validTrip(value: unknown): value is GeneratedTrip {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as GeneratedTrip;
-  return (v.version === 1 || v.version === 2 || v.version === 3 || v.version === 4 || v.version === 5 || v.version === 6 || v.version === 7 || v.version === 8 || v.version === 9) && Number.isInteger(v.difficulty) && v.difficulty >= 1 && v.difficulty <= (v.version === 1 ? 5 : MAX_TRIP_LEVEL)
+  return (v.version === 1 || v.version === 2 || v.version === 3 || v.version === 4 || v.version === 5 || v.version === 6 || v.version === 7 || v.version === 8 || v.version === 9 || v.version === 10) && Number.isInteger(v.difficulty) && v.difficulty >= 1 && v.difficulty <= (v.version === 1 ? 5 : MAX_TRIP_LEVEL)
     && Array.isArray(v.seeds) && v.seeds.length === 3 && new Set(v.seeds).size === 3
     && v.seeds.every(s => Number.isInteger(s) && s >= 0 && s <= 0xffffffff);
 }
 const cache = new Map<string, readonly Level[]>();
 export function generatedLevels(species: Species, trip: GeneratedTrip): readonly Level[] {
-  if (!validTrip(trip) || (species==='raccoon' && trip.version<9) || (species==='rabbit' && trip.version<6) || (['squirrel','fox','owl'].includes(species) && trip.version < 3)) throw Error('Invalid generated trip');
+  if (!validTrip(trip) || (['deer','bobcat'].includes(species)&&trip.version<10) || (species==='raccoon' && trip.version<9) || (species==='rabbit' && trip.version<6) || (['squirrel','fox','owl'].includes(species) && trip.version < 3)) throw Error('Invalid generated trip');
   const id = species + ':' + trip.version + ':' + trip.difficulty + ':' + trip.seeds.join(',');
   let levels = cache.get(id);
   if (!levels) {
-    levels = trip.version === 9 ? generateForagerTrip(species, trip.difficulty, trip.seeds).map(m=>m.level)
+    levels = trip.version === 10 ? generateRocklandTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)
+      : trip.version === 9 ? generateForagerTrip(species, trip.difficulty, trip.seeds).map(m=>m.level)
       : trip.version === 8 ? generateWildlifeTrip(species, trip.difficulty, trip.seeds).map(m => m.level)
       : trip.version === 7 ? generateForageTrip(species, trip.difficulty, trip.seeds).map(m => m.level)
       : trip.version === 6 ? generateMeadowTrip(species, trip.difficulty, trip.seeds).map(m => m.level)

@@ -1,4 +1,5 @@
-import { isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
+import { onRock } from './game/rock-rules';
+import { isDeer,isBobcat,vaultTargets, isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { drawSprite } from './sprites';
 import { rockSprite } from './sprite-art';
@@ -57,6 +58,21 @@ function drawClimbedIndicator(ctx:CanvasRenderingContext2D,x:number,y:number,s:n
 export function drawFox(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden=false, facing:Facing='left'): void {
   if (!drawSprite('fox',ctx,x,y,s,hidden,facing)) drawSquirrel(ctx,x,y,s,hidden,facing);
 }
+export function drawDeer(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void{
+  if(drawSprite('deer',ctx,x,y,s,hidden,facing))return;
+  ctx.save();ctx.translate(x,y);ctx.scale(facing==='right'?-1:1,1);
+  ellipse(ctx,0,s*.05,s*.3,s*.2,'#c99665');ellipse(ctx,-s*.26,-s*.18,s*.13,s*.2,'#d6ac80');
+  ctx.strokeStyle='#ad7e54';ctx.lineWidth=s*.05;ctx.beginPath();
+  for(const dx of [-.2,.18]){ctx.moveTo(s*dx,s*.15);ctx.lineTo(s*dx,s*.43);}
+  ctx.moveTo(-s*.3,-s*.3);ctx.lineTo(-s*.35,-s*.47);ctx.stroke();ctx.restore();
+}
+export function drawBobcat(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void{
+  if(drawSprite('bobcat',ctx,x,y,s,hidden,facing))return;
+  ctx.save();ctx.translate(x,y);ctx.scale(facing==='right'?-1:1,1);
+  ellipse(ctx,0,s*.08,s*.3,s*.22,'#b38d66');ellipse(ctx,-s*.23,-s*.08,s*.17,s*.17,'#d2b18c');
+  for(const dx of [-.33,-.13])ellipse(ctx,s*dx,-s*.24,s*.05,s*.11,'#82654e');
+  for(const dx of [-.2,.19])ellipse(ctx,s*dx,s*.28,s*.07,s*.13,'#b38d66');ctx.restore();
+}
 export function drawPlayerRaccoon(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void {
   if(!drawSprite('raccoon',ctx,x,y,s,hidden,facing))drawMouse(ctx,x,y,s,hidden,facing);
 }
@@ -70,7 +86,7 @@ export function drawRabbit(ctx:CanvasRenderingContext2D,x:number,y:number,s:numb
   ellipse(ctx,-s*.25,-s*.26,s*.06,s*.22,'#c7d4da',-.15);ellipse(ctx,-s*.10,-s*.24,s*.06,s*.22,'#c7d4da',.15);
   ellipse(ctx,-s*.29,-s*.035,s*.025,s*.03,'#20352d');ctx.restore();
 }
-function drawForage(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,kind:'shoots'|'clover'|'dandelion'='clover'):void {
+function drawForage(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,kind:'shoots'|'clover'|'dandelion'|'leaves'='clover'):void {
   if(drawSprite(kind,ctx,x,y,s*.72))return;
   if(kind==='dandelion')ellipse(ctx,x,y-s*.1,s*.18,s*.18,'#efc63d');
   else for(const dx of [-.12,0,.12])ellipse(ctx,x+s*dx,y,s*.1,s*.19,'#b9d67a',dx*3);
@@ -236,7 +252,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
   const landings = new Set(strikeTargets(state).map(key));
-  const bounds = new Set(boundTargets(state).map(key));
+  const bounds = new Set((isDeer(state)?vaultTargets(state):boundTargets(state)).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -283,7 +299,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
         }
         if (lit) {
           const food = state.food.find(f => f.x === p.x && f.y === p.y);
-          if(food?.kind==='shoots'||food?.kind==='clover'||food?.kind==='dandelion')drawForage(ctx,cx,cy,tile,food.kind);
+          if(food?.kind==='shoots'||food?.kind==='clover'||food?.kind==='dandelion'||food?.kind==='leaves')drawForage(ctx,cx,cy,tile,food.kind);
           if (food?.kind === 'acorn') drawAcorn(ctx,cx,cy,tile);
           if (food?.kind === 'mushroom') drawMushroom(ctx,cx,cy,tile);
           if (food?.kind === 'egg') drawEgg(ctx, cx, cy, tile);
@@ -364,6 +380,11 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     drawSquirrel(ctx,mx,my+(state.climbed ? -tile*.15 : tile*.10),tile*.86,false,state.facing);
     if (state.climbed) drawClimbedIndicator(ctx,mx,my,tile);
   }
+  else if(isDeer(state))drawDeer(ctx,mx,my,tile,false,state.facing);
+  else if(isBobcat(state)){
+    const raised=onRock(state,level);drawBobcat(ctx,mx,my-(raised?tile*.15:0),tile*.9,false,state.facing);
+    if(raised)drawClimbedIndicator(ctx,mx,my,tile);
+  }
   else if (isRabbit(state)) drawRabbit(ctx,mx,my,tile,false,state.facing);
   else if (isRaccoon(state)) drawPlayerRaccoon(ctx,mx,my,tile,false,state.facing);
   else if (isFox(state)) drawFox(ctx,mx,my,tile,state.hidden,state.facing);
@@ -373,8 +394,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   return view;
 }
 export function drawNest(canvas: HTMLCanvasElement, complete: boolean, species: Species = 'mouse'): void {
-  const animal = species === 'raccoon' ? drawPlayerRaccoon : species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
-  const dinner = species === 'rabbit' ? (ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s) : species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
+  const animal = species==='deer'?drawDeer:species==='bobcat'?drawBobcat:species === 'raccoon' ? drawPlayerRaccoon : species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
+  const dinner = species==='deer'?(ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s,'leaves'):species==='bobcat'?drawMouse:species === 'rabbit' ? (ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s) : species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
   const ctx = canvas.getContext('2d')!;
   canvas.width = 900; canvas.height = 390;
   ctx.clearRect(0, 0, 900, 390);
