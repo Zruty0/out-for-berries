@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test,startNewTrip } from './fixtures';
 import { act,newGame,levelOf,visibleTiles,swoopPath,planSnakes } from '../../src/game/engine';
+import { foxDistractScene } from '../forager-scenes';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { prepareTrip } from '../../src/game/prepare-trip';
 import { generateWildlifeTrip as generateWoodlandTrip } from '../../src/game/wildlife-generator';
@@ -26,26 +27,15 @@ test('climbing cancels an adjacent fox capture through actual touch controls',as
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   await page.screenshot({path:info.outputPath('fox-tree-refuge.png'),fullPage:true});
 });
-test('Listen gives temporary markers without revealing hidden terrain',async({page})=>{
-  const state=newGame('fox',prepareTrip({species:'fox',difficulty:1,baseSeed:9271227,exclude:[]}));
-  await page.setViewportSize({width:320,height:568});
-  await resume(page,state);
-  await expect(page.getByRole('button',{name:/^Hide/})).toHaveCount(0);
-  await expect(page.locator('.abilities button')).toHaveCount(2);
-  await expect(page.locator('.abilities button').first()).toHaveText('Listen Nearby prey');
-  await page.keyboard.press('h');
-  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(state);
-  const beforeWidth=(await page.locator('.map-step:not([hidden])').first().boundingBox())!.width;
-  await page.getByRole('button',{name:/^Listen/}).click();
-  const expected=act(state,{type:'listen'}).state;expect(expected.heard!.length).toBeGreaterThan(0);
-  await expect(page.locator('#observations')).toContainText('heard movement');
-  expect((await page.locator('.map-step:not([hidden])').first().boundingBox())!.width).toBeLessThan(beforeWidth);
-  expect(expected.seen).toEqual(state.seen);
-  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
-  await page.getByRole('button',{name:/^Wait/}).click();
-  expect((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).heard).toBeUndefined();
+test('Distract selection changes no terrain, turn or save before choosing a visible animal',async({page})=>{
+  const {state}=foxDistractScene();await page.setViewportSize({width:320,height:568});await resume(page,state);
+  await expect(page.getByRole('button',{name:/^(Hide|Listen)/})).toHaveCount(0);await expect(page.locator('.abilities button').first()).toHaveText('Distract 1/1');
+  await page.keyboard.press('h');await page.keyboard.press('l');expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(state);
+  await page.getByRole('button',{name:/^Distract/}).click();await expect(page.locator('.distract-target')).not.toHaveCount(0);
+  expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(state);await expect(page.locator('#observations')).not.toContainText('heard movement');
+  await page.keyboard.press('Escape');await expect(page.locator('.distract-target')).toHaveCount(0);
 });
-test('a previously hidden Fox resumes its old map with Listen instead of Hide',async({page})=>{
+test('a previously hidden Fox resumes its old map with Distract instead of Hide or Listen',async({page})=>{
   const state=newGame('fox',{version:3,difficulty:1,seeds:[734111,734222,734333]}),level=levelOf(state);
   const occupied=[...state.snakes,...state.prey!];
   const grass=level.tiles.flatMap((row,y)=>row.map((tile,x)=>({tile,x,y}))).find(p=>p.tile==='grass'&&!occupied.some(a=>a.x===p.x&&a.y===p.y))!;
@@ -54,10 +44,10 @@ test('a previously hidden Fox resumes its old map with Listen instead of Hide',a
   await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});
   await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
   await expect(page.getByRole('button',{name:/^Hide/})).toHaveCount(0);
-  await expect(page.locator('.abilities button').first()).toHaveText('Listen Nearby prey');
+  await expect(page.locator('.abilities button').first()).toHaveText('Distract 1/1');
   await expect(page.locator('#cover')).not.toContainText('Hidden');
-  await page.keyboard.press('l');
-  const expected=act(restored,{type:'listen'}).state;
+  await page.getByRole('button',{name:/^Wait/}).click();
+  const expected=act(restored,{type:'wait'}).state;
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   expect(expected.trip!.version).toBe(3);
   await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
@@ -114,21 +104,21 @@ for(const species of ['squirrel','fox','owl'] as const){
     const failed:string[]=[];page.on('response',r=>{if(r.status()>=400)failed.push(r.url());});
     await page.setViewportSize({width:320,height:568});
     await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
-    await expect(page.locator('.species-picker button')).toHaveCount(6);
+    await expect(page.locator('.species-picker button')).toHaveCount(7);
     for(const animal of ['Mouse','Snake','Squirrel','Fox','Owl'])await expect(page.getByRole('button',{name:animal,exact:true})).toBeVisible();
     await page.getByRole('button',{name,exact:true}).click();
     const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
     await page.screenshot({path:info.outputPath('chooser-'+species+'.png'),fullPage:true});
     await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
     let s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
-    expect(s.species).toBe(species);expect(s.trip!.version).toBe(8);
+    expect(s.species).toBe(species);expect(s.trip!.version).toBe(9);
     expect(s.snakes).toHaveLength(species==='squirrel'?1:0);
     if(species==='squirrel'){
       await page.getByRole('button',{name:/^Climb/}).click();await expect(page.locator('#cover')).toHaveText('↑ In the tree');
       await expect(page.getByRole('button',{name:'Move north',exact:true})).toBeHidden();
       await page.keyboard.press('ArrowUp');
       s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY);expect(s.turn).toBe(1);
-    }else if(species==='fox')await page.getByRole('button',{name:/^Listen/}).click();
+    }else if(species==='fox'){await expect(page.getByRole('button',{name:/^Distract/})).toBeVisible();await page.getByRole('button',{name:/^Wait/}).click();}
     else {await expect(page.getByRole('button',{name:/^Swoop/})).toBeDisabled();await page.getByRole('button',{name:/^Wait/}).click();}
     s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY);expect(decodeSave(JSON.stringify(s))).toEqual(s);
     expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);

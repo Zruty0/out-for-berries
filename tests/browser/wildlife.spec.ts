@@ -61,7 +61,7 @@ for(const species of ['fox','owl']as const)test(species+' new prey accounting ap
 for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v8 worker exposes the expanded roster without more population or diet changes',async({page})=>{
   await page.addInitScript(s=>localStorage.setItem('out-for-berries:best:'+s+':d9:v1:star','bronze'),species);
   await page.goto('./');await page.getByRole('button',{name:'New trail',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="10"]').click();await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(8);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(9);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   const kinds=new Set(level.snakes.map(p=>p.kind));
   if(species==='mouse')expect(kinds).toEqual(new Set(['snake','raccoon','fox','owl']));
   if(species==='snake')expect(kinds).toEqual(new Set(['raccoon','fox','owl']));
