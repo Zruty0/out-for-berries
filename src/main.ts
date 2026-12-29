@@ -224,7 +224,7 @@ function redrawBoard(time = performance.now()): void {
     const pouncing = button.dataset.action === 'pounce-target' || bounding;
     const [dx, dy] = pouncing ? [Number(button.dataset.dx), Number(button.dataset.dy)] : moves[button.dataset.action!];
     const target = { x: state.mouse.x + dx, y: state.mouse.y + dy };
-    const valid = bounding ? boundSelected && !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : canMove(state, dx, dy);
+    const valid = bounding ? !!boundPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : !boundSelected && canMove(state, dx, dy);
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
     button.hidden = !valid || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
@@ -369,7 +369,7 @@ app.addEventListener('click', event => {
   const action = button.dataset.action!;
   if (moves[action]) {
     // Pointer gestures already resolve on pointerup; only keyboard/assistive clicks move here.
-    if (event.detail !== 0) return;
+    if (event.detail !== 0 || boundSelected) return;
     const [dx, dy] = moves[action]; directionInput(dx, dy);
   }
   else if (ANIMALS.some(s=>action==='choose-'+s)) {
@@ -394,7 +394,7 @@ app.addEventListener('click', event => {
   else if(action==='bound-toggle'&&state&&isRabbit(state)&&screen==='run'&&!saveConflict&&!app.querySelector('dialog[open]')){
     boundSelected=!boundSelected;updatePlaying();
   }
-  else if (action === 'bound-target' && boundSelected && event.detail === 0) perform({type:'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
+  else if (action === 'bound-target' && event.detail === 0) perform({type:'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'hide' || action === 'climb' || action === 'descend' || action === 'listen' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
@@ -451,7 +451,8 @@ app.addEventListener('pointerup', event => {
   else {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
-    if(p&&boundSelected&&boundPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});
+    if(p&&boundPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});
+    else if(boundSelected)return; // Filtered-out map cells must not fall back to a one-step walk.
     else if (p && strikePath(state, p.x - state.mouse.x, p.y - state.mouse.y)) perform({ type: isOwl(state) ? 'swoop' : 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });
     else if(p&&Math.abs(p.x-state.mouse.x)===1&&Math.abs(p.y-state.mouse.y)===1&&canMove(state,p.x-state.mouse.x,p.y-state.mouse.y))directionInput(p.x-state.mouse.x,p.y-state.mouse.y);
     else { const direction = p && tapDirection(state.mouse, p); if (direction) perform({ type: 'move', ...direction }); }

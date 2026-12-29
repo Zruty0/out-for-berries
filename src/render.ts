@@ -229,7 +229,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
   const landings = new Set(strikeTargets(state).map(key));
-  const bounds = new Set((options.boundSelected?boundTargets(state):[]).map(key));
+  const bounds = new Set(boundTargets(state).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -264,8 +264,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           ctx.fillRect(x + tile * (.2 + offset), y + tile * .7, 2, 2);
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
-        if (lit && (canMove(state,dx,dy)||bounds.has(k))) {
-          ctx.fillStyle = 'rgba(239,239,198,.10)';
+        if (lit && ((!options.boundSelected&&canMove(state,dx,dy))||bounds.has(k))) {
+          ctx.fillStyle = options.boundSelected&&bounds.has(k) ? 'rgba(219,231,153,.20)' : 'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
           drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);
         }

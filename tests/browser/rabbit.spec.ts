@@ -50,17 +50,18 @@ test('six explicit animal choices, native Rabbit worker, finite forage and 320px
   const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(7);expect(state.boundRest).toBe(false);
   expect(state.food).toHaveLength(42);expect(state.food.every(f=>levelOf(state).tiles[f.y][f.x]==='grass')).toBe(true);
   await expect(page.getByRole('button',{name:/^(Hide|Climb|Pounce|Swoop|Graze)/})).toHaveCount(0);
-  await expect(page.locator('.bound-target:visible')).toHaveCount(0);
+  await expect(page.locator('.bound-target:visible')).not.toHaveCount(0);
   await page.locator('[data-action="bound-toggle"]').click();expect(await saved(page)).toEqual(state);
+  await expect(page.locator('.map-step:not(.bound-target):visible')).toHaveCount(0);
   await expect(page.locator('.bound-target:visible')).not.toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   await page.screenshot({path:info.outputPath('rabbit-meadow-320.png'),fullPage:true});
   await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();expect(await saved(page)).toEqual(state);
 });
-for(const input of ['pointer','Enter','Space','shift-arrow'] as const)test('Bound via '+input+' collects both cells once and preserves cooldown/facing on reload',async({page},info)=>{
+for(const filtered of [false,true])for(const input of ['pointer','Enter','Space','shift-arrow'] as const)test('Bound via '+input+(filtered?' filtered':' default')+' collects both cells once and preserves cooldown/facing on reload',async({page},info)=>{
   await artProbe(page);const {state,action}=rabbitBoundScene();await resume(page,state);
-  if(input!=='shift-arrow')await page.locator('[data-action="bound-toggle"]').click();
+  if(filtered)await page.locator('[data-action="bound-toggle"]').click();
   const target=page.getByRole('button',{name:'Bound east',exact:true});if(input!=='shift-arrow')await expect(target).toBeVisible();
   const before=state.levelScore,expected=act(state,action).state;
   expect(expected.food.length).toBe(state.food.length-2);expect(expected.levelScore-before).toBe(state.food.filter(f=>f.y===state.mouse.y&&f.x>state.mouse.x&&f.x<=state.mouse.x+2).reduce((n,f)=>n+foodPoints(f.kind,levelOf(state)),0));
@@ -75,6 +76,8 @@ for(const input of ['pointer','Enter','Space','shift-arrow'] as const)test('Boun
   await expect(page.locator('.bound-target:visible')).toHaveCount(0);
   await page.getByRole('button',{name:/^Wait/}).click();const recovered=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(recovered);expect(recovered.boundRest).toBe(false);
   await expect(page.locator('[data-action="bound-toggle"]')).toContainText('1/1');
+  await expect(page.getByRole('button',{name:'Bound west',exact:true})).toBeVisible();
+  await expect(page.locator('.map-step:not(.bound-target):visible')).not.toHaveCount(0);
   await page.locator('[data-action="bound-toggle"]').click();
   await expect(page.getByRole('button',{name:'Bound west',exact:true})).toBeVisible();
   if(input==='pointer')await page.screenshot({path:info.outputPath('rabbit-bound-food.png'),fullPage:true});
@@ -148,33 +151,42 @@ for(const version of [6,7]as const)for(const kind of ['fox','owl']as const)test(
     if(!pass){await page.screenshot({path:info.outputPath('rabbit-v'+version+'-'+kind+'.png'),fullPage:true});await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();}
   }
 });
-test('Bound charge button selects ordinary arrows/highlights without target outlines or spending a turn',async({page},info)=>{
+test('Bound filters to gold two-hop targets; default arrows stay clickable without target outlines or spending a turn',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'});await artProbe(page);const {state}=rabbitBoundScene();await resume(page,state);
   const button=page.locator('[data-action="bound-toggle"]');
   await expect(button).toHaveText('Bound 1/1');await expect(button).toHaveAttribute('aria-pressed','false');
-  await expect(page.locator('.bound-target:visible')).toHaveCount(0);
-  const paint=()=>page.evaluate(()=>({highlight:window.rabbitPaint.filter(p=>p.type==='fill'&&p.color==='rgba(239,239,198,0.1)').length,
+  const bounds=await page.locator('.bound-target:visible').count(),walks=await page.locator('.map-step:not(.bound-target):visible').count();
+  expect(bounds).toBeGreaterThan(0);expect(walks).toBeGreaterThan(0);
+  const walkPosition=await page.getByRole('button',{name:'Move east',exact:true}).boundingBox();
+  const paint=()=>page.evaluate(()=>({gold:window.rabbitPaint.filter(p=>p.type==='fill'&&p.color==='rgba(219,231,153,0.2)').length,highlight:window.rabbitPaint.filter(p=>p.type==='fill'&&p.color==='rgba(239,239,198,0.1)').length,
     arrows:window.rabbitPaint.filter(p=>p.type==='fill'&&p.color==='#f2efd1').length,strokes:window.rabbitPaint.filter(p=>p.type==='stroke').length}));
   const before=await paint();if(info.project.use.hasTouch)await button.tap();else await button.click();
   await expect(button).toHaveAttribute('aria-pressed','true');const count=await page.locator('.bound-target:visible').count();expect(count).toBeGreaterThan(0);
-  const after=await paint();expect(after.highlight-before.highlight).toBe(count);expect(after.arrows-before.arrows).toBe(count);expect(after.strokes).toBe(before.strokes);
+  expect(count).toBe(bounds);await expect(page.locator('.map-step:not(.bound-target):visible')).toHaveCount(0);
+  const after=await paint();expect(before.highlight).toBe(walks+bounds);expect(before.gold).toBe(0);expect(after.highlight).toBe(0);expect(after.gold).toBe(bounds);
+  expect(after.arrows-before.arrows).toBe(-walks);expect(after.strokes).toBe(before.strokes);
+  const x=walkPosition!.x+walkPosition!.width/2,y=walkPosition!.y+walkPosition!.height/2;
+  if(info.project.use.hasTouch)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+  expect(await saved(page)).toEqual(state);await expect(button).toHaveAttribute('aria-pressed','true');
   expect(await saved(page)).toEqual(state);await page.keyboard.press('h');expect(await saved(page)).toEqual(state);await expect(button).toHaveAttribute('aria-pressed','true');
   await page.screenshot({path:info.outputPath('bound-selected-regular-arrows.png'),fullPage:true});
   await page.getByRole('button',{name:'Zoom out',exact:true}).click();await expect(button).toHaveAttribute('aria-pressed','true');
-  await page.keyboard.press('Escape');await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator('.bound-target:visible')).toHaveCount(0);
+  await page.keyboard.press('Escape');await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator('.bound-target:visible')).toHaveCount(bounds);
+  await expect(page.locator('.map-step:not(.bound-target):visible')).toHaveCount(walks);
   await button.focus();await page.keyboard.press('Enter');await expect(button).toHaveAttribute('aria-pressed','true');
   await page.keyboard.press('Space');await expect(button).toHaveAttribute('aria-pressed','false');expect(await saved(page)).toEqual(state);
   await button.click();await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
-  await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator('.bound-target:visible')).toHaveCount(0);expect(await saved(page)).toEqual(state);
+  await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator('.bound-target:visible')).toHaveCount(bounds);
+  await expect(page.locator('.map-step:not(.bound-target):visible')).toHaveCount(walks);expect(await saved(page)).toEqual(state);
 });
-test('unselected distant tap walks normally; selected Bound uses legacy save prices and charge',async({page},info)=>{
+test('default and selected Bound targets both use legacy save prices and charge',async({page},info)=>{
   const {state,action}=rabbitBoundScene(6);await resume(page,state);
   const position=await page.locator('.bound-target[data-dx="2"][data-dy="0"]').evaluate(el=>{
     const b=el as HTMLElement,r=b.parentElement!.getBoundingClientRect();
     return {x:r.left+parseFloat(b.style.left)+parseFloat(b.style.width)/2,y:r.top+parseFloat(b.style.top)+parseFloat(b.style.height)/2};
   });
   if(info.project.use.hasTouch)await page.touchscreen.tap(position.x,position.y);else await page.mouse.click(position.x,position.y);
-  expect(await saved(page)).toEqual(act(state,{type:'move',dx:1,dy:0}).state);
+  expect(await saved(page)).toEqual(act(state,action).state);
   await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(state)});await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
   await page.locator('[data-action="bound-toggle"]').click();await page.getByRole('button',{name:'Bound east',exact:true}).click();
   const expected=act(state,action).state;expect(await saved(page)).toEqual(expected);
