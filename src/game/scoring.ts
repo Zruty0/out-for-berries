@@ -11,7 +11,7 @@ export const mapMultiplier = (trip: GeneratedTrip | undefined, index: number): n
   scoreMultiplier(trip ? trip.difficulty + (trip.version >= 2 ? index : 0) : 1);
 
 /** Seed-independent ceiling for validating new level records, without constructing maps. */
-export function directScoreCeiling(species: Species, level: number, version=7): number {
+export function directScoreCeiling(species: Species, level: number, version=8): number {
   const prices=species==='rabbit'&&version>=7?{...VALUES,...RABBIT_FORAGE_VALUES}:VALUES;
   return [0, 1, 2].reduce((sum, i) => {
     const p = species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);

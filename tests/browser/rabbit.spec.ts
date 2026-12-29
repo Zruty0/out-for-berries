@@ -6,7 +6,7 @@ import { test,startNewTrip } from './fixtures';
 import { rabbitBoundScene,visibleFoodScene } from '../rabbit-scenes';
 import { act,levelOf,visibleTiles,newGame } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
-import { generateForageTrip as generateMeadowTrip } from '../../src/game/rabbit-forage';
+import { generateWildlifeTrip as generateMeadowTrip } from '../../src/game/wildlife-generator';
 import { foodPoints } from '../../src/game/food';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { GameState } from '../../src/game/types';
@@ -47,7 +47,7 @@ test('six explicit animal choices, native Rabbit worker, finite forage and 320px
   await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.screenshot({path:info.outputPath('rabbit-chooser-320.png'),fullPage:true});
   await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(7);expect(state.boundRest).toBe(false);
+  const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(8);expect(state.boundRest).toBe(false);
   expect(state.food).toHaveLength(42);expect(state.food.every(f=>levelOf(state).tiles[f.y][f.x]==='grass')).toBe(true);
   await expect(page.getByRole('button',{name:/^(Hide|Climb|Pounce|Swoop|Graze)/})).toHaveCount(0);
   await expect(page.locator('.bound-target:visible')).not.toHaveCount(0);

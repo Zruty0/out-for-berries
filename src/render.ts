@@ -314,8 +314,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
       const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y;
       drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#ff8d80', .27);
     }
-    if (isSquirrel(state) || isRabbit(state) || isFox(state) || isOwl(state)) drawWoodlandPredator(ctx,cx,cy,tile,plan,state.snakes.find(s=>s.id===plan.id)?.facing);
-    else if (isSnake(state)) drawRaccoon(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true, state.snakes.find(s => s.id === plan.id)?.facing);
+    if (plan.kind&&['fox','owl','wolf','falcon'].includes(plan.kind)) drawWoodlandPredator(ctx,cx,cy,tile,plan,state.snakes.find(s=>s.id===plan.id)?.facing);
+    else if (plan.kind==='raccoon'||!plan.kind&&isSnake(state)) drawRaccoon(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true, state.snakes.find(s => s.id === plan.id)?.facing);
     else drawSnake(ctx, cx, cy, tile, plan, options.time ?? 0, options.reducedMotion ?? true, state.snakes.find(s => s.id === plan.id)?.facing);
   }
   for (const plan of preyPlans) {
@@ -324,7 +324,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
     if (plan.kind === 'beetle') { drawBeetle(ctx, cx, cy, tile, state.beetles.find(b => b.id === plan.id)?.facing); continue; }
     if (plan.to) { const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y; drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#8fc8fa', .27); }
-    if (plan.kind === 'squirrel') drawSquirrel(ctx,cx,cy-(state.prey?.find(p=>p.id===plan.id)?.climbed ? tile*.15 : 0),tile*.65,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    if(plan.kind==='rabbit')drawRabbit(ctx,cx,cy,tile*.65,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    else if (plan.kind === 'squirrel') drawSquirrel(ctx,cx,cy-(state.prey?.find(p=>p.id===plan.id)?.climbed ? tile*.15 : 0),tile*.65,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if (plan.kind === 'snake') drawPlayerSnake(ctx,cx,cy,tile*.65,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey, false, state.prey?.find(p => p.id === plan.id)?.facing);
     else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey, state.prey?.find(p => p.id === plan.id)?.facing);

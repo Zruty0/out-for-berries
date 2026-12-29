@@ -8,7 +8,7 @@ import { directScoreCeiling, mapMultiplier, settlement } from '../../src/game/sc
 import { MAX_TRIP_LEVEL, validTrip } from '../../src/game/generated';
 import { generateDirectTrip } from '../../src/calibration/direct-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
-import { generateSqueezeWoodlandTrip as generateWoodlandTrip } from '../../src/game/squeeze-generator';
+import { generateWildlifeTrip as generateWoodlandTrip } from '../../src/game/wildlife-generator';
 import { prepareTrip } from '../../src/game/prepare-trip';
 import type { DirectReply, DirectRequest } from '../../src/game/prepare-trip';
 import { DIRECT_HISTORY_KEY, FreshTrips } from '../../src/fresh-trips';
@@ -141,7 +141,7 @@ describe('on-demand direct trip worker boundary',()=>{
   it('validates requests and skips excluded seeds using viability only',()=>{
     expect(()=>prepareTrip({species:'mouse',difficulty:99,baseSeed:1,exclude:[]})).toThrow();
     const result=prepareTrip({species:'snake',difficulty:2,baseSeed:1,exclude:[1]});
-    expect(result.version).toBe(7); expect(result.seeds).not.toContain(1);
+    expect(result.version).toBe(8); expect(result.seeds).not.toContain(1);
     expect(certifyTrip(generateWoodlandTrip('snake',2,result.seeds),result).status).toBe('survived');
   });
 });

@@ -2,7 +2,8 @@ import { describe,it,expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createEngine,newGame,act,levelOf,key,VALUES,FOOD_KINDS,totalScore,boundTargets } from '../../src/game/engine';
-import { generateForageTrip as generateMeadowTrip,currentRabbitInventory as rabbitInventory } from '../../src/game/rabbit-forage';
+import { generateForageTrip,currentRabbitInventory as rabbitInventory } from '../../src/game/rabbit-forage';
+import { generateWildlifeTrip as generateMeadowTrip } from '../../src/game/wildlife-generator';
 import { foodPoints } from '../../src/game/food';
 import { generateSqueezeWoodlandTrip } from '../../src/game/squeeze-generator';
 import { generatedLevels } from '../../src/game/generated';
@@ -96,13 +97,13 @@ describe('current meadow trips, saves and accounting',()=>{
     const hashes={mouse:'d57addd9b1794911592d928a3e7f64a90e983565618fe87ee3a66c7f7fadbef5',snake:'df26eaadfa02307547dfa7098dffa24bf43536abe10fd266e0ed9bc97766318f',squirrel:'af9a7532817f80ff3bc633640f09eececde5e0b9ba47d8e9cd1ba75e8a05431c',fox:'fb930da187bdbd00062fb373e696fa679833d9f91d2bbd2372c6642a7c1f240b',owl:'c77dd31724be0fd26dcb600c925cdae568cdb424651cd011057beb382d095ab0'};
     for(const species of Object.keys(hashes)as(keyof typeof hashes)[]){
       const old=generateSqueezeWoodlandTrip(species,1,seeds);expect(createHash('sha256').update(JSON.stringify(old)).digest('hex')).toBe(hashes[species]);
-      expect(generateMeadowTrip(species,1,seeds)).toEqual(old);
+      expect(generateForageTrip(species,1,seeds)).toEqual(old);
       const save=newGame(species,{version:5,difficulty:1,seeds});expect(decodeSave(JSON.stringify(save))).toEqual(save);
     }
   });
   for(const difficulty of [1,4,13,48,98])it('grass-only distributed forage, fixed counts and engine escape through '+difficulty+'/+1/+2',()=>{
     const trip=prepareTrip({species:'rabbit',difficulty,baseSeed:734111,exclude:[]}),maps=generateMeadowTrip('rabbit',difficulty,trip.seeds);
-    expect(trip.version).toBe(7);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+    expect(trip.version).toBe(8);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
     expect(generateMeadowTrip('rabbit',difficulty,trip.seeds)).toEqual(maps);expect(generatedLevels('rabbit',trip)).toEqual(maps.map(m=>m.level));
     for(const map of maps){const l=map.level,inventory=rabbitInventory(l.width,l.height),reachable=groundDistances(l),sectors=new Set<string>();
       expect(l.food.length).toBe(inventory.shoots+inventory.clover+inventory.dandelion);expect(l.beetles).toEqual([]);expect(l.prey).toBeUndefined();

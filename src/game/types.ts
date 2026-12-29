@@ -3,15 +3,16 @@ export type Facing = 'left' | 'right';
 export interface FacingPoint extends Point { facing?: Facing }
 export type Tile = 'ground' | 'grass' | 'rock' | 'exit' | 'tree';
 export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit';
-export type PredatorKind = 'fox' | 'owl' | 'wolf' | 'falcon';
+export type PredatorKind = 'snake' | 'raccoon' | 'fox' | 'owl' | 'wolf' | 'falcon';
 export type TreeKind = 'oak' | 'pine' | 'birch';
-export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion';
+export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit';
 export interface Ambusher {
   ambush?: { start:number; end:number; discovered:boolean };
   ambushReadyTurn?: number;
 }
 export interface Prey extends FacingPoint, Ambusher {
-  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake';
+  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit';
+  boundRest?: boolean;
   climbed?: boolean;
   roamTarget?: Point | null;
   roamRecent?: Point[];
@@ -50,9 +51,9 @@ export interface Level {
   snakes: { id: string; start: Point; patrol: Point[]; kind?: PredatorKind }[];
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won';
-export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number }
+export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState {
   version: 1;

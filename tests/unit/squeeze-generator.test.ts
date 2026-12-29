@@ -1,3 +1,4 @@
+import { generateWildlifeTrip } from '../../src/game/wildlife-generator';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { generateCurrentWoodlandTrip } from '../../src/game/woodland-population';
@@ -27,7 +28,7 @@ describe('versioned Mouse squeeze terrain',()=>{
   for(const difficulty of [1,4,13,48,98])it(`Mouse level ${difficulty} always prepares three connected maps with early and spread squeeze opportunities`,()=>{
     for(const baseSeed of [1,7,101]){
       const trip=prepareTrip({species:'mouse',difficulty,baseSeed,exclude:[]}),maps=generateSqueezeWoodlandTrip('mouse',difficulty,trip.seeds),old=generateCurrentWoodlandTrip('mouse',difficulty,trip.seeds);
-      expect(trip.version).toBe(7);expect(validTrip(trip)).toBe(true);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+      expect(trip.version).toBe(8);expect(validTrip(trip)).toBe(true);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
       for(const [i,map] of maps.entries()){
         const level=map.level,before=old[i].level,gaps=squeezeGaps(level),dist=groundDistances(level),previous=groundDistances(before);
         expect(gaps.filter(g=>dist.has(key(g.a))&&dist.has(key(g.b))).length).toBeGreaterThanOrEqual(squeezeGapCount(level));
@@ -48,10 +49,10 @@ describe('versioned Mouse squeeze terrain',()=>{
       const state=newGame('mouse',trip);expect(decodeSave(JSON.stringify(state))).toEqual(state);
     }
   },30000);
-  it('is deterministic, uses the v5 dispatch, and retries unsuitable structural openings without weakening guarantees',()=>{
+  it('is deterministic, uses the current dispatch, and retries unsuitable structural openings without weakening guarantees',()=>{
     const request={species:'mouse' as const,difficulty:13,baseSeed:6,exclude:[]};
     const a=prepareTrip(request),b=prepareTrip(request);expect(a).toEqual(b);
-    const maps=generateSqueezeWoodlandTrip('mouse',13,a.seeds);expect(generatedLevels('mouse',a)).toEqual(maps.map(m=>m.level));
+    const maps=generateWildlifeTrip('mouse',13,a.seeds);expect(generatedLevels('mouse',a)).toEqual(maps.map(m=>m.level));
     expect(maps.every(m=>squeezeGaps(m.level).length>=squeezeGapCount(m.level))).toBe(true);
     expect(a.seeds).not.toEqual([6,99997,199988]);
   });

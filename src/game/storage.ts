@@ -1,3 +1,4 @@
+import { npcKind } from './predator-kind';
 import { PREY_RETURN_DELAY } from './prey-return';
 import { owlPassable } from './squirrel-predators';
 import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleTiles, squeezePeek } from './engine';
@@ -60,7 +61,8 @@ export function decodeSave(raw: string): GameState | null {
     if (v.heard !== undefined && (v.species !== 'fox' || !Array.isArray(v.heard) || v.heard.length>(level.prey??[]).length || !v.heard.every(p=>point(p,level)) || v.status !== 'playing')) return null;
     if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
-      if(!validAmbush(p,p.kind==='snake'&&v.species==='owl',level,v.turn))return false;
+      if(!validAmbush(p,p.kind==='snake'&&['owl','fox'].includes(String(v.species)),level,v.turn))return false;
+      if(p.kind==='rabbit' ? typeof p.boundRest!=='boolean'||(v.turn===0&&p.boundRest) : p.boundRest!==undefined)return false;
       if (p.kind === 'squirrel') return (p.climbed === undefined || typeof p.climbed === 'boolean') && (!p.climbed || tileAt(level,p)==='tree') && p.roamTarget===undefined && p.roamRecent===undefined;
       if (p.climbed !== undefined) return false;
       if (p.kind !== 'mouse') return p.roamTarget === undefined && p.roamRecent === undefined;
@@ -77,7 +79,7 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.snakes) || v.snakes.length !== level.snakes.length || !v.snakes.every(s => {
       if (!object(s) || !facing(s.facing)) return false;
       const initial = level.snakes.find(a => a.id === s.id);
-      if(!validAmbush(s,(v.species??'mouse')==='mouse'&&!initial?.kind,level,v.turn))return false;
+      if(!validAmbush(s,npcKind(v as unknown as GameState,level,String(s.id))==='snake',level,v.turn))return false;
       const positioned = initial?.kind === 'owl' || initial?.kind === 'falcon' ? integer(s.x,level.width-1) && integer(s.y,level.height-1) && owlPassable(level,s as unknown as Point) : point(s,level);
       if (!positioned) return false;
       if (initial?.kind === 'falcon') {
@@ -88,12 +90,12 @@ export function decodeSave(raw: string): GameState | null {
         if ((s.braked !== undefined && typeof s.braked !== 'boolean') || (s.reset !== undefined && typeof s.reset !== 'boolean')) return false;
       } else if (s.heading !== undefined || s.flightSteps !== undefined || s.flyOn !== undefined || s.braked !== undefined || s.reset !== undefined) return false;
       return !!initial && integer(s.patrolIndex, initial.patrol.length - 1) && integer(s.searchTurns, 4)
-        && (s.lastSeen === null || (initial.kind === 'falcon' ? flightPoint(s.lastSeen,level) : point(s.lastSeen, level))) && (s.lastHeard === undefined || s.lastHeard === null || (v.species === 'snake' && point(s.lastHeard, level))) && typeof s.alert === 'boolean' && tileAt(level, s as unknown as Point) !== 'exit';
+        && (s.lastSeen === null || (initial.kind === 'falcon' ? flightPoint(s.lastSeen,level) : point(s.lastSeen, level))) && (s.lastHeard === undefined || s.lastHeard === null || (npcKind(v as unknown as GameState,level,String(s.id))==='raccoon' && point(s.lastHeard, level))) && typeof s.alert === 'boolean' && tileAt(level, s as unknown as Point) !== 'exit';
     })) return null;
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
     if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food,levels[i]) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
-    if (state.preyReturns !== undefined && (state.species !== 'owl' || !Array.isArray(state.preyReturns)
+    if (state.preyReturns !== undefined && (!['owl','fox'].includes(state.species??'') || !Array.isArray(state.preyReturns)
       || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)
         && integer(p.readyTurn,state.turn + PREY_RETURN_DELAY)
         && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind)))) return null;
@@ -118,7 +120,7 @@ export function decodeSave(raw: string): GameState | null {
     // Old Mouse saves could not see through squeeze corners; reveal only these new peeks on load.
     if(newlyVisible.some(k=>{
       const [x,y]=k.split(',').map(Number);
-      const adjacentSnake=(state.species??'mouse')==='mouse'&&state.snakes.some(p=>key(p)===k&&Math.max(Math.abs(p.x-state.mouse.x),Math.abs(p.y-state.mouse.y))<=1);
+      const adjacentSnake=(state.species??'mouse')==='mouse'&&state.snakes.some(p=>npcKind(state,level,p.id)==='snake'&&key(p)===k&&Math.max(Math.abs(p.x-state.mouse.x),Math.abs(p.y-state.mouse.y))<=1);
       return !squeezePeek(state,{x,y})&&!adjacentSnake;
     }))return null;
     if(newlyVisible.length)state.seen=[...state.seen,...newlyVisible].sort();

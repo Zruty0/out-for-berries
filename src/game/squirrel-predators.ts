@@ -5,6 +5,7 @@ import type { SnakePlan } from './engine';
 type Sight = (level: Level, from: Point, to: Point) => boolean;
 export const predatorKind = (level: Level, id: string): 'fox' | 'owl' => level.snakes.find(s => s.id === id)?.kind === 'owl' ? 'owl' : 'fox';
 export function squirrelSees(state: GameState, snake: Snake, level: Level, sight: Sight): boolean {
+  if(state.hidden&&(!snake.lastSeen||!same(snake.lastSeen,state.mouse)))return false;
   if (predatorKind(level,snake.id) === 'owl') return squareDistance(snake,state.mouse) <= 4;
   if (state.climbed) return false;
   // A close pursuit does not expire behind a corner; trees explicitly break it.
@@ -25,9 +26,9 @@ export function woodlandStep(level: Level, start: Point, target: Point, blocked:
   }
   return null;
 }
-export function planSquirrelPredators(state: GameState, level: Level, sight: Sight): SnakePlan[] {
+export function planSquirrelPredators(state: GameState, level: Level, sight: Sight, onlyId?:string): SnakePlan[] {
   const animals = structuredClone(state.snakes), plans: SnakePlan[] = [];
-  for (const animal of animals) {
+  for (const animal of animals.filter(p=>!onlyId||p.id===onlyId)) {
     const kind = predatorKind(level,animal.id), seesMouse = squirrelSees(state,animal,level,sight);
     const definition = level.snakes.find(s => s.id === animal.id)!;
     let patrol = definition.patrol[animal.patrolIndex];
@@ -35,7 +36,7 @@ export function planSquirrelPredators(state: GameState, level: Level, sight: Sig
       patrol = definition.patrol[(animal.patrolIndex+1)%definition.patrol.length];
     const target = seesMouse ? state.mouse : kind === 'fox' && state.climbed ? patrol : animal.lastSeen ?? patrol;
     const resting = kind === 'owl' && (state.turn+1)%4 === 0;
-    const blocked = new Set([...animals.filter(s => s.id!==animal.id), ...level.exits,
+    const blocked = new Set([...animals.filter(s => s.id!==animal.id), ...level.exits,...state.beetles,...(state.prey??[]),
       ...(kind === 'fox' && state.climbed ? [state.mouse] : [])].map(key));
     const to = resting ? null : woodlandStep(level,animal,target,blocked,kind === 'owl');
     plans.push({ id: animal.id, kind, from: { x:animal.x,y:animal.y }, to, target:{...target}, seesMouse, resting, spotting:false });
@@ -47,7 +48,8 @@ export function planSquirrelPredators(state: GameState, level: Level, sight: Sig
  * Player capture is fail-closed without the engine's pre-action visibility snapshot. */
 export function moveSquirrelPredators(state: GameState, plans: SnakePlan[], level: Level, sight: Sight, seenPredators: ReadonlySet<string> = new Set()): void {
   for (const animal of state.snakes) {
-    const plan=plans.find(p=>p.id===animal.id)!, fox=plan.kind==='fox';
+    const plan=plans.find(p=>p.id===animal.id);if(!plan)continue;
+    const fox=plan.kind==='fox';
     if (fox && state.climbed && (plan.seesMouse || animal.lastSeen)) {
       animal.lastSeen=null; animal.lastHeard=null; animal.searchTurns=0; animal.alert=false;
       continue; // One confused turn, then return to the long patrol. No camping.

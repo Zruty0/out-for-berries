@@ -1,8 +1,9 @@
+import { npcKind } from './predator-kind';
 import { queuePreyReturn, returnPrey } from './prey-return';
 import { discoverSnakes, finishAmbush, planAmbush, playerDetects, rustleSquares, type AmbushPlan } from './snake-ambush';
 import { huntPreySees, planHuntingPrey, planFalcons, moveFalcons, falconSees } from './woodland-hunting';
 import { owlPassable } from './squirrel-predators';
-import { moveSquirrelPredators, planSquirrelPredators, predatorKind, squirrelSees } from './squirrel-predators';
+import { moveSquirrelPredators, planSquirrelPredators, squirrelSees } from './squirrel-predators';
 import { LEVELS } from './levels';
 import { SNAKE_LEVELS } from './snake-levels';
 import type { Action, Facing, GameState, GeneratedTrip, Level, Point, PredatorKind, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
@@ -20,7 +21,7 @@ export const isOwl = (state: GameState): boolean => state.species === 'owl';
 export const isRabbit = (state: GameState): boolean => state.species === 'rabbit';
 export const isFox = (state: GameState): boolean => state.species === 'fox';
 export const sightRadius = (state: GameState): number => isOwl(state) || (isSquirrel(state) && state.climbed) ? 5 : SIGHT;
-export const predatorName = (state: GameState, animal?: Snake): string => isSquirrel(state) || isRabbit(state) ? animal ? predatorKind(levelOf(state),animal.id) : 'fox' : isFox(state) ? 'wolf' : isOwl(state) ? 'falcon' : isSnake(state) ? 'raccoon' : 'snake';
+export const predatorName = (state: GameState, animal?: Snake): string => animal ? npcKind(state,levelOf(state),animal.id) : isSquirrel(state)||isRabbit(state)?'fox':isFox(state)?'wolf':isOwl(state)?'falcon':isSnake(state)?'raccoon':'snake';
 export interface SnakePlan {
   ambush?: AmbushPlan;
   kind?: PredatorKind;
@@ -40,7 +41,7 @@ export interface SnakePlan {
 }
 export interface PreyPlan {
   ambush?: AmbushPlan;
-  id: string; kind: 'beetle' | 'mouse' | 'lizard' | 'squirrel' | 'snake'; path?: Point[]; climbed?: boolean; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
+  id: string; kind: 'beetle' | 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit'; boundRest?:boolean; path?: Point[]; climbed?: boolean; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
   roamTarget?: Point | null;
 }
 
@@ -91,7 +92,7 @@ function visibleTiles(state: GameState): Set<string> {
     }
   }
   // Only the player detects a concealed snake in any of the eight neighboring cells.
-  for(const p of [...((state.species??'mouse')==='mouse'?state.snakes:[]),...(state.prey??[]).filter(p=>p.kind==='snake')])if(squareDistance(p,state.mouse)<=1)result.add(key(p));
+  for(const p of [...((state.species??'mouse')==='mouse'?state.snakes.filter(p=>npcKind(state,level,p.id)==='snake'):[]),...(state.prey??[]).filter(p=>p.kind==='snake')])if(squareDistance(p,state.mouse)<=1)result.add(key(p));
   return result;
 }
 const visibleAnimal = (state:GameState,animal:Point & import('./types').Ambusher,visible=visibleTiles(state)):boolean => visible.has(key(animal))&&playerDetects(state,animal);
@@ -147,10 +148,11 @@ function catchMouse(state: GameState): void {
   state.message = 'Caught in the open. Retry this trail; your earlier trails are safe.';
 }
 function snakeSeesMouse(state: GameState, snake: Snake): boolean {
-  if (isOwl(state)) return falconSees(state,snake,levelOf(state));
-  if (isSquirrel(state) || isRabbit(state)) return squirrelSees(state,snake,levelOf(state),lineOfSight);
+  const kind=npcKind(state,levelOf(state),snake.id);
+  if(kind==='falcon')return falconSees(state,snake,levelOf(state));
+  if(kind==='fox'||kind==='owl')return squirrelSees(state,snake,levelOf(state),lineOfSight);
   const observed = snake.lastSeen !== null && same(snake.lastSeen, state.mouse);
-  const near = isSnake(state) ? squareDistance(snake, state.mouse) <= 3 : distance(snake, state.mouse) <= 4;
+  const near = kind==='raccoon' ? squareDistance(snake, state.mouse) <= 3 : distance(snake, state.mouse) <= 4;
   return near && lineOfSight(levelOf(state), snake, state.mouse) && (!state.hidden || observed);
 }
 /** Shared by the preview and execution. Plans commit BEFORE the player's next action.
@@ -159,13 +161,27 @@ function snakeSeesMouse(state: GameState, snake: Snake): boolean {
  */
 function planSnakes(state: GameState): SnakePlan[] {
   if (state.status !== 'playing') return [];
+  if((state.trip?.version??0)>=8||levelOf(state).id.startsWith('wildlife-v8-')){
+    const projected=structuredClone(state),level=levelOf(state),plans:SnakePlan[]=[];
+    for(const animal of projected.snakes){
+      const kind=npcKind(state,level,animal.id);
+      const plan=(kind==='falcon'?planFalcons(projected,level,animal.id)
+        :kind==='fox'||kind==='owl'?planSquirrelPredators(projected,level,lineOfSight,animal.id)
+        :planGroundPredators(projected,animal.id))[0];
+      plans.push(plan);if(plan.to)Object.assign(animal,plan.to);
+    }
+    return plans;
+  }
   if (isOwl(state)) return planFalcons(state,levelOf(state));
   if (isSquirrel(state) || isRabbit(state)) return planSquirrelPredators(state,levelOf(state),lineOfSight);
+  return planGroundPredators(state);
+}
+function planGroundPredators(state:GameState,onlyId?:string):SnakePlan[]{
   const level = levelOf(state), snakes = structuredClone(state.snakes), plans: SnakePlan[] = [];
-  for (const snake of snakes) {
+  for (const snake of snakes.filter(s=>!onlyId||s.id===onlyId)) {
     const seesMouse = snakeSeesMouse(state, snake);
     const definition = level.snakes.find(s => s.id === snake.id)!;
-    const npcSnake=(state.species??'mouse')==='mouse'&&!definition.kind&&!replay.historicalNpcSnakes;
+    const npcSnake=npcKind(state,level,snake.id)==='snake'&&!replay.historicalNpcSnakes;
     const ambush=npcSnake?planAmbush(state,level,snake,seesMouse?[{...state.mouse,id:'player'}]:[]):null;
     const resting = (state.turn + 1) % (npcSnake?2:4) === 0;
     const spotting = seesMouse && snake.lastSeen === null;
@@ -181,11 +197,24 @@ function faceMovement(animal: { facing?: Facing }, from: Point, to: Point): void
   if (to.x !== from.x) animal.facing = to.x < from.x ? 'left' : 'right';
 }
 function moveSnakes(state: GameState, plans: SnakePlan[], seenPredators: ReadonlySet<string>): void {
+  if((state.trip?.version??0)>=8||levelOf(state).id.startsWith('wildlife-v8-')){
+    for(const plan of plans){
+      const kind=npcKind(state,levelOf(state),plan.id);
+      if(kind==='falcon')moveFalcons(state,levelOf(state),[plan],seenPredators);
+      else if(kind==='fox'||kind==='owl')moveSquirrelPredators(state,[plan],levelOf(state),lineOfSight,seenPredators);
+      else moveGroundPredators(state,[plan],seenPredators);
+      if(state.status!=='playing')break;
+    }return;
+  }
   if (isOwl(state)) { moveFalcons(state,levelOf(state),plans,seenPredators); return; }
   if (isSquirrel(state) || isRabbit(state)) { moveSquirrelPredators(state,plans,levelOf(state),lineOfSight,seenPredators); return; }
-  const level = levelOf(state), raccoon = isSnake(state);
+  moveGroundPredators(state,plans,seenPredators);
+}
+function moveGroundPredators(state:GameState,plans:SnakePlan[],seenPredators:ReadonlySet<string>):void{
+  const level = levelOf(state);
   for (const snake of state.snakes) {
-    const plan = plans.find(p => p.id === snake.id)!;
+    const raccoon=npcKind(state,level,snake.id)==='raccoon';
+    const plan = plans.find(p => p.id === snake.id);if(!plan)continue;
     const wasHunting = snake.lastSeen !== null;
     finishAmbush(state,snake,plan.ambush);
     if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
@@ -201,7 +230,7 @@ function moveSnakes(state: GameState, plans: SnakePlan[], seenPredators: Readonl
     if (detects) {
       snake.lastSeen = { ...state.mouse }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4;
       if (sniffed) state.message = 'A raccoon sniffs out your hiding place! Its red arrow shows the next step.';
-      else if (!wasHunting) state.message = 'A ' + predatorName(state) + ' spots you! Its red arrow shows the next step.';
+      else if (!wasHunting) state.message = 'A ' + predatorName(state,snake) + ' spots you! Its red arrow shows the next step.';
     } else if (snake.lastSeen || snake.lastHeard) {
       const target = snake.lastSeen ?? snake.lastHeard!;
       if (raccoon) {
@@ -302,6 +331,8 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
       if (same(to,state.mouse) || state.snakes.some(predator=>same(predator,to)) || animals.some(other=>other.id!==plan.id && same(other,to))) break;
       faceMovement(prey,prey,to); prey.x=to.x; prey.y=to.y; moves=true;
     }
+    const rabbit=state.prey?.find(p=>p.id===plan.id&&p.kind==='rabbit');
+    if(rabbit)rabbit.boundRest=!!plan.boundRest;
     const squirrel = state.prey?.find(p=>p.id===plan.id && p.kind==='squirrel');
     if (squirrel && plan.climbed !== undefined) squirrel.climbed=plan.climbed;
     const mouse = state.prey?.find(p => p.id === plan.id && p.kind === 'mouse');
@@ -367,8 +398,8 @@ function collect(state: GameState): boolean {
   if (beetle) { state.tally.beetle++; state.levelScore += VALUES.beetle; state.message = 'Caught a beetle! A proper dinner. +25'; }
   state.beetles = state.beetles.filter(b => !same(b, state.mouse));
   for (const prey of (state.prey ?? []).filter(p => same(p, state.mouse))) {
-    state.tally[prey.kind] = (state.tally[prey.kind] ?? 0) + 1; state.levelScore += VALUES[prey.kind];
-    state.message = 'Caught a ' + prey.kind + '! Dinner for the little ones. +' + VALUES[prey.kind];
+    state.tally[prey.kind] = (state.tally[prey.kind] ?? 0) + 1; state.levelScore += foodPoints(prey.kind,level);
+    state.message = 'Caught a ' + prey.kind + '! Dinner for the little ones. +' + foodPoints(prey.kind,level);
   }
   if (state.prey) state.prey = state.prey.filter(p => !same(p, state.mouse));
   return before !== state.levelScore;
@@ -441,15 +472,15 @@ function act(original: GameState, action: Action): Transition {
     moveSnakes(state, plans, seenPredators);
     if (state.status === 'playing') {
       movePrey(state, preyPlans);
-      if (isOwl(state)) returnPrey(state, level, visibleTiles(state));
-      if (isSnake(state)) for (const predator of state.snakes) {
+      if (isOwl(state)||isFox(state)) returnPrey(state, level, visibleTiles(state));
+      for (const predator of state.snakes.filter(p=>npcKind(state,level,p.id)==='raccoon')) {
         const heard = noises.find(p => squareDistance(p, predator) <= 3);
         if (heard && !snakeSeesMouse(state, predator)) { predator.lastHeard = { ...heard }; predator.searchTurns = 2; }
       }
     }
   }
   if (action.type === 'listen' && state.status === 'playing') {
-    state.heard=(state.prey??[]).filter(p=>!p.climbed && squareDistance(p,state.mouse)<=6).map(p=>({x:p.x,y:p.y}));
+    state.heard=(state.prey??[]).filter(p=>!p.climbed && !p.ambush && squareDistance(p,state.mouse)<=6).map(p=>({x:p.x,y:p.y}));
     state.message=state.heard.length ? 'Movement beyond the leaves.' : 'No nearby footsteps.';
   }
   discoverSnakes(state);
