@@ -9,6 +9,14 @@ export interface SpriteArt {
   keepParts?: boolean;
 }
 export const SPRITE_ART = {
+  hedgehog: { file:'hedgehog.webp', crop:[85,115,595,490], contain:true },
+  curled: { file:'hedgehog.webp', crop:[785,120,540,485], contain:true },
+  badger: { file:'badger.webp', crop:[150,300,725,485], contain:true },
+  moose: { file:'moose.webp', crop:[100,135,680,750], contain:true },
+  earthworm: { file:'hedgehog-foods.webp', crop:[680,145,365,290], contain:true },
+  caterpillar: { file:'hedgehog-foods.webp', crop:[1250,155,375,265], contain:true },
+  'hedgehog-beetle': { file:'hedgehog-foods.webp', crop:[140,130,295,320], contain:true, turnLeft:true },
+  twigs: { file:'woodland-foods.webp', crop:[110,110,355,360], contain:true },
   deer: { file:'deer.webp', crop:[175,150,610,730], contain:true },
   bobcat: { file:'bobcat.webp', crop:[165,205,670,665], contain:true },
   leaves: { file:'woodland-foods.webp', crop:[110,110,355,360], contain:true },

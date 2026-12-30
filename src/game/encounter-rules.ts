@@ -3,6 +3,7 @@ import type { FoodKind, PredatorKind, Species } from './types';
 /** Mode-relative roles are explicit, never inferred from temporary food/refuge availability. */
 export type Weighted<T extends string> = readonly (readonly [T, number])[];
 export const PREDATOR_POOLS: Record<Species, Weighted<PredatorKind>> = {
+  hedgehog:[['fox',65],['badger',35]], badger:[['wolf',100]], moose:[['wolf',100]],
   mouse:[['snake',35],['raccoon',25],['fox',25],['owl',15]],
   snake:[['raccoon',40],['fox',35],['owl',25]],
   squirrel:[['fox',40],['owl',35],['falcon',25]],
@@ -10,6 +11,7 @@ export const PREDATOR_POOLS: Record<Species, Weighted<PredatorKind>> = {
   fox:[['wolf',100]], owl:[['falcon',100]], raccoon:[['wolf',100]], deer:[['wolf',100]], bobcat:[['wolf',100]],
 };
 export const COMPETITOR_POOLS: Record<Species, Weighted<Species>> = {
+  hedgehog:[['mouse',70],['hedgehog',30]], badger:[['raccoon',40],['fox',30],['badger',30]], moose:[['deer',60],['moose',40]],
   mouse:[['squirrel',65],['mouse',35]], snake:[['bobcat',55],['snake',45]],
   squirrel:[['mouse',55],['raccoon',25],['squirrel',20]], rabbit:[['deer',60],['rabbit',40]],
   fox:[['bobcat',45],['raccoon',35],['owl',20]], owl:[['fox',40],['bobcat',35],['owl',25]],
@@ -17,15 +19,17 @@ export const COMPETITOR_POOLS: Record<Species, Weighted<Species>> = {
   bobcat:[['fox',45],['owl',30],['bobcat',25]],
 };
 export const NPC_DIETS: Record<Species, readonly FoodKind[]> = {
+  hedgehog:['beetle','earthworm','caterpillar'], badger:['earthworm','beetle','berry','mouse','hedgehog'], moose:['shoots','leaves','twigs'],
   mouse:['berry','seed','beetle'], snake:['egg','mouse','lizard'], squirrel:['acorn','berry','mushroom'],
   rabbit:['shoots','clover','dandelion'], deer:['shoots','clover','leaves'],
   fox:['berry','mouse','squirrel','rabbit','snake','lizard'], owl:['mouse','squirrel','rabbit','snake','lizard'],
   raccoon:['berry','egg','beetle','mouse','snake'], bobcat:['mouse','squirrel','rabbit'],
 };
 const QUARRY: Record<PredatorKind, readonly string[]> = {
-  snake:['mouse','lizard'], raccoon:['mouse','snake'], fox:['mouse','squirrel','rabbit','snake','lizard'],
+  badger:['mouse','hedgehog'],
+  snake:['mouse','lizard'], raccoon:['mouse','snake'], fox:['mouse','squirrel','rabbit','snake','lizard','hedgehog'],
   owl:['mouse','squirrel','rabbit','snake','lizard'], falcon:['mouse','squirrel','rabbit','snake','lizard','owl'],
-  wolf:['rabbit','deer','fox','raccoon','bobcat'],
+  wolf:['rabbit','deer','fox','raccoon','bobcat','badger','moose'],
 };
 export const predatorEats = (hunter:PredatorKind, victim:string):boolean => QUARRY[hunter].includes(victim);
 export function weighted<T extends string>(pool:Weighted<T>,rng:()=>number):T {

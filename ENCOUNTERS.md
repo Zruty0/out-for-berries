@@ -2,6 +2,9 @@
 
 `woodland-competitors-v1` wraps v10; authored/v1–v10 construction, prices and receipts remain frozen. Nine playable modes, no new art/audio/unlocks. This is initial human-play tuning, not difficulty calibration.
 
+## V12 integration
+THICKET.md adds only the new Hedgehog/Badger/Moose mode entries, explicit diets and required NPC Curl/Badger unroll interactions. Daze and Charge accept competitors without edibility or status-icon exceptions; saved stun/recovery windows prevent stunlock. No old pool reweighting. Existing nine v12 modes delegate exact v11 construction below. Wolf now has explicit Badger/Moose quarry entries and Fox/Badger Hedgehog entries, only used where the new-mode actors occur.
+
 ## Generation
 - Level N still contains map difficulties N/N+1/N+2. Only d1 is predator-/competitor-free. Thereafter retain each v10 predator count curve.
 - Competitors: d1–2 zero, d3–7 one, d8–12 two, d13+ three.

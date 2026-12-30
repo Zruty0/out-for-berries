@@ -2,14 +2,18 @@
 
 Updated: 2026-12-30
 
-All nine animals are selectable immediately; animal-unlock mechanics remain deferred. Wolf and Falcon are NPC predators, not playable animals in this release. Per-animal levels/stars, three ascending maps, final-only scoring and retry receipts remain unchanged.
+All twelve animals are selectable immediately; animal-unlock mechanics remain deferred. Wolf and Falcon are NPC predators, not playable animals in this release. Per-animal levels/stars, three ascending maps, final-only scoring and retry receipts remain unchanged.
 
-## Current weighted encounters / v11 — 2026-12-30
+## Thicket / current v12 — 2026-12-30
+- Hedgehog, Badger and Moose are complete modes; THICKET.md is authoritative for delegated initial food/pool tuning, Curl/Daze/Charge boundaries, NPC unroll, anti-stunlock, Tall vision and saved effect journals. All older nine modes delegate unchanged to frozen v11; no old pool/price/terrain rebalance.
+- Supplied normal/curled Hedgehog, Badger, Moose and three-invertebrate sheet are imported intact and use existing cleanup/downsampling/facing/fallbacks. Twigs stay a distinct food kind with shared leaf artwork. Twelve choices, independent progression/receipts/homecomings/native workers; no hunger/unlocks/playable Falcon in this stage.
+
+## Weighted encounters / frozen v11 — 2026-12-30
 - ENCOUNTERS.md is authoritative for new encounter counts, weighted pools, local competitor traits and save ledgers. Species-introduction cycles and d1 predator counts in the historical v6–v10 sections below apply only to those frozen versions.
 - D1 is peaceful for all nine modes; d2 retains one native predator and no competitors; rivals1 at d3–7,2 at8–12,3 at13+. Weighted draws replace cycles without changing terrain/player food/prices. No species threshold, guaranteed mixture, neutral actors or extra forage.
 - All nine modes have real diet-overlap rivals, block player entry/abilities/Grab, accept Distract, and display ordinary supplied art/arrows plus accessible role labels, never ?/!/badges. Local food/escape AI preserves declared locomotion/refuges; predator diversion uses directed edible pairs, not universal lures.
 - Generic v11 foodReturns preserves food identity/kind/value after3 turns outside current sight; old preyReturns remains historical. Removed competitors and Rabbit-map Fox eaten by Wolf remain absent until retry/new map. Food queues survive eater death. No extra reward/audio/loot, score farming, changed ceilings or player-food expansion.
-- Current implementation remains nine playable animals. Playable Raccoon Climb is included in its separate ability commit below; no Daze/Charge/hunger/unlocks/Falcon controls or new art import in these phases.
+- This historical phase implemented nine playable animals. Playable Raccoon Climb is included in its separate ability commit below; no Daze/Charge/hunger/unlocks/Falcon controls or new art import in these phases.
 
 ## Playable Raccoon Climb — 2026-12-30
 - One accepted turn to Climb on a tree, one to Descend. While perched: Tall at normal square radius3, rocks transparent but trees/corners still opaque; not Squirrel's radius5/unobstructed view. No walking, stationary pickup or post-move Grab; Wait remains valid. Grounded all-food Grab is unchanged.

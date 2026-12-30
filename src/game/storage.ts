@@ -1,9 +1,11 @@
+import { actor } from './thicket-effects';
+import { validEffects } from './thicket-effects';
 import { validEncounterState } from './encounter-storage';
 import { interiorRock } from './rock-rules';
 import { npcKind } from './predator-kind';
 import { PREY_RETURN_DELAY } from './prey-return';
 import { owlPassable } from './squirrel-predators';
-import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, distractTargets, visibleTiles, squeezePeek } from './engine';
+import { FOOD_KINDS, VALUES, key, levelOf, levelsFor, passable, same, tallyScore, tileAt, totalScore, visibleAnimal, squareDistance, distractTargets, visibleTiles, squeezePeek } from './engine';
 import type { GameState, Level, Point, Species, Star, Tally } from './types';
 import { MAX_TRIP_LEVEL, validTrip } from './generated';
 import { foodValue } from '../calibration/generator';
@@ -48,7 +50,7 @@ export function decodeSave(raw: string): GameState | null {
   try {
     if (raw.length > 100_000) return null;
     const v: unknown = JSON.parse(raw);
-    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit' && v.species !== 'raccoon' && v.species !== 'deer' && v.species !== 'bobcat')) return null;
+    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit' && v.species !== 'raccoon' && v.species !== 'deer' && v.species !== 'bobcat' && v.species !== 'hedgehog' && v.species !== 'badger' && v.species !== 'moose')) return null;
     if (v.trip !== undefined && !validTrip(v.trip)) return null;
     if (['squirrel','fox','owl'].includes(String(v.species)) && (!v.trip || v.trip.version < 3)) return null;
     if (v.species === 'rabbit' ? !v.trip || v.trip.version<6 || typeof v.boundRest!=='boolean' || v.hidden!==false || (v.turn===0&&v.boundRest) : v.boundRest!==undefined) return null;
@@ -57,14 +59,15 @@ export function decodeSave(raw: string): GameState | null {
       : v.species === 'raccoon' ? v.climbed !== undefined && typeof v.climbed !== 'boolean' : v.climbed !== undefined) return null;
     if(v.species==='raccoon'&&(!v.trip||v.trip.version<9||v.hidden!==false))return null;
     if(['deer','bobcat'].includes(String(v.species))&&(!v.trip||v.trip.version<10||v.hidden!==false))return null;
+    if(['hedgehog','badger','moose'].includes(String(v.species))&&(!v.trip||v.trip.version<12||v.hidden!==false))return null;
     if(v.species==='deer' ? !integer(v.vaultRest,3)||(v.turn===0&&v.vaultRest!==0)||(Number(v.vaultRest)>0&&Number(v.turn)+Number(v.vaultRest)<4) : v.vaultRest!==undefined)return null;
     const levels = levelsFor(v.species as Species | undefined, v.trip);
     if (!integer(v.levelIndex, levels.length - 1)) return null;
     const level = levels[v.levelIndex];
     if (v.species === 'snake') {
       if (!integer(v.stillTurns, 2) || !Array.isArray(v.prey)) return null;
-    } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || (!['fox','owl','raccoon','bobcat'].includes(String(v.species)) && v.prey.length !== 0)))) return null;
-    if (['fox','owl','raccoon','bobcat'].includes(String(v.species)) && !Array.isArray(v.prey)) return null;
+    } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || (!['fox','owl','raccoon','bobcat','hedgehog','badger','moose'].includes(String(v.species)) && v.prey.length !== 0)))) return null;
+    if (['fox','owl','raccoon','bobcat','hedgehog','badger','moose'].includes(String(v.species)) && !Array.isArray(v.prey)) return null;
     if (v.heard !== undefined && (v.species !== 'fox' || !Array.isArray(v.heard) || v.heard.length>(level.prey??[]).length || !v.heard.every(p=>point(p,level)) || v.status !== 'playing')) return null;
     if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
@@ -102,7 +105,8 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
     if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food,levels[i]) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
-    if(!validEncounterState(state,level))return null;
+    if(!validEffects(state)||!validEncounterState(state,level))return null;
+    if(state.dazed){const target=actor(state,state.dazed.id,state.dazed.actor);if(!target||!visibleAnimal(state,target)||squareDistance(target,state.mouse)>3)return null;}
     if (state.preyReturns !== undefined && (!['owl','fox','raccoon','bobcat'].includes(state.species??'') || !Array.isArray(state.preyReturns)
       || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)
         && integer(p.readyTurn,state.turn + PREY_RETURN_DELAY)

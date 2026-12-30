@@ -16,7 +16,7 @@ export function reachableFoodCells(level:Level):Point[]{
   return queue;
 }
 export const foodSite=(level:Level,p:Point,kind:FoodKind):boolean=>passable(level,p)&&tileAt(level,p)!=='exit'
-  &&(!['shoots','clover','dandelion','leaves'].includes(kind)||tileAt(level,p)==='grass');
+  &&(!['shoots','clover','dandelion','leaves','twigs'].includes(kind)||tileAt(level,p)==='grass');
 /** Same original identity/value. No meal can return during its eating turn, or under the player. */
 export function returnFood(state:GameState,level:Level,visible:ReadonlySet<string>):void {
   if(state.status!=='playing'||!state.foodReturns?.some(p=>p.readyTurn<=state.turn))return;

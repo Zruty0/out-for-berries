@@ -2,16 +2,20 @@ export interface Point { x: number; y: number }
 export type Facing = 'left' | 'right';
 export interface FacingPoint extends Point { facing?: Facing }
 export type Tile = 'ground' | 'grass' | 'rock' | 'exit' | 'tree';
-export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit' | 'raccoon' | 'deer' | 'bobcat';
-export type PredatorKind = 'snake' | 'raccoon' | 'fox' | 'owl' | 'wolf' | 'falcon';
+export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit' | 'raccoon' | 'deer' | 'bobcat' | 'hedgehog' | 'badger' | 'moose';
+export type PredatorKind = 'snake' | 'raccoon' | 'fox' | 'owl' | 'wolf' | 'falcon' | 'badger';
 export type TreeKind = 'oak' | 'pine' | 'birch';
-export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit' | 'leaves';
+export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit' | 'leaves' | 'earthworm' | 'caterpillar' | 'hedgehog' | 'twigs';
 export interface Ambusher {
   ambush?: { start:number; end:number; discovered:boolean };
   ambushReadyTurn?: number;
 }
-export interface Prey extends FacingPoint, Ambusher {
-  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit';
+export interface AnimalEffects {
+  stunUntil?: number; recoverUntil?: number; dazeHitTurn?: number; fearUntil?: number;
+  curlUntil?: number; curlReadyTurn?: number; captureAfter?: number;
+}
+export interface Prey extends FacingPoint, Ambusher, AnimalEffects {
+  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit' | 'hedgehog';
   boundRest?: boolean;
   climbed?: boolean;
   roamTarget?: Point | null;
@@ -19,14 +23,14 @@ export interface Prey extends FacingPoint, Ambusher {
 }
 export type ActorRole = 'predator' | 'prey' | 'beetle' | 'competitor';
 export interface Quarry { id:string; actor:'prey'|'competitor'|'predator' }
-export interface Competitor extends FacingPoint, Ambusher {
+export interface Competitor extends FacingPoint, Ambusher, AnimalEffects {
   id:string; kind:Species; climbed?:boolean; boundRest?:boolean; vaultRest?:number;
   roamTarget?:Point|null; roamRecent?:Point[];
 }
 export interface FoodReturn { id:string; kind:FoodKind; readyTurn:number }
-export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' | 'shoots' | 'clover' | 'dandelion' | 'leaves' }
-export interface Beetle extends FacingPoint { id: string }
-export interface Snake extends FacingPoint, Ambusher {
+export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' | 'shoots' | 'clover' | 'dandelion' | 'leaves' | 'earthworm' | 'caterpillar' | 'twigs' }
+export interface Beetle extends FacingPoint, AnimalEffects { id: string }
+export interface Snake extends FacingPoint, Ambusher, AnimalEffects {
   id: string;
   quarry?: Quarry;
   patrolIndex: number;
@@ -60,11 +64,13 @@ export interface Level {
   snakes: { id: string; start: Point; patrol: Point[]; kind?: PredatorKind }[];
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won';
-export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number }
+export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number; earthworm?: number; caterpillar?: number; hedgehog?: number; twigs?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
-export interface GameState {
+export interface GameState extends AnimalEffects {
+  dazeReadyTurn?: number;
+  dazed?: { id:string; actor:ActorRole; before:AnimalEffects };
   version: 1;
   trip?: GeneratedTrip;
   species?: Species;
@@ -103,6 +109,8 @@ export type Action =
   | { type: 'pounce'; dx: number; dy: number }
   | { type: 'bound'; dx: number; dy: number }
   | { type: 'vault'; dx: number; dy: number }
+  | { type: 'curl' | 'unroll' }
+  | { type: 'daze' | 'charge'; id:string; actor:ActorRole }
   | { type: 'wait' }
   | { type: 'hide' }
   | { type: 'climb' }

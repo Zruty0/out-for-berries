@@ -10,7 +10,8 @@ import {soundForAction} from '../../src/sounds';
 import {queuePreyReturn} from '../../src/game/prey-return';
 import {validEncounterState} from '../../src/game/encounter-storage';
 import type {Level,Species,PredatorKind,GameState,Action} from '../../src/game/types';
-const species=Object.keys(COMPETITOR_POOLS) as Species[],seeds=[734111,734222,734333];
+// Frozen v11 roster: later modes have their own versioned generator acceptance.
+const species:Species[]=['mouse','snake','squirrel','fox','owl','rabbit','raccoon','deer','bobcat'],seeds=[734111,734222,734333];
 function fixture(player:Species='fox'){
  const level:Level={id:'wildlife-v8-encounters-test',name:'Encounters',subtitle:'',intro:'',width:18,height:18,start:{x:13,y:13},exits:[{x:1,y:0}],food:[],beetles:[],prey:[],snakes:[],competitors:[],tiles:Array.from({length:18},(_,y)=>Array.from({length:18},(_,x)=>!x||!y||x===17||y===17?'rock':'ground'))};level.tiles[0][1]='exit';
  const engine=createEngine({mouse:[level],snake:[level],...Object.fromEntries(species.map(s=>[s,[level]]))});
