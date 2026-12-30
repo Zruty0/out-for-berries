@@ -1,4 +1,6 @@
-# Wolf / Bear — v13 woodland-apex-v1
+# Wolf / Bear — frozen v13 woodland-apex-v1
+
+**Current v14 balance and gauge: see PLAYTEST-V14.md.** The launch profile, raw-refill ledger and generation/evidence below remain historical v13 semantics, not fresh-trip tuning.
 
 Phase 05, authorized overnight; initial defaults chosen 2026-12-30 Pacific. Local implementation, not yet published. Final integrated release remains a separate stage. Fourteen immediately selectable animals; Falcon is still NPC-only. No new audio, unlock graph or roster expansion.
 

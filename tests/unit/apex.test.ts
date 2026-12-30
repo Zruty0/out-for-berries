@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { act,createEngine,newGame,levelOf,visibleTiles,key,FOOD_KINDS } from '../../src/game/engine';
 import { decodeSave,recordBest,unlockedLevel,loadStar,loadBest } from '../../src/game/storage';
+import { generatePlaytestTrip } from '../../src/game/playtest-generator';
 import { generateApexTrip,apexInventory } from '../../src/game/apex-generator';
 import { generateThicketTrip } from '../../src/game/thicket-generator';
 import { generatedLevels } from '../../src/game/generated';
@@ -141,14 +142,14 @@ for(const species of oldModes)it(species+' frozen v12 maps survive v13; only cur
  const old=generateThicketTrip(species,9,seeds).map(m=>m.level);expect(generatedLevels(species,{version:12,difficulty:9,seeds})).toEqual(old);
  const next=generateApexTrip(species,9,seeds).map(m=>m.level);if(species!=='deer')expect(next).toEqual(old);else for(let i=0;i<3;i++){expect(next[i].tiles).toEqual(old[i].tiles);expect(next[i].food).toEqual(old[i].food);expect(next[i].snakes.map(p=>({...p,kind:'wolf'}))).toEqual(old[i].snakes);}
 });
-for(const species of ['wolf','bear']as const)for(const difficulty of [1,25,98])it(species+' v13 actual-engine Sated/survival certificate at level '+difficulty+' carries reserve, retries, receipts and conserved saves',()=>{
- const trip=prepareTrip({species,difficulty,baseSeed:835111,exclude:[]}),maps=generateApexTrip(species,difficulty,trip.seeds),proof=certifyApex(maps,trip);expect(proof.status).toBe('survived');expect(trip.version).toBe(13);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
- let s=newGame(species,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(species,difficulty,13),7);
+for(const species of ['wolf','bear']as const)for(const difficulty of [1,25,98])it(species+' v14 actual-engine Sated/survival certificate at level '+difficulty+' carries reserve, retries, receipts and conserved saves',()=>{
+ const trip=prepareTrip({species,difficulty,baseSeed:835111,exclude:[]}),maps=generatePlaytestTrip(species,difficulty,trip.seeds),proof=certifyApex(maps,trip);expect(proof.status).toBe('survived');expect(trip.version).toBe(14);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+ let s=newGame(species,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(species,difficulty,14),7);
  for(const map of maps){expect(map.level.snakes).toEqual([]);const items=[...map.level.food,...map.level.prey!];expect(items.every(p=>NPC_DIETS[species].includes(p.kind))).toBe(true);const stock=apexInventory(species,map.level.width,map.level.height);for(const [kind,n] of Object.entries(stock))expect(items.filter(p=>p.kind===kind)).toHaveLength(n!);}
  for(const a of proof.actions){const old=s;s=act(s,a).state;if(a.type==='continue'){expect(s.hunger!.entry).toBe(old.hunger!.reserve);const retry=act({...s,status:'caught'},{type:'retry'}).state;expect(retry.hunger).toEqual(freshHunger(s.hunger!.entry));}expect(decodeSave(JSON.stringify(s)),JSON.stringify({a,turn:s.turn,h:s.hunger,status:s.status})).toEqual(s);conserved(s,levelOf(s));}
  expect(s.status).toBe('won');expect(validHunger(s)).toBe(true);if(species==='bear')expect(hungerLabel(s)).toBe('Sated');
  const result=settlement(s);expect(result.expense).toBe(s.completed.reduce((n,r)=>n+r.turns,0));expect(result.exact).toBe(result.grossExact-result.expense);
- const memory=new Map<string,string>(),store={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,species)).toBe(Math.min(98,difficulty+1));expect(loadBest(store,species,difficulty,13)).toBe(Math.max(0,Math.round(result.exact)));
+ const memory=new Map<string,string>(),store={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,species)).toBe(Math.min(98,difficulty+1));expect(loadBest(store,species,difficulty,14)).toBe(Math.max(0,Math.round(result.exact)));
  console.log('APEX witness',species,difficulty,JSON.stringify({turns:proof.turns,gross:result.raw,net:result.score,reserve:s.hunger!.reserve,star:completionStar(s),seeds:trip.seeds}));
 },120000);
 for(const grade of ['bronze','silver','gold']as const)it('Hungry Wolf reduces '+grade+' exactly one grade; zero-star victory advances without forging Bronze',()=>{

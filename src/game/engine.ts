@@ -1,5 +1,5 @@
 import { bearGrabbable } from './encounter-rules';
-import { freshHunger, hungrySpecies, hungerLabel, refill, metabolize } from './hunger';
+import { freshHunger, hungerProfile, nutrition, hungrySpecies, hungerLabel, refill, metabolize } from './hunger';
 import { EFFECT_KEYS, beforeDaze, actor, canCurl, canStun, captureProtected, curled, expireEffects, fearStep, startCurl, stun, stunned, unroll } from './thicket-effects';
 export { canCurl, curled } from './thicket-effects';
 import { foodThreat, encounterState, planCompetitors as competitorPlans, moveCompetitors, predatorQuarry, quarryActor, removeQuarry, sheltered } from './competitors';
@@ -145,7 +145,7 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
     message: level.intro,
     ...(trip ? { trip: structuredClone(trip) } : {}),
   };
-  if(hungrySpecies(species))state.hunger=freshHunger(reserve);
+  if(hungrySpecies(species))state.hunger=freshHunger(reserve??hungerProfile({...state,species}).initial);
   if (['hedgehog','badger','moose','wolf','bear'].includes(species)) {state.species=species;state.prey=structuredClone(level.prey??[]);}
   if (species === 'snake') { state.species = species; state.stillTurns = 0; state.prey = structuredClone(level.prey ?? []); state.tally = { ...emptyTally(), egg: 0, mouse: 0, lizard: 0 }; }
   if (species === 'deer') {state.species=species;state.vaultRest=0;state.tally={...emptyTally(),shoots:0,clover:0,leaves:0};}
@@ -511,7 +511,7 @@ function planSnakes(state:GameState):SnakePlan[]{
   return controlled(state,state.distracted?distractedPlans(state).predators:basePlanSnakes(beforeDaze(state)),'predator').map(plan=>{
     const hunter=state.snakes.find(a=>a.id===plan.id)!;
     const protectedQuarry=plan.quarry&&quarryActor(state,plan.quarry);
-    if(plan.to&&(same(plan.to,state.mouse)&&captureProtected(state,state.turn)||protectedQuarry&&captureProtected(protectedQuarry,state.turn))){plan.to=null;plan.path=[];}
+    if(plan.to&&(same(plan.to,state.mouse)&&captureProtected(state,state.turn)||protectedQuarry&&same(plan.to,protectedQuarry)&&captureProtected(protectedQuarry,state.turn))){plan.to=null;plan.path=[];}
     if(npcKind(state,levelOf(state),plan.id)!=='badger'||stunned(hunter,state.turn))return plan;
     const target=plan.quarry?quarryActor(state,plan.quarry):state.species==='hedgehog'?state:undefined;
     const at=target===state?state.mouse:target as Point|undefined;
@@ -536,14 +536,23 @@ function planCompetitors(state:GameState,predators=planSnakes(state)){
     return a.kind==='hedgehog'&&!stunned(a,state.turn)&&!curled(a,state.turn)&&state.turn>=(a.curlReadyTurn??0)&&threat?{...plan,to:null,path:[],meals:[],curl:true}:plan;
   });
 }
-/** All reachable cardinal food/prey after an ordinary Raccoon step. Never through an actor/refuge. */
-function grabTargets(state:GameState):Point[]{
-  if((!isRaccoon(state)&&state.species!=='bear')||state.climbed||state.status!=='playing')return [];
-  const level=levelOf(state),visible=visibleTiles(state),clear=(p:Point)=>passable(level,p)&&![...state.snakes,...state.competitors??[]].some(a=>same(a,p))&&!state.prey?.some(a=>same(a,p)&&(a.climbed||captureProtected(a,state.turn)));
-  const reach=state.species==='bear'?[-1,0,1].flatMap(dx=>[-1,0,1].filter(dy=>dx||dy).map(dy=>({x:state.mouse.x+dx,y:state.mouse.y+dy}))):neighbors(state.mouse);
-  return reach.filter(p=>clear(p)&&(p.x===state.mouse.x||p.y===state.mouse.y||clear({x:p.x,y:state.mouse.y})&&clear({x:state.mouse.x,y:p.y}))
-    &&(state.food.some(f=>same(f,p))||state.beetles.some(b=>same(b,p))||(state.prey??[]).some(a=>same(a,p)&&!a.climbed&&(state.species!=='bear'||replay.historicalApex||bearGrabbable(a.kind))&&visibleAnimal(state,a,visible))));
+/** Immutable per-state reach index for gameplay and bounded route search. No persistent cache. */
+function grabPlanner(state:GameState):(origin:Point)=>Point[]{
+  if((!isRaccoon(state)&&state.species!=='bear')||state.climbed||state.status!=='playing')return ()=>[];
+  const level=levelOf(state),blocked=new Set([...state.snakes,...state.competitors??[]].map(key));
+  const prey=new Map((state.prey??[]).map(a=>[key(a),a])),food=new Set([...state.food,...state.beetles].map(key));
+  const clear=(p:Point)=>{const a=prey.get(key(p));return passable(level,p)&&!blocked.has(key(p))&&!(a&&(a.climbed||captureProtected(a,state.turn)));};
+  return origin=>{
+    const proxy={...state,mouse:origin};let visible:Set<string>|undefined;
+    const reach=state.species==='bear'?[-1,0,1].flatMap(dx=>[-1,0,1].filter(dy=>dx||dy).map(dy=>({x:origin.x+dx,y:origin.y+dy}))):neighbors(origin);
+    return reach.filter(p=>{
+      if(!clear(p)||p.x!==origin.x&&p.y!==origin.y&&(!clear({x:p.x,y:origin.y})||!clear({x:origin.x,y:p.y})))return false;
+      if(food.has(key(p)))return true;
+      const a=prey.get(key(p));return !!a&&!a.climbed&&(state.species!=='bear'||replay.historicalApex||bearGrabbable(a.kind))&&visibleAnimal(proxy,a,visible??=visibleTiles(proxy));
+    });
+  };
 }
+const grabTargets=(state:GameState):Point[]=>grabPlanner(state)(state.mouse);
 function movePrey(state: GameState, plans: PreyPlan[]): void {
   // Snake strikes resolve before their unsuspecting prey moves; commitments never retarget.
   for(const plan of plans.filter(p=>p.kind==='snake')){
@@ -635,7 +644,7 @@ const playerPassable = (state: GameState, p: Point): boolean => !state.climbed &
   && !((isFox(state)||isBobcat(state)) && state.prey?.some(prey=>prey.climbed&&same(prey,p)));
 function collect(state: GameState,at:Point=state.mouse): boolean {
   if (state.climbed) return false;
-  const before = state.levelScore, level=levelOf(state);
+  const before = state.levelScore, beforeTally={...state.tally}, level=levelOf(state);
   for (const food of state.food.filter(f => same(f, at))) {
     state.tally[food.kind] = (state.tally[food.kind] ?? 0) + 1; state.levelScore += foodPoints(food.kind,level);
     state.message = food.kind==='earthworm'||food.kind==='caterpillar'||food.kind==='twigs'?'Gathered '+food.kind+'. +'+foodPoints(food.kind,level):food.kind==='shoots'||food.kind==='clover'||food.kind==='dandelion'||food.kind==='leaves' ? 'Fresh '+food.kind+' for the little ones. +'+foodPoints(food.kind,level) : food.kind === 'acorn' ? 'An acorn for the little ones. +10' : food.kind === 'mushroom' ? 'A mushroom for dinner. +20' : food.kind === 'berry' ? 'A berry for the little ones. +10' : food.kind === 'egg' ? 'An egg for the little ones. +10' : 'Seeds in your satchel. +5';
@@ -649,7 +658,7 @@ function collect(state: GameState,at:Point=state.mouse): boolean {
     state.message = 'Caught a ' + prey.kind + '! Dinner for the little ones. +' + foodPoints(prey.kind,level);
   }
   if (state.prey) state.prey = state.prey.filter(p => !same(p, at));
-  refill(state,state.levelScore-before);
+  refill(state,FOOD_KINDS.reduce((sum,kind)=>sum+((state.tally[kind]??0)-(beforeTally[kind]??0))*nutrition(state,kind,foodPoints(kind,level)),0));
   return before !== state.levelScore;
 }
 function act(original: GameState, action: Action): Transition {
@@ -794,7 +803,7 @@ function tallyScore(tally: Tally, level?: Level): number {
   return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * foodPoints(kind,level), 0);
 }
 
-return { wolfPath, canDaze,dazeTargets,chargeTargets, planCompetitors, vaultPath,vaultTargets, canDistract, distractTargets, grabTargets, boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
+return { grabPlanner, wolfPath, canDaze,dazeTargets,chargeTargets, planCompetitors, vaultPath,vaultTargets, canDistract, distractTargets, grabTargets, boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
 }
 
 export type GameEngine = ReturnType<typeof createEngine>;

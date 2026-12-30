@@ -1,3 +1,4 @@
+import { certifyPlaytestApex } from './playtest-certificate';
 import { createEngine } from './engine';
 import { HUNGER_SATED } from './hunger';
 import { foodValue } from '../calibration/generator';
@@ -9,6 +10,7 @@ import type { Action, GameState, GeneratedTrip, Point } from './types';
  * competitors and returns. No terrain/food patching; the result includes every accepted action.
  * Optional gross fraction is OFFLINE evidence only, never used by preparation. */
 export function certifyApex(maps:readonly DirectMap[],trip?:GeneratedTrip,grossFraction=0){
+  if(trip&&trip.version>=14)return certifyPlaytestApex(maps,trip,grossFraction);
   const levels=maps.map(m=>m.level),species=maps[0].species;
   if(species!=='bear'&&species!=='wolf')throw Error('Not an apex trip');
   const engine=createEngine({mouse:levels,snake:levels,[species]:levels});

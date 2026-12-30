@@ -12,6 +12,26 @@ Curl protects six accepted resolutions including activation, then one ordinary r
 ## Deer / Moose browse
 Fresh v14 keeps all original terrain/start/exits/actors/patrols and deterministically thins existing sector-spread food order. Base counts10/8/3, values6/8/12 =160 points: Deer shoots/clover/leaves, Moose shoots/twigs/leaves. Counts round each base count × area/192 independently; this is about half density, with at most13 raw points difference versus the old area-rounded inventory. Metadata and score ceilings use the true counts/prices. No unreachable-item filtering or protected patches. Rabbit and all other inventories remain unchanged; v1–v13 receipts retain original map-owned values.
 
+## Hunger and bounded evidence
+Fresh v14 Wolf/Bear: initial150, cap200, Sated≥100, Hungry1–99, Empty0 immediate starvation. **Drain3 per accepted action for both.** Fixed nutrition is independent of score: Wolf Rabbit35/Deer55/Moose75; Bear berry4/acorn4/mushroom8/Rabbit25/Deer45. Pickup/refill precedes drain, including exits; caps discard exact overflow. Free/invalid actions, redraw and reload do not drain. Carry/retry, Hungry Bear non-victory and Hungry Wolf grade-loss/zero-star advancement are unchanged.
+
+Metabolic **score expense remains1 per accepted action**, separately from nutrition drain3. Gross map-owned food tallies/receipts/grade stay intact; expense is deducted once and unweighted. V14 reserve derives strictly from entry + nutrition(tallies) −3×turns −overflow, clamped only on the final starvation drain. No saved arbitrary nutrition credit. V13 keeps its exact360/480/120/raw-refill/drain1/expense1 ledger semantics, not a conversion.
+
+The real-engine certifier uses bounded routes (at most8×(width+height) actions per map, at most8 structural attempts). Future BFS nodes are only geometric estimates; each selected real Wolf action recomputes its fixed current-visible path. Food goals use nutrition per travel cost, not score; exit budgets use actual remaining-route estimates and current capacity, not an unattainable reserve greater than200. Bear reach indexing sums co-located plants/prey and uses the engine's exact small-food/corner rules. Proof requires a Sated victory, never exit-only acceptance. No terrain patches, grade screening or runtime statistical calibration.
+
+All six fixed seeds835111/835222/835333 at levels1/25/98 per species are retained under `calibration/playtest-v14/`. The initial Wolf3/Bear4 candidate starved Bear98 at429 actions; all other candidate routes survived. Reducing Bear to3 kept finite pressure and all six final routes survived. A transient route-index regression incorrectly overwrote co-located plant nutrition; its full failed sample set is retained separately, then fixed by summing both. Original `calibration/apex` and `calibration/direct` evidence is untouched.
+
+| Final route | Turns | Hungry turns | Pickup actions | Lowest reserve | Final reserve |
+|---|---:|---:|---:|---:|---:|
+| Wolf1 |62|14|3|68|109|
+| Wolf25 |119|15|6|57|122|
+| Wolf98 |377|22|30|77|122|
+| Bear1 |44|0|7|104|121|
+| Bear25 |126|29|25|44|149|
+| Bear98 |478|71|114|42|133|
+
+These are omniscient, finite actual-engine food/escape witnesses, **not human calibration, difficulty ordering or full-clear guarantees**. Every measured outcome is retained. Food search can still fail/starve; generation rejects uncertified candidates without altering them.
+
 ## Current behavior (all supported trips)
 - Player Daze unroll immediately exposes legal capture; exact old pending journals migrate without losing unrelated commitments.
 - Charge stuns during impact AND the next accepted action, followed by a normal opportunity before re-stun.

@@ -1,7 +1,6 @@
 import { newGame,levelOf,visibleTiles,act,key } from '../src/game/engine';
 import { reachableFoodCells } from '../src/game/food-return';
 import { decodeSave } from '../src/game/storage';
-import { prepareTrip } from '../src/game/prepare-trip';
 import { generateApexTrip } from '../src/game/apex-generator';
 import { certifyApex } from '../src/game/apex-certificate';
 import { HUNGER_INITIAL } from '../src/game/hunger';
@@ -26,7 +25,7 @@ export function apexScene(species:'wolf'|'bear',reserve=119){
  throw Error('No apex scene '+species);
 }
 export function apexEnding(species:'wolf'|'bear',hungry=false){
- const trip=prepareTrip({species,difficulty:1,baseSeed:835111,exclude:[]}),proof=certifyApex(generateApexTrip(species,1,trip.seeds),trip);if(proof.status!=='survived')throw Error('No ending witness');
+ const trip={version:13 as const,difficulty:1,seeds:[835111,835222,835333]},proof=certifyApex(generateApexTrip(species,1,trip.seeds),trip);if(proof.status!=='survived')throw Error('No ending witness');
  let s=newGame(species,trip);const last=proof.actions.at(-1)!;
  for(const a of proof.actions.slice(0,-1))s=act(s,a).state;
  if(hungry)while(s.hunger!.reserve>=119)s=act(s,{type:'wait'}).state;

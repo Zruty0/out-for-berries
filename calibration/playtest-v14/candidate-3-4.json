@@ -1,0 +1,6601 @@
+{
+  "version": "woodland-playtest-v1",
+  "scope": "All fixed actual-engine routes, including failures. Finite initial tuning evidence, not human calibration or full-clear proof.",
+  "results": [
+    {
+      "species": "wolf",
+      "trip": {
+        "version": 14,
+        "difficulty": 1,
+        "seeds": [
+          835111,
+          835222,
+          835333
+        ]
+      },
+      "status": "survived",
+      "ending": "won",
+      "hunger": "Sated",
+      "reserve": 109,
+      "profile": {
+        "initial": 150,
+        "capacity": 200,
+        "sated": 100,
+        "drain": 3
+      },
+      "nutrition": {
+        "rabbit": 35,
+        "deer": 55,
+        "moose": 75
+      },
+      "turns": 62,
+      "hungryTurns": 14,
+      "refills": 3,
+      "minReserve": 68,
+      "starvation": false,
+      "score": {
+        "raw": 180,
+        "multiplier": 1,
+        "penalties": 0,
+        "expense": 62,
+        "grossExact": 187.959375,
+        "exact": 125.959375,
+        "score": 126
+      },
+      "milliseconds": 143,
+      "actions": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        }
+      ]
+    },
+    {
+      "species": "wolf",
+      "trip": {
+        "version": 14,
+        "difficulty": 25,
+        "seeds": [
+          835111,
+          835222,
+          835333
+        ]
+      },
+      "status": "survived",
+      "ending": "won",
+      "hunger": "Sated",
+      "reserve": 122,
+      "profile": {
+        "initial": 150,
+        "capacity": 200,
+        "sated": 100,
+        "drain": 3
+      },
+      "nutrition": {
+        "rabbit": 35,
+        "deer": 55,
+        "moose": 75
+      },
+      "turns": 119,
+      "hungryTurns": 15,
+      "refills": 6,
+      "minReserve": 57,
+      "starvation": false,
+      "score": {
+        "raw": 435,
+        "multiplier": 1.8087259495825871,
+        "penalties": 0,
+        "expense": 119,
+        "grossExact": 815.5036602494565,
+        "exact": 696.5036602494565,
+        "score": 697
+      },
+      "milliseconds": 539,
+      "actions": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        }
+      ]
+    },
+    {
+      "species": "wolf",
+      "trip": {
+        "version": 14,
+        "difficulty": 98,
+        "seeds": [
+          835111,
+          835222,
+          835333
+        ]
+      },
+      "status": "survived",
+      "ending": "won",
+      "hunger": "Sated",
+      "reserve": 122,
+      "profile": {
+        "initial": 150,
+        "capacity": 200,
+        "sated": 100,
+        "drain": 3
+      },
+      "nutrition": {
+        "rabbit": 35,
+        "deer": 55,
+        "moose": 75
+      },
+      "turns": 377,
+      "hungryTurns": 22,
+      "refills": 30,
+      "minReserve": 77,
+      "starvation": false,
+      "score": {
+        "raw": 2250,
+        "multiplier": 10.970210044369257,
+        "penalties": 0,
+        "expense": 377,
+        "grossExact": 25405.15523981421,
+        "exact": 25028.15523981421,
+        "score": 25028
+      },
+      "milliseconds": 11449,
+      "actions": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        }
+      ]
+    },
+    {
+      "species": "bear",
+      "trip": {
+        "version": 14,
+        "difficulty": 1,
+        "seeds": [
+          835111,
+          835222,
+          835333
+        ]
+      },
+      "status": "survived",
+      "ending": "won",
+      "hunger": "Sated",
+      "reserve": 126,
+      "profile": {
+        "initial": 150,
+        "capacity": 200,
+        "sated": 100,
+        "drain": 4
+      },
+      "nutrition": {
+        "berry": 4,
+        "acorn": 4,
+        "mushroom": 8,
+        "rabbit": 25,
+        "deer": 45
+      },
+      "turns": 46,
+      "hungryTurns": 5,
+      "refills": 8,
+      "minReserve": 90,
+      "starvation": false,
+      "score": {
+        "raw": 260,
+        "multiplier": 1,
+        "penalties": 0,
+        "expense": 46,
+        "grossExact": 268.421875,
+        "exact": 222.421875,
+        "score": 222
+      },
+      "milliseconds": 180,
+      "actions": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        }
+      ]
+    },
+    {
+      "species": "bear",
+      "trip": {
+        "version": 14,
+        "difficulty": 25,
+        "seeds": [
+          835111,
+          835222,
+          835333
+        ]
+      },
+      "status": "survived",
+      "ending": "won",
+      "hunger": "Sated",
+      "reserve": 109,
+      "profile": {
+        "initial": 150,
+        "capacity": 200,
+        "sated": 100,
+        "drain": 4
+      },
+      "nutrition": {
+        "berry": 4,
+        "acorn": 4,
+        "mushroom": 8,
+        "rabbit": 25,
+        "deer": 45
+      },
+      "turns": 226,
+      "hungryTurns": 101,
+      "refills": 39,
+      "minReserve": 35,
+      "starvation": false,
+      "score": {
+        "raw": 1470,
+        "multiplier": 1.8087259495825871,
+        "penalties": 0,
+        "expense": 226,
+        "grossExact": 2737.6706404824263,
+        "exact": 2511.6706404824263,
+        "score": 2512
+      },
+      "milliseconds": 2272,
+      "actions": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "continue"
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        }
+      ]
+    },
+    {
+      "species": "bear",
+      "trip": {
+        "version": 14,
+        "difficulty": 98,
+        "seeds": [
+          835111,
+          835222,
+          835333
+        ]
+      },
+      "status": "uncertified",
+      "ending": "caught",
+      "hunger": "Empty",
+      "reserve": 0,
+      "profile": {
+        "initial": 150,
+        "capacity": 200,
+        "sated": 100,
+        "drain": 4
+      },
+      "nutrition": {
+        "berry": 4,
+        "acorn": 4,
+        "mushroom": 8,
+        "rabbit": 25,
+        "deer": 45
+      },
+      "turns": 429,
+      "hungryTurns": 120,
+      "refills": 74,
+      "minReserve": 0,
+      "starvation": true,
+      "score": {
+        "raw": 0,
+        "multiplier": 10.970210044369257,
+        "penalties": 10,
+        "expense": 0,
+        "grossExact": -10,
+        "exact": -10,
+        "score": -10
+      },
+      "milliseconds": 42605,
+      "actions": [
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": -1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": -1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 1,
+          "dy": 0
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        },
+        {
+          "type": "move",
+          "dx": 0,
+          "dy": 1
+        }
+      ]
+    }
+  ]
+}
