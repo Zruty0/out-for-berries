@@ -10,12 +10,12 @@ export function startCurl(a:AnimalEffects,turn:number):void {a.curlUntil=turn+6;
 export function unroll(a:AnimalEffects,turn:number):void {
   delete a.curlUntil;a.curlReadyTurn=Math.max(a.curlReadyTurn??0,turn+1);a.captureAfter=turn+1;
 }
-export function stun(a:AnimalEffects,turn:number,daze=false):void {
+export function stun(a:AnimalEffects,turn:number,daze=false,legacyUnroll=false):void {
   a.stunUntil=turn+1;a.recoverUntil=turn+2;
   if(daze){
     if(a.dazeHitTurn!==undefined&&turn-a.dazeHitTurn<=4)a.fearUntil=turn+10;
     a.dazeHitTurn=turn;
-    if(curled(a,turn))unroll(a,turn);
+    if(curled(a,turn)){unroll(a,turn);if(!legacyUnroll)delete a.captureAfter;}
   }
 }
 export function actor(state:GameState,id:string,role:ActorRole){
@@ -73,7 +73,12 @@ export function validEffects(state:GameState):boolean {
     const prior=beforeDaze(state);delete prior.dazeReadyTurn;
     if(!validEffects(prior))return false;
     const expected={...d.before};stun(expected,state.turn,true);
-    if(EFFECT_KEYS.some(k=>a[k]!==expected[k]))return false;
+    if(EFFECT_KEYS.some(k=>a[k]!==expected[k])){
+      // Only the exact old pending operation is compatible, never arbitrary relaxed effects.
+      if((state.trip?.version??0)>13||!curled(d.before,state.turn))return false;
+      const legacy={...d.before};stun(legacy,state.turn,true,true);
+      if(EFFECT_KEYS.some(k=>a[k]!==legacy[k]))return false;
+    }
   }
   return state.dazeReadyTurn===undefined||state.species==='badger'&&integer(state.dazeReadyTurn)&&state.dazeReadyTurn>state.turn&&state.dazeReadyTurn<=state.turn+2;
 }

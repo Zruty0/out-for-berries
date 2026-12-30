@@ -1,5 +1,5 @@
 import { validHunger } from './hunger';
-import { actor } from './thicket-effects';
+import { actor, curled } from './thicket-effects';
 import { validEffects } from './thicket-effects';
 import { validEncounterState } from './encounter-storage';
 import { interiorRock } from './rock-rules';
@@ -150,6 +150,8 @@ export function decodeSave(raw: string): GameState | null {
       if (state.trip!.version >= 4) return null;
       return structuredClone({ ...state, hidden: false, message: 'A feint, then a step. Distract one visible animal.' });
     }
+    // A validated v12/v13 pending Daze retains its pre-effect commitments but loses the obsolete pickup gate.
+    if(state.dazed&&curled(state.dazed.before,state.turn))delete actor(state,state.dazed.id,state.dazed.actor)!.captureAfter;
     return structuredClone(state);
   } catch { return null; }
 }

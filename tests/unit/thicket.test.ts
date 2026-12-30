@@ -78,13 +78,12 @@ for(const delta of [4,5])it('Daze repeated-hit boundary '+delta+' turns',()=>{
  const f=fixture('badger');f.level.competitors=[{id:'r',kind:'badger',x:8,y:7}];let s=f.start();s.competitors![0].dazeHitTurn=0;s.turn=delta;
  s=f.engine.act(s,{type:'daze',actor:'competitor',id:'r'}).state;expect(s.competitors![0].fearUntil).toBe(delta===4?14:undefined);expect(s.levelScore).toBe(0);
 });
-it('Daze range/visibility/invalid role are fail-closed; unrolled Hedgehog is never immediately free food',()=>{
+it('Daze range/visibility/invalid role are fail-closed; Daze unroll immediately permits a legal capture',()=>{
  const f=fixture('badger');f.level.prey=[{id:'dinner',kind:'hedgehog',x:8,y:7,curlUntil:3,curlReadyTurn:4}];let s=f.start();
  for(const a of [{type:'daze',actor:'prey',id:'absent'},{type:'daze',actor:'competitor',id:'dinner'}] as Action[])expect(f.engine.act(s,a)).toEqual({state:s,accepted:false});
  const far=structuredClone(s);far.prey![0].x=11;expect(f.engine.dazeTargets(far)).toEqual([]);f.level.tiles[7][8]='tree';far.prey![0].x=9;expect(f.engine.dazeTargets(far)).toEqual([]);f.level.tiles[7][8]='ground';
- s=f.engine.act(s,{type:'daze',actor:'prey',id:'dinner'}).state;expect(s.prey![0].curlUntil).toBeUndefined();expect(s.prey![0].captureAfter).toBe(1);
- expect(f.engine.act(s,{type:'move',dx:1,dy:0})).toEqual({state:s,accepted:false});expect(s.levelScore).toBe(0);
- s=f.engine.act(s,{type:'wait'}).state;expect(s.prey![0]).toMatchObject({x:8,y:7});
+ s=f.engine.act(s,{type:'daze',actor:'prey',id:'dinner'}).state;expect(s.prey![0].curlUntil).toBeUndefined();expect(s.prey![0].captureAfter).toBeUndefined();
+ expect(f.engine.canMove(s,1,0)).toBe(true);expect(s.levelScore).toBe(0);
  s=f.engine.act(s,{type:'move',dx:1,dy:0}).state;expect(s.tally.hedgehog).toBe(1);expect(s.levelScore).toBe(35);expect(s.prey).toEqual([]);
 });
 it('NPC Hedgehog curls against Badger and Fox; Badger competitor unrolls now and captures only later into conserved return ledger',()=>{
@@ -124,6 +123,9 @@ for(const species of modes)it(species+' real ability scenes round-trip pending e
  const action:Action=species==='hedgehog'?{type:'curl'}:{type:species==='badger'?'daze':'charge',...scene.target};
  let n=act(s,action).state;expect(decodeSave(JSON.stringify(n))).toEqual(n);
  if(species==='badger'){
+  const old=structuredClone(n);old.prey!.find(p=>p.id===old.dazed!.id)!.captureAfter=old.turn+1;
+  expect(decodeSave(JSON.stringify(old))).toEqual(n);
+  old.prey!.find(p=>p.id===old.dazed!.id)!.captureAfter=old.turn+2;expect(decodeSave(JSON.stringify(old))).toBeNull();
   const broken=structuredClone(n);delete broken.dazed;expect(decodeSave(JSON.stringify(broken))).toBeNull();
   const far=structuredClone(n);far.dazed!.before.recoverUntil=n.turn+50;expect(decodeSave(JSON.stringify(far))).toBeNull();
   const future=structuredClone(n);future.dazed!.before.dazeHitTurn=n.turn+1;future.prey!.find(p=>p.id===future.dazed!.id)!.fearUntil=n.turn+10;expect(decodeSave(JSON.stringify(future))).toBeNull();

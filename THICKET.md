@@ -7,6 +7,8 @@ Phase 4, authorized overnight; initial delegated tuning, not human balance calib
 
 Curl now protects SIX accepted resolutions including activation, followed by one ordinary recovery opportunity. NPC Hedgehogs share this window; saved shorter pending windows finish normally. Non-counter predators drop protected player pursuit and patrol; Fox waits and Badger retains its committed unroll counter. The three-turn timing below is historical v12 behavior, not current play.
 
+Player Daze now unrolls Hedgehog prey immediately into a legal next-move capture. There is no intervening Wait requirement. The exact legacy pending Daze journal is validated before removing only its old capture gate; unrelated committed plans and NPC Badger unroll protection remain unchanged.
+
 ## Generation and food
 
 | Player | Terrain/slot source | Base inventory / raw value | Predators | Competitors |
