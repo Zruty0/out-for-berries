@@ -3,10 +3,10 @@ import { act,key,levelOf,newGame,visibleTiles,wolfPath } from '../src/game/engin
 import { freshHunger,hungerLabel } from '../src/game/hunger';
 import { reachableFoodCells } from '../src/game/food-return';
 import { decodeSave } from '../src/game/storage';
-import routes from '../calibration/playtest-v14/current.json' with { type:'json' };
+import routes from '../calibration/playtest-v14/hungry-start-75.json' with { type:'json' };
 import type { Action,GeneratedTrip } from '../src/game/types';
-export function playtestApexScene(species:'wolf'|'bear',reserve=150){
- const s=apexScene(species);s.trip!.version=14;s.turn=(150-reserve)/3;s.hunger={...freshHunger(150),reserve,expense:s.turn};
+export function playtestApexScene(species:'wolf'|'bear',reserve=75){
+ const s=apexScene(species);s.trip!.version=14;s.turn=(75-reserve)/3;s.hunger={...freshHunger(75),reserve,expense:s.turn};
  if(!decodeSave(JSON.stringify(s)))throw Error('Invalid v14 scene');return s;
 }
 export function playtestEnding(species:'wolf'|'bear',hungry=false){
@@ -24,7 +24,7 @@ export function bearLargeScene(landing=false,coLocated=false){
  s.seen=[...new Set([...s.seen,...visibleTiles(s)])].sort();if(!decodeSave(JSON.stringify(s)))throw Error('Invalid large-prey scene');return s;
 }
 export function wolfSightScene(){
- const s=playtestApexScene('wolf',99),l=levelOf(s);
+ const s=playtestApexScene('wolf',75),l=levelOf(s);
  for(const p of reachableFoodCells(l))for(const [dx,dy]of [[0,-1],[1,0],[0,1],[-1,0]]){
   const first={x:p.x+dx,y:p.y+dy},second={x:p.x+2*dx,y:p.y+2*dy};
   if(l.tiles[first.y]?.[first.x]!=='tree'||!l.tiles[second.y]?.[second.x]||l.tiles[second.y][second.x]==='rock')continue;

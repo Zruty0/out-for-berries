@@ -14,8 +14,8 @@ async function resume(page:Page,s:GameState){
  await page.goto('./');await page.locator('[data-action="resume"]').click();
 }
 for(const species of ['wolf','bear']as const)test(species+' v14 bottom gauge beside Wait, accessible midpoint and exact reserve across hungry pickup/reload at320',async({page},info)=>{
- await page.setViewportSize({width:320,height:568});const s=playtestApexScene(species,99);await resume(page,s);const meter=page.getByRole('meter',{name:'Hunger'});
- await expect(meter).toHaveAttribute('aria-valuemin','0');await expect(meter).toHaveAttribute('aria-valuemax','200');await expect(meter).toHaveAttribute('aria-valuenow','99');await expect(meter).toHaveAttribute('aria-valuetext','Hungry');await expect(page.locator('#cover')).toBeHidden();
+ await page.setViewportSize({width:320,height:568});const s=playtestApexScene(species,75);await resume(page,s);const meter=page.getByRole('meter',{name:'Hunger'});
+ await expect(meter).toHaveAttribute('aria-valuemin','0');await expect(meter).toHaveAttribute('aria-valuemax','200');await expect(meter).toHaveAttribute('aria-valuenow','75');await expect(meter).toHaveAttribute('aria-valuetext','Hungry');await expect(page.locator('#cover')).toBeHidden();
  const m=(await meter.boundingBox())!,w=(await page.getByRole('button',{name:/^Wait/}).boundingBox())!;expect(Math.abs(m.y-w.y)).toBeLessThan(2);expect(m.x).toBeGreaterThan(w.x);expect(m.y+m.height).toBeLessThanOrEqual(568);expect(m.width).toBeGreaterThanOrEqual(82);
  expect(await page.locator('.hunger-track').evaluate(e=>getComputedStyle(e,'::after').borderLeftWidth)).toBe('2px');
  const before=s;await page.keyboard.press('Escape');expect(await saved(page)).toEqual(before);await page.keyboard.press(species==='wolf'?'c':'ArrowRight');
