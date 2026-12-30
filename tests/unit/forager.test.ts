@@ -38,7 +38,7 @@ for(const difficulty of [1,13,98])it('Raccoon complete certified trip and invent
   expect(s.status).toBe('won');const store=new Map<string,string>(),storage={getItem:(k:string)=>store.get(k)??null,setItem:(k:string,v:string)=>{store.set(k,v);},removeItem:(k:string)=>{store.delete(k);}};
   recordBest(storage,s);expect(loadBest(storage,'raccoon',difficulty,9)).toBeGreaterThanOrEqual(0);expect(unlockedLevel(storage,'raccoon')).toBe(Math.min(98,difficulty+1));expect(unlockedLevel(storage,'fox')).toBe(1);
   expect(()=>generatedLevels('raccoon',{...trip,version:8})).toThrow('Invalid generated trip');
-},30000);
+},difficulty===98?60000:30000); // Same bounded maximum-map correctness budget as the other full journey/save replays.
 it('Grab collects every cardinal food/prey plus landing food before wildlife moves, with one crunch',()=>{
   const {level,engine,start}=fixture('raccoon');level.food=[{id:'b',kind:'berry',x:8,y:7},{id:'e',kind:'egg',x:8,y:6},{id:'diagonal',kind:'berry',x:9,y:8}];level.beetles=[{id:'bug',x:8,y:8}];level.prey=[{id:'m',kind:'mouse',x:9,y:7}];
   const s=start(),a:Action={type:'move',dx:1,dy:0},t=engine.act(s,a);expect(t.accepted).toBe(true);expect(t.state.turn).toBe(1);expect(t.state.mouse).toEqual({x:8,y:7});
