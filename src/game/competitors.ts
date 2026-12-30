@@ -1,5 +1,5 @@
 import { captureProtected, curled, unroll } from './thicket-effects';
-import { NPC_DIETS, predatorEats } from './encounter-rules';
+import { bearGrabbable, NPC_DIETS, predatorEats } from './encounter-rules';
 import { queueFoodReturn } from './food-return';
 import { npcKind } from './predator-kind';
 import { interiorRock } from './rock-rules';
@@ -70,7 +70,7 @@ function step(level:Level,from:Point,target:Point,kind:Competitor['kind'],blocke
   }return null;
 }
 /** Local sight, ordinary roaming, explicit species traits. The harmless player is only an obstacle. */
-export function planCompetitors(state:GameState,level:Level,sight:Sight,reservations:Point[]=[]):CompetitorPlan[]{
+export function planCompetitors(state:GameState,level:Level,sight:Sight,reservations:Point[]=[],legacyBearGrab=false):CompetitorPlan[]{
   if(state.status!=='playing')return [];
   const animals=structuredClone(state.competitors??[]),plans:CompetitorPlan[]=[],claimed=new Set<string>();
   const foods=[...state.food,...state.beetles.map(p=>({...p,kind:'beetle' as const})),...state.prey??[]];
@@ -126,13 +126,13 @@ export function planCompetitors(state:GameState,level:Level,sight:Sight,reservat
     if(kind==='rabbit')boundRest=path.length===2;
     if(kind==='deer'&&path.length&&distance(a,path[0])===2)vaultRest=3;
     const end=path.at(-1),reach=end?[...path,...(kind==='raccoon'||kind==='bear'?around(end,kind).filter(p=>grabClear(end,p,legal)):[])]:[];
-    const meals=foodsHere.filter(p=>reach.some(q=>same(q,p))).map(p=>p.id);for(const id of meals)claimed.add(id);
+    const meals=foodsHere.filter(p=>reach.some(q=>same(q,p))&&(kind!=='bear'||legacyBearGrab||bearGrabbable(p.kind)||path.some(q=>same(q,p)))).map(p=>p.id);for(const id of meals)claimed.add(id);
     plans.push({id:a.id,kind,from,to:end??null,path,meals,foodTarget,roamTarget,
       ...(kind==='squirrel'?{climbed}:kind==='rabbit'?{boundRest}:kind==='deer'?{vaultRest}:{}),...(ambush?{ambush}:{})});
     if(end)Object.assign(a,end);
   }return plans;
 }
-export function moveCompetitors(state:GameState,level:Level,plans:CompetitorPlan[]):void {
+export function moveCompetitors(state:GameState,level:Level,plans:CompetitorPlan[],legacyBearGrab=false):void {
   for(const plan of plans){
     const a=state.competitors?.find(p=>p.id===plan.id);if(!a||(a.stunUntil??0)>=state.turn||curled(a,state.turn-1))continue;
     if(plan.unrollId){const prey=state.prey?.find(p=>p.id===plan.unrollId);if(prey&&curled(prey,state.turn-1)&&distance(a,prey)===1)unroll(prey,state.turn-1);continue;}
@@ -148,7 +148,7 @@ export function moveCompetitors(state:GameState,level:Level,plans:CompetitorPlan
     if(moved&&(a.kind==='raccoon'||a.kind==='bear'))for(const id of plan.meals){
       const food=state.food.find(p=>p.id===id)??state.prey?.find(p=>p.id===id)??state.beetles.find(p=>p.id===id);
       const legal=(p:Point)=>passable(level,p)&&![...state.snakes,...state.competitors!.filter(p=>p.id!==a.id),state.mouse].some(q=>same(q,p));
-      if(food&&(a.kind==='bear'?squareDistance(food,a)===1:distance(food,a)===1)&&grabClear(a,food,legal)&&!('kind'in food&&sheltered(level,food,a.kind))&&!captureProtected('kind'in food&&level.food.some(p=>p.id===food.id)?{}:food as import('./types').AnimalEffects,state.turn-1))queueFoodReturn(state,id);
+      if(food&&(a.kind!=='bear'||legacyBearGrab||bearGrabbable('kind'in food?food.kind:'beetle'))&&(a.kind==='bear'?squareDistance(food,a)===1:distance(food,a)===1)&&grabClear(a,food,legal)&&!('kind'in food&&sheltered(level,food,a.kind))&&!captureProtected('kind'in food&&level.food.some(p=>p.id===food.id)?{}:food as import('./types').AnimalEffects,state.turn-1))queueFoodReturn(state,id);
     }
     if(plan.climbed!==undefined)a.climbed=plan.climbed;
     if(plan.boundRest!==undefined)a.boundRest=plan.boundRest&&moved;

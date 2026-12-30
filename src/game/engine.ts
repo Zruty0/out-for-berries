@@ -1,3 +1,4 @@
+import { bearGrabbable } from './encounter-rules';
 import { freshHunger, hungrySpecies, hungerLabel, refill, metabolize } from './hunger';
 import { EFFECT_KEYS, beforeDaze, actor, canCurl, canStun, captureProtected, curled, expireEffects, fearStep, startCurl, stun, stunned, unroll } from './thicket-effects';
 export { canCurl, curled } from './thicket-effects';
@@ -476,14 +477,14 @@ function distractedPlans(state:GameState):{predators:SnakePlan[];prey:PreyPlan[]
 }
 function baseCompetitors(state:GameState,predators=planSnakes(state)){
   const level=levelOf(state),routes=(plans:SnakePlan[])=>plans.flatMap(p=>p.path??(p.to?[p.to]:[]));
-  if(!state.distracted)return competitorPlans(state,level,lineOfSight,routes(predators));
+  if(!state.distracted)return competitorPlans(state,level,lineOfSight,routes(predators),replay.historicalApex);
   const base=structuredClone(state);delete base.distracted;
-  const committedPredators=basePlanSnakes(base),plans=competitorPlans(base,level,lineOfSight,routes(committedPredators));
+  const committedPredators=basePlanSnakes(base),plans=competitorPlans(base,level,lineOfSight,routes(committedPredators),replay.historicalApex);
   const d=state.distracted;
   if(d.actor==='competitor'){
     const others=plans.filter(p=>p.id!==d.id);
     const reserved=[...routes(committedPredators),...others.flatMap(p=>[p.from,...p.path]),...basePlanPrey(base,committedPredators).flatMap(p=>p.path??(p.to?[p.to]:[]))];
-    const changed=competitorPlans(state,level,lineOfSight,reserved).find(p=>p.id===d.id);
+    const changed=competitorPlans(state,level,lineOfSight,reserved,replay.historicalApex).find(p=>p.id===d.id);
     if(changed)plans[plans.findIndex(p=>p.id===d.id)]=changed;
   }
   // Feints can stop conflicting commitments, never give unrelated rivals a fresh target.
@@ -538,7 +539,7 @@ function grabTargets(state:GameState):Point[]{
   const level=levelOf(state),visible=visibleTiles(state),clear=(p:Point)=>passable(level,p)&&![...state.snakes,...state.competitors??[]].some(a=>same(a,p))&&!state.prey?.some(a=>same(a,p)&&(a.climbed||captureProtected(a,state.turn)));
   const reach=state.species==='bear'?[-1,0,1].flatMap(dx=>[-1,0,1].filter(dy=>dx||dy).map(dy=>({x:state.mouse.x+dx,y:state.mouse.y+dy}))):neighbors(state.mouse);
   return reach.filter(p=>clear(p)&&(p.x===state.mouse.x||p.y===state.mouse.y||clear({x:p.x,y:state.mouse.y})&&clear({x:state.mouse.x,y:p.y}))
-    &&(state.food.some(f=>same(f,p))||state.beetles.some(b=>same(b,p))||(state.prey??[]).some(a=>same(a,p)&&!a.climbed&&visibleAnimal(state,a,visible))));
+    &&(state.food.some(f=>same(f,p))||state.beetles.some(b=>same(b,p))||(state.prey??[]).some(a=>same(a,p)&&!a.climbed&&(state.species!=='bear'||replay.historicalApex||bearGrabbable(a.kind))&&visibleAnimal(state,a,visible))));
 }
 function movePrey(state: GameState, plans: PreyPlan[]): void {
   // Snake strikes resolve before their unsuspecting prey moves; commitments never retarget.
@@ -759,7 +760,7 @@ function act(original: GameState, action: Action): Transition {
   if (state.status === 'playing') {
     moveSnakes(state, plans, seenPredators);
     if (state.status === 'playing') {
-      moveCompetitors(state,level,competitors);
+      moveCompetitors(state,level,competitors,replay.historicalApex);
       movePrey(state, preyPlans);
       returnFood(state,level,visibleTiles(state));
       if (isOwl(state)||isFox(state)||isRaccoon(state)||isBobcat(state)) returnPrey(state, level, visibleTiles(state));

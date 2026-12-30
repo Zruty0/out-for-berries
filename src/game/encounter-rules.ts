@@ -28,6 +28,8 @@ export const NPC_DIETS: Record<Species, readonly FoodKind[]> = {
   fox:['berry','mouse','squirrel','rabbit','snake','lizard'], owl:['mouse','squirrel','rabbit','snake','lizard'],
   raccoon:['berry','egg','beetle','mouse','snake'], bobcat:['mouse','squirrel','rabbit'],
 };
+/** Adjacent Bear reach is deliberately an allowlist, never every present/future animal. */
+export const bearGrabbable=(kind:string):boolean=>['berry','acorn','mushroom','rabbit'].includes(kind);
 const QUARRY: Record<PredatorKind, readonly string[]> = {
   bear:['rabbit','deer'],
   badger:['mouse','hedgehog'],
