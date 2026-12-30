@@ -17,7 +17,7 @@ import type { Action, Facing, GameState, GeneratedTrip, Level, Point, PredatorKi
 import { generatedLevels, CURRENT_TRIP_VERSION } from './generated';
 import { settlement } from './scoring';
 import { foodPoints, VALUES, FOOD_KINDS } from './food';
-import { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
+import { treeCornerPeek, squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
 export { VALUES, FOOD_KINDS } from './food';
 export { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
 
@@ -61,13 +61,14 @@ export interface PreyPlan {
 
 /** Isolated catalogs use current rules by default. The explicit historical replay switch is
  * only for immutable pre-Ambush certificates, never default gameplay or fresh-trip validation. */
-export function createEngine(catalog: Readonly<Record<'mouse' | 'snake', readonly Level[]> & Partial<Record<Species, readonly Level[]>>> = { mouse: LEVELS, snake: SNAKE_LEVELS }, replay: { historicalNpcSnakes?:boolean } = {}) {
+export function createEngine(catalog: Readonly<Record<'mouse' | 'snake', readonly Level[]> & Partial<Record<Species, readonly Level[]>>> = { mouse: LEVELS, snake: SNAKE_LEVELS }, replay: { historicalNpcSnakes?:boolean; historicalApex?:boolean } = {}) {
 const levelsFor = (species: Species = 'mouse', trip?: GeneratedTrip): readonly Level[] => trip ? generatedLevels(species, trip) : catalog[species] ?? generatedLevels(species, { version:CURRENT_TRIP_VERSION, difficulty:1, seeds:[101,202,303] });
 const levelOf = (state: GameState): Level => levelsFor(state.species, state.trip)[state.levelIndex];
 const emptyTally = (): Tally => ({ berry: 0, seed: 0, beetle: 0 });
 
-/** Supercover line of sight: opaque corners cannot be peeked through diagonally. */
+/** Supercover LOS, with only the immediate two-tree diagonal exception. */
 function lineOfSight(level: Level, from: Point, to: Point, throughRocks=false): boolean {
+  if(!replay.historicalApex&&!replay.historicalNpcSnakes&&treeCornerPeek(level,from,to))return true;
   const opaque=(p:Point)=>tileAt(level,p)==='tree'||!throughRocks&&tileAt(level,p)==='rock';
   let x = from.x, y = from.y;
   const dx = to.x - from.x, dy = to.y - from.y;
@@ -103,11 +104,12 @@ function canMove(state:GameState,dx:number,dy:number):boolean {
 function wolfPath(state:GameState,dx:number,dy:number):Point[]|null {
   if(state.species!=='wolf'||state.status!=='playing'||!Number.isInteger(dx)||!Number.isInteger(dy)||Math.max(Math.abs(dx),Math.abs(dy))!==1)return null;
   const path:Point[]=[],level=levelOf(state),limit=hungerLabel(state)==='Hungry'?2:1;
+  const visible=replay.historicalApex?null:visibleTiles(state);
   let from=state.mouse;
   const corner=(p:Point)=>playerPassable(state,p)&&!state.snakes.some(a=>same(a,p));
   for(let i=0;i<limit;i++){
     const to={x:from.x+dx,y:from.y+dy};
-    if(!playerPassable(state,to)||dx&&dy&&(!corner({x:from.x+dx,y:from.y})||!corner({x:from.x,y:from.y+dy})))break;
+    if(visible&&!visible.has(key(to))||!playerPassable(state,to)||dx&&dy&&(!corner({x:from.x+dx,y:from.y})||!corner({x:from.x,y:from.y+dy})))break;
     path.push(to);from=to;
     if(tileAt(level,to)==='exit'||state.snakes.some(a=>same(a,to)))break;
   }

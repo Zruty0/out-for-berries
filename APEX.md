@@ -2,6 +2,10 @@
 
 Phase 05, authorized overnight; initial defaults chosen 2026-12-30 Pacific. Local implementation, not yet published. Final integrated release remains a separate stage. Fourteen immediately selectable animals; Falcon is still NPC-only. No new audio, unlock graph or roster expansion.
 
+## Current playtest corrections (2026-12-30)
+
+Wolf paths now use one FIXED pre-action visible set: every traversed cell must already be visible, including Hungry second cells. Remembered fog and mid-action reveals never authorize travel. Every species/NPC shares an immediate one-tile diagonal sight peek between TWO trees; not mixed/rock corners or farther corridors. Existing Tall/Owl/Squirrel/Squeeze exceptions remain. Old saves migrate only this newly visible tree corner. Immutable offline v13 witnesses use the explicit `createEngine(...,{historicalApex:true})` replay option, never live gameplay or fresh certification.
+
 ## Versioning and population
 - Authored and generated v1–v12 maps/prices/receipts remain frozen. V13 delegates eleven older modes exactly to v12. Only Deer changes: same terrain, inventory, counts and competitor pool, but predator slots draw Wolf75/Bear25 from every non-peaceful map. Map1 alone has no predators/competitors. No Bear-on-Moose, Badger or Wolf inferred.
 - Wolf uses the Fox terrain/area-scaled food slot budget; Bear uses Squirrel's. Each ordered slot cycles through the new mode's foods. No new geometry, protected food patches or competitor-only food. Profile predator count is zero for both apex modes.

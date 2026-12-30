@@ -61,7 +61,7 @@ for(const corner of ['rock','competitor','predator']as const)it('Wolf forbids '+
 it('Wolf hungry movement uses pre-action predator visibility, stopping before an unseen blocker',()=>{
  const f=fixture();f.level.tiles[4][6]='tree';f.level.snakes=[{id:'hidden',kind:'wolf',start:{x:7,y:3},patrol:[{x:7,y:3}]}];const s=reserve(f.start(),60);expect(f.engine.visibleTiles(s).has('7,3')).toBe(false);
  // Trees are traversable. Entering one does not authorize capture by the previously unseen animal.
- expect(f.engine.wolfPath(s,1,-1)).toEqual([{x:6,y:4},{x:7,y:3}]);
+ expect(f.engine.wolfPath(s,1,-1)).toEqual([{x:6,y:4}]);
  const n=f.engine.act(s,{type:'move',dx:1,dy:-1}).state;expect(n.mouse).toEqual({x:6,y:4});expect(n.status).toBe('playing');expect(n.levelScore).toBe(0);
 });
 it('Bear takes ALL landing and eight-neighbor meals before wildlife; stationary Wait never gathers',()=>{
@@ -102,9 +102,10 @@ for(const species of ['wolf','bear']as const)for(const hungry of [false,true])it
 });
 it('all fixed offline food-seeking witnesses replay; high-level Bear Gold + Sated survives metabolic expense',()=>{
  expect(routes.results).toHaveLength(5);
+ const historical=createEngine(undefined,{historicalApex:true});
  for(const proof of routes.results){
-  let s=newGame(proof.species as Species,proof.trip as GeneratedTrip);
-  for(const a of proof.actions){const next=act(s,a as Action);expect(next.accepted).toBe(true);s=next.state;}
+  let s=historical.newGame(proof.species as Species,proof.trip as GeneratedTrip);
+  for(const a of proof.actions){const next=historical.act(s,a as Action);expect(next.accepted).toBe(true);s=next.state;}
   expect(s.status).toBe(proof.ending);expect(settlement(s)).toEqual(proof.score);expect(s.hunger!.reserve).toBe(proof.reserve);expect(completionStar(s)).toBe(proof.star);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   if(proof.species==='bear'){expect(s.status).toBe('won');expect(completionStar(s)).toBe('gold');expect(hungerLabel(s)).toBe('Sated');expect(settlement(s).expense).toBeGreaterThan(0);}
  }

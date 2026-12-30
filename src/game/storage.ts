@@ -1,3 +1,4 @@
+import { treeCornerPeek } from './geometry';
 import { validHunger } from './hunger';
 import { actor, curled } from './thicket-effects';
 import { validEffects } from './thicket-effects';
@@ -142,7 +143,7 @@ export function decodeSave(raw: string): GameState | null {
     if(newlyVisible.some(k=>{
       const [x,y]=k.split(',').map(Number);
       const adjacentSnake=(state.species??'mouse')==='mouse'&&state.snakes.some(p=>npcKind(state,level,p.id)==='snake'&&key(p)===k&&Math.max(Math.abs(p.x-state.mouse.x),Math.abs(p.y-state.mouse.y))<=1);
-      return !squeezePeek(state,{x,y})&&!adjacentSnake;
+      return !squeezePeek(state,{x,y})&&!adjacentSnake&&!treeCornerPeek(level,state.mouse,{x,y});
     }))return null;
     if(newlyVisible.length)state.seen=[...state.seen,...newlyVisible].sort();
     // Preserve an old Fox trip while removing its obsolete Hide state, without spending a turn.
