@@ -11,6 +11,8 @@ Player Daze now unrolls Hedgehog prey immediately into a legal next-move capture
 
 Charge suppresses the impact resolution AND the next accepted world action. A normal opportunity follows before that identity can be stunned again. This supersedes the impact-only historical timing below; stunned actors cannot feed, strike or activate Curl.
 
+Visible Daze/Charge victims now show a small two-bar skip-turn marker and accessible “stunned; skips next turn” text, including beetles and competitors. This is a stun-only exception, not a role badge: no marker for cadence, fear, recovery, fog or concealed ambushers; competitors still have no ?/!.
+
 ## Generation and food
 
 | Player | Terrain/slot source | Base inventory / raw value | Predators | Competitors |

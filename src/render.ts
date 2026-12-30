@@ -1,3 +1,4 @@
+import { stunned } from './game/thicket-effects';
 import { onRock } from './game/rock-rules';
 import { wolfPath, curled,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultTargets, isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
@@ -389,6 +390,13 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     draw(ctx,cx,cy-(raised?tile*.15:0),tile*.8,false,animal.facing,curled(animal,state.turn));
     // Intentionally no awareness mark or role badge; only the established refuge bar.
     if(raised)drawClimbedIndicator(ctx,cx,cy,tile);
+  }
+  // Explicit stun-only exception to stationary animals having no pause glyph.
+  for(const a of [...state.snakes,...state.prey??[],...state.beetles,...state.competitors??[]]){
+    if(!stunned(a,state.turn)||!visibleAnimal(state,a,visible))continue;
+    const x=left+(a.x-cameraX+.72)*tile,y=top+(a.y-cameraY+.12)*tile;
+    ctx.fillStyle='#172c27';ctx.fillRect(x-tile*.04,y-tile*.03,tile*.25,tile*.28);
+    ctx.fillStyle='#f5df9f';ctx.fillRect(x,y,tile*.06,tile*.21);ctx.fillRect(x+tile*.11,y,tile*.06,tile*.21);
   }
   if(options.distractSelected)for(const p of state.species==='badger'?dazeTargets(state):state.species==='moose'?chargeTargets(state):distractTargets(state)){
     const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
