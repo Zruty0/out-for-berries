@@ -56,11 +56,20 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
   await page.keyboard.press('Enter'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Space');
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
-  for (const animal of ['Mouse','Snake','Squirrel','Fox','Owl']) {
+  const animals = ['Mouse','Snake','Squirrel','Fox','Owl','Rabbit','Raccoon','Deer','Bobcat','Hedgehog','Badger','Moose','Wolf','Bear'];
+  await expect(page.locator('.species-picker button')).toHaveCount(animals.length);
+  const boxes = [];
+  for (const animal of animals) {
     const box = (await page.getByRole('button', { name: animal, exact: true }).boundingBox())!;
-    // Six choices use a compact two-row grid, retaining generous 80px+ touch targets.
-    expect(box.width).toBeGreaterThanOrEqual(80); expect(box.height).toBeGreaterThanOrEqual(80);
+    // The v13 fourteen-choice grid has five columns, with comfortably tappable 48px+ targets.
+    expect(box.width).toBeGreaterThanOrEqual(48); expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(568);
+    boxes.push(box);
   }
+  expect(new Set(boxes.map(box => Math.round(box.x))).size).toBe(5);
+  expect(new Set(boxes.map(box => Math.round(box.y))).size).toBe(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
   expect(go.y + go.height).toBeLessThanOrEqual(568);
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
