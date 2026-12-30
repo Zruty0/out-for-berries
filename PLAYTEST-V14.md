@@ -9,6 +9,9 @@ Fresh v14 Hedgehog predator slots draw independently Wolf60/Fox20/Badger20 from 
 
 Curl protects six accepted resolutions including activation, then one ordinary recovery opportunity. Old shorter windows finish safely. Fox waits; Badger retains its committed unroll-instead-of-attack counter. Other predators clear pursuit and patrol without protected capture or overlap. Manual Unroll remains a vulnerable action.
 
+## Deer / Moose browse
+Fresh v14 keeps all original terrain/start/exits/actors/patrols and deterministically thins existing sector-spread food order. Base counts10/8/3, values6/8/12 =160 points: Deer shoots/clover/leaves, Moose shoots/twigs/leaves. Counts round each base count × area/192 independently; this is about half density, with at most13 raw points difference versus the old area-rounded inventory. Metadata and score ceilings use the true counts/prices. No unreachable-item filtering or protected patches. Rabbit and all other inventories remain unchanged; v1–v13 receipts retain original map-owned values.
+
 ## Current behavior (all supported trips)
 - Player Daze unroll immediately exposes legal capture; exact old pending journals migrate without losing unrelated commitments.
 - Charge stuns during impact AND the next accepted action, followed by a normal opportunity before re-stun.

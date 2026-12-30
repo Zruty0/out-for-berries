@@ -1,3 +1,4 @@
+import { browseInventory,BROWSE_VALUES } from './playtest-generator';
 import { hungrySpecies } from './hunger';
 import { apexInventory, apexProfile } from './apex-generator';
 import type { FoodKind, GameState, GeneratedTrip, Species } from './types';
@@ -17,10 +18,10 @@ export const mapMultiplier = (trip: GeneratedTrip | undefined, index: number): n
 
 /** Seed-independent ceiling for validating new level records, without constructing maps. */
 export function directScoreCeiling(species: Species, level: number, version=10): number {
-  const prices=(species==='deer'||species==='moose')?{...VALUES,...DEER_VALUES}:species==='rabbit'&&version>=7?{...VALUES,...RABBIT_FORAGE_VALUES}:VALUES;
+  const prices=(species==='deer'||species==='moose')?{...VALUES,...DEER_VALUES,...(version>=14?BROWSE_VALUES:{})}:species==='rabbit'&&version>=7?{...VALUES,...RABBIT_FORAGE_VALUES}:VALUES;
   return [0, 1, 2].reduce((sum, i) => {
     const p = hungrySpecies(species)?apexProfile(species,level+i):thicketSpecies(species)?thicketProfile(species,level+i):species==='deer'||species==='bobcat'?rocklandProfile(species,level+i):species==='raccoon' ? raccoonProfile(level+i) : species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);
-    const inventory:Partial<Record<FoodKind,number>> = hungrySpecies(species)?apexInventory(species,p.width,p.height):thicketSpecies(species)?thicketInventory(species,p.width,p.height):species==='deer'||species==='bobcat'?rocklandInventory(species,p.width,p.height):species==='raccoon' ? raccoonInventory(p.width,p.height) : species==='rabbit' ? (version>=7?currentRabbitInventory:rabbitInventory)(p.width,p.height) : woodlandInventory(species,p.width,p.height);
+    const inventory:Partial<Record<FoodKind,number>> = version>=14&&(species==='deer'||species==='moose')?browseInventory(species,p.width,p.height):hungrySpecies(species)?apexInventory(species,p.width,p.height):thicketSpecies(species)?thicketInventory(species,p.width,p.height):species==='deer'||species==='bobcat'?rocklandInventory(species,p.width,p.height):species==='raccoon' ? raccoonInventory(p.width,p.height) : species==='rabbit' ? (version>=7?currentRabbitInventory:rabbitInventory)(p.width,p.height) : woodlandInventory(species,p.width,p.height);
     return sum + FOOD_KINDS.reduce((n, kind) => n + (inventory[kind] ?? 0) * prices[kind], 0) * scoreMultiplier(level + i);
   }, 0);
 }

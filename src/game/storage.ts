@@ -175,7 +175,7 @@ export function loadBest(storage: Store, species: Species = 'mouse', difficulty?
     if (!raw || !/^\d+$/.test(raw)) return 0;
     const n = Number(raw);
     return difficulty === undefined ? integer(n, MAX_SCORE) ? n : 0
-      : integer(n, Math.round(version >= 2 ? Math.max(directScoreCeiling(species, difficulty,6),directScoreCeiling(species, difficulty)) : 480 * scoreMultiplier(difficulty))) ? n : 0;
+      : integer(n, Math.round(version >= 2 ? Math.max(directScoreCeiling(species, difficulty,6),directScoreCeiling(species, difficulty),directScoreCeiling(species,difficulty,14)) : 480 * scoreMultiplier(difficulty))) ? n : 0;
   } catch { return 0; }
 }
 export function recordBest(storage: Store, state: GameState): number {

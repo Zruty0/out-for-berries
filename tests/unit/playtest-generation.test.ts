@@ -1,9 +1,12 @@
 import { expect,it } from 'vitest';
-import { generatePlaytestTrip,HEDGEHOG_PREDATORS } from '../../src/game/playtest-generator';
+import { generatePlaytestTrip,HEDGEHOG_PREDATORS,browseInventory } from '../../src/game/playtest-generator';
 import { generateApexTrip } from '../../src/game/apex-generator';
 import { newGame,act,createEngine,levelOf } from '../../src/game/engine';
 import { generatedLevels } from '../../src/game/generated';
 import { NPC_DIETS,predatorEats } from '../../src/game/encounter-rules';
+import { directScoreCeiling } from '../../src/game/scoring';
+import { maximumScore } from '../../src/game/awards';
+import { foodValue } from '../../src/calibration/generator';
 import { decodeSave } from '../../src/game/storage';
 import type { Species } from '../../src/game/types';
 const seeds=[835111,835222,835333];
@@ -31,6 +34,20 @@ it('v12/v13 Hedgehog generation remains frozen, with valid old and new pending C
 });
 for(const species of ['mouse','snake','squirrel','fox','owl','rabbit','raccoon','bobcat','badger','wolf','bear']as Species[])it(species+' v14 delegates exact v13 map generation',()=>{
  expect(generatePlaytestTrip(species,8,seeds)).toEqual(generateApexTrip(species,8,seeds));
+});
+for(const species of ['deer','moose']as const)for(const difficulty of [1,25,50,98])it(species+' v14 half-density double-value browse at '+difficulty+' keeps geometry and all actors',()=>{
+ const old=generateApexTrip(species,difficulty,seeds),maps=generatePlaytestTrip(species,difficulty,seeds);
+ expect(generatePlaytestTrip(species,difficulty,seeds)).toEqual(maps);
+ for(const [i,m] of maps.entries()){
+  const counts=browseInventory(species,m.level.width,m.level.height);
+  for(const [kind,n] of Object.entries(counts))expect(m.level.food.filter(p=>p.kind===kind)).toHaveLength(n!);
+  expect(m.level.food.every(p=>old[i].level.food.some(q=>JSON.stringify(p)===JSON.stringify(q)))).toBe(true);
+  expect({...m.level,id:old[i].level.id,food:old[i].level.food,foodValues:old[i].level.foodValues}).toEqual(old[i].level);
+  expect(m.foodValue).toBe(foodValue(m.level));expect(Math.abs(m.foodValue-old[i].foodValue)).toBeLessThanOrEqual(13);
+  if(m.difficulty===1){expect(m.level.food).toHaveLength(21);expect(m.foodValue).toBe(160);}
+ }
+ const s=newGame(species,{version:14,difficulty,seeds});expect(decodeSave(JSON.stringify(s))).toEqual(s);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(species,difficulty,14),7);
+ expect(generatedLevels(species,{version:13,difficulty,seeds})).toEqual(old.map(m=>m.level));
 });
 it('NPC Wolf hunts exposed Hedgehog, drops curled quarry and never broadens playable Wolf diet',()=>{
  const level=structuredClone(generateApexTrip('badger',1,seeds)[0].level);level.id='wildlife-v8-quarry';level.start={x:1,y:1};
