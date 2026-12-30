@@ -31,7 +31,7 @@ export function returnFood(state:GameState,level:Level,visible:ReadonlySet<strin
     if(item.kind==='beetle')state.beetles.push({id:item.id,...at,facing:'left'});
     else if(level.prey?.some(p=>p.id===item.id)){
       const kind=item.kind as Prey['kind'];
-      (state.prey??=[]).push({id:item.id,kind,...at,facing:'left',...(kind==='squirrel'?{climbed:false}:kind==='rabbit'?{boundRest:false}:{})});
+      (state.prey??=[]).push({id:item.id,kind,...at,facing:'left',...(kind==='squirrel'?{climbed:false}:kind==='rabbit'?{boundRest:false}:kind==='deer'?{vaultRest:0}:{})});
     }else state.food.push({id:item.id,kind:item.kind as Food['kind'],...at});
   }
   if(waiting.length)state.foodReturns=waiting;else delete state.foodReturns;

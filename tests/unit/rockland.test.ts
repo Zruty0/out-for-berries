@@ -26,7 +26,7 @@ for(const species of ['mouse','snake','squirrel','fox','owl','rabbit','raccoon']
 },30000);
 for(const species of ['deer','bobcat'] as const)for(const difficulty of [1,13,98])it(species+' certified three-map journey, accounting and saves through '+(difficulty+2),()=>{
  const trip=prepareTrip({species,difficulty,baseSeed:734111,exclude:[]}),maps=generateEncounterTrip(species,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
- expect(trip.version).toBe(12);expect(proof.status).toBe('survived');
+ expect(trip.version).toBe(13);expect(proof.status).toBe('survived');
  for(const m of maps){
   const inventory=rocklandInventory(species,m.level.width,m.level.height);
   for(const kind of FOOD_KINDS)expect(m.level.food.filter(p=>p.kind===kind).length+(m.level.prey??[]).filter(p=>p.kind===kind).length).toBe(inventory[kind]??0);

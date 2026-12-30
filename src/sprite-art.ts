@@ -9,6 +9,7 @@ export interface SpriteArt {
   keepParts?: boolean;
 }
 export const SPRITE_ART = {
+  bear: { file:'bear.webp', crop:[150,250,710,565], contain:true },
   hedgehog: { file:'hedgehog.webp', crop:[85,115,595,490], contain:true },
   curled: { file:'hedgehog.webp', crop:[785,120,540,485], contain:true },
   badger: { file:'badger.webp', crop:[150,300,725,485], contain:true },

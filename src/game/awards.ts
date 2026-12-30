@@ -1,3 +1,4 @@
+import { hungerLabel } from './hunger';
 import { levelsFor } from './engine';
 import { foodPoints, VALUES, FOOD_KINDS } from './food';
 import { mapMultiplier, settlement } from './scoring';
@@ -11,9 +12,10 @@ export function maximumScore(state: GameState): number {
 }
 export function completionStar(state: GameState): Star | null {
   if (state.status !== 'won') return null;
-  const score = settlement(state).exact, maximum = maximumScore(state);
+  const score = settlement(state).grossExact, maximum = maximumScore(state);
   // Grade before display rounding; tolerate floating-point noise at exact inclusive boundaries.
-  return maximum > 0 && score + 1e-9 >= maximum * .9 ? 'gold' : maximum > 0 && score + 1e-9 >= maximum * .5 ? 'silver' : 'bronze';
+  const grade=maximum > 0 && score + 1e-9 >= maximum * .9 ? 'gold' : maximum > 0 && score + 1e-9 >= maximum * .5 ? 'silver' : 'bronze';
+  return state.species==='wolf'&&hungerLabel(state)==='Hungry'?(grade==='gold'?'silver':grade==='silver'?'bronze':null):grade;
 }
 export const starRank = (star: Star | null): number => star === 'gold' ? 3 : star === 'silver' ? 2 : star === 'bronze' ? 1 : 0;
 export const starGlyphs = (star: Star | null): string => star ? '★'.repeat(starRank(star)) : '☆';

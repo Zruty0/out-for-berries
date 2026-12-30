@@ -24,7 +24,7 @@ export function sheltered(level:Level,victim:Point&{kind:string;climbed?:boolean
 }
 export function npcSees(level:Level,from:Point&{kind:string;climbed?:boolean},to:Point,sight:Sight):boolean {
   const high=from.kind==='owl'||from.kind==='falcon'||from.kind==='squirrel'&&from.climbed;
-  return squareDistance(from,to)<=(from.kind==='squirrel'&&from.climbed?5:high?4:3)&&(high||sight(level,from,to,from.kind==='deer'||from.kind==='moose'||from.kind==='bobcat'&&interiorRock(level,from)));
+  return squareDistance(from,to)<=(from.kind==='squirrel'&&from.climbed?5:high?4:3)&&(high||sight(level,from,to,from.kind==='bear'||from.kind==='deer'||from.kind==='moose'||from.kind==='bobcat'&&interiorRock(level,from)));
 }
 /** Food animals perceive local edible threats independently of the player's fog. */
 export function foodThreat(state:GameState,level:Level,prey:Point&{kind:string;climbed?:boolean},sight:Sight){
@@ -56,9 +56,11 @@ export function predatorQuarry(state:GameState,level:Level,id:string,sight:Sight
   ].filter(p=>predatorEats(kind,p.kind)&&!sheltered(level,{...p.animal,kind:p.kind,climbed:p.climbed},kind)
     &&(kind==='owl'||kind==='falcon'?squareDistance(hunter,p.animal)<=4
       :kind==='fox'&&hunter.lastSeen!==null&&distance(hunter,p.animal)<=2
-        ||(kind==='raccoon'?squareDistance(hunter,p.animal)<=3:distance(hunter,p.animal)<=4)&&sight(level,hunter,p.animal)));
+        ||(kind==='raccoon'||kind==='bear'?squareDistance(hunter,p.animal)<=3:distance(hunter,p.animal)<=4)&&sight(level,hunter,p.animal,kind==='bear')));
 
 }
+const around=(p:Point,kind:string):Point[]=>kind==='bear'?[-1,0,1].flatMap(dx=>[-1,0,1].filter(dy=>dx||dy).map(dy=>({x:p.x+dx,y:p.y+dy}))):neighbors(p);
+const grabClear=(from:Point,to:Point,legal:(p:Point)=>boolean)=>legal(to)&&(from.x===to.x||from.y===to.y||legal({x:to.x,y:from.y})&&legal({x:from.x,y:to.y}));
 function step(level:Level,from:Point,target:Point,kind:Competitor['kind'],blocked:Set<string>):Point|null{
   const queue=[{p:from,first:null as Point|null}],seen=new Set([key(from)]);
   for(let i=0;i<queue.length;i++)for(const p of neighbors(queue[i].p)){
@@ -123,7 +125,7 @@ export function planCompetitors(state:GameState,level:Level,sight:Sight,reservat
     }
     if(kind==='rabbit')boundRest=path.length===2;
     if(kind==='deer'&&path.length&&distance(a,path[0])===2)vaultRest=3;
-    const end=path.at(-1),reach=end?[...path,...(kind==='raccoon'?neighbors(end).filter(legal):[])]:[];
+    const end=path.at(-1),reach=end?[...path,...(kind==='raccoon'||kind==='bear'?around(end,kind).filter(p=>grabClear(end,p,legal)):[])]:[];
     const meals=foodsHere.filter(p=>reach.some(q=>same(q,p))).map(p=>p.id);for(const id of meals)claimed.add(id);
     plans.push({id:a.id,kind,from,to:end??null,path,meals,foodTarget,roamTarget,
       ...(kind==='squirrel'?{climbed}:kind==='rabbit'?{boundRest}:kind==='deer'?{vaultRest}:{}),...(ambush?{ambush}:{})});
@@ -143,9 +145,10 @@ export function moveCompetitors(state:GameState,level:Level,plans:CompetitorPlan
       for(const id of plan.meals){const food=state.food.find(p=>p.id===id)??state.prey?.find(p=>p.id===id)??state.beetles.find(p=>p.id===id);if(food&&same(food,to))queueFoodReturn(state,id);}
       if(to.x!==a.x)a.facing=to.x<a.x?'left':'right';a.x=to.x;a.y=to.y;moved=true;
     }
-    if(moved&&a.kind==='raccoon')for(const id of plan.meals){
+    if(moved&&(a.kind==='raccoon'||a.kind==='bear'))for(const id of plan.meals){
       const food=state.food.find(p=>p.id===id)??state.prey?.find(p=>p.id===id)??state.beetles.find(p=>p.id===id);
-      if(food&&distance(food,a)===1&&passable(level,food)&&![...state.snakes,...state.competitors!.filter(p=>p.id!==a.id),state.mouse].some(p=>same(p,food))&&!('kind'in food&&sheltered(level,food,a.kind)))queueFoodReturn(state,id);
+      const legal=(p:Point)=>passable(level,p)&&![...state.snakes,...state.competitors!.filter(p=>p.id!==a.id),state.mouse].some(q=>same(q,p));
+      if(food&&(a.kind==='bear'?squareDistance(food,a)===1:distance(food,a)===1)&&grabClear(a,food,legal)&&!('kind'in food&&sheltered(level,food,a.kind))&&!captureProtected('kind'in food&&level.food.some(p=>p.id===food.id)?{}:food as import('./types').AnimalEffects,state.turn-1))queueFoodReturn(state,id);
     }
     if(plan.climbed!==undefined)a.climbed=plan.climbed;
     if(plan.boundRest!==undefined)a.boundRest=plan.boundRest&&moved;

@@ -2,9 +2,14 @@
 
 Updated: 2026-12-30
 
-All twelve animals are selectable immediately; animal-unlock mechanics remain deferred. Wolf and Falcon are NPC predators, not playable animals in this release. Per-animal levels/stars, three ascending maps, final-only scoring and retry receipts remain unchanged.
+All fourteen animals are selectable immediately; animal-unlock mechanics remain deferred. Falcon remains NPC-only. APEX.md defines the explicit Wolf/Bear hunger and completion exceptions; older per-animal levels/stars, three ascending maps, scoring and retry receipts remain unchanged.
 
-## Thicket / current v12 — 2026-12-30
+## Apex / current v13 — 2026-12-30
+- Wolf/Bear complete modes, supplied art and independent saves/receipts/families. APEX.md records finite hunger360/cap480/Sated120, drain/refill1, exact gross/net ledger, immediate starvation, Hungry Bear non-victory and Hungry Wolf minus one grade with zero-star advancement. Legal Wolf diagonals always; Hungry path up to2; Bear Tall3/eight-neighbor all-food Grab with corner/refuge safety. No NPC hunger or invented apex threats.
+- Wolf dietRabbit45/Deer60/Moose90, rivalsBobcat45/Fox35/Wolf20; Bear berry10/acorn10/mushroom20/Rabbit45/Deer60, rivalsRaccoon45/Squirrel30/Bear25. Existing food budgets/terrain profiles reused as documented; no protected food. V13 Deer poolWolf75/Bear25; NPC Bear Tall3/rest3, no predation on Moose/Badger/Wolf. Wolf-mode-only prey rest6 plus stationary special recovery preserves faster sustained pursuit without globally slowing old modes.
+- Five-column14 selector keeps Go visible320px; existing art cleanup/cache/facing/fallback and inward families. Bounded actual-engine hunger certificates and retained offline Bear Gold+Sated witnesses25/50/98; not human calibration or universal full clears. V1–v12 frozen, eleven older v13 modes exact v12; Deer only changes approved predator species.
+
+## Thicket / frozen v12 — 2026-12-30
 - Hedgehog, Badger and Moose are complete modes; THICKET.md is authoritative for delegated initial food/pool tuning, Curl/Daze/Charge boundaries, NPC unroll, anti-stunlock, Tall vision and saved effect journals. All older nine modes delegate unchanged to frozen v11; no old pool/price/terrain rebalance.
 - Supplied normal/curled Hedgehog, Badger, Moose and three-invertebrate sheet are imported intact and use existing cleanup/downsampling/facing/fallbacks. Twigs stay a distinct food kind with shared leaf artwork. Twelve choices, independent progression/receipts/homecomings/native workers; no hunger/unlocks/playable Falcon in this stage.
 

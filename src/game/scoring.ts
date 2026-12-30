@@ -1,3 +1,5 @@
+import { hungrySpecies } from './hunger';
+import { apexInventory, apexProfile } from './apex-generator';
 import type { FoodKind, GameState, GeneratedTrip, Species } from './types';
 import { thicketSpecies, thicketProfile, thicketInventory } from './thicket-generator';
 import { rocklandInventory,rocklandProfile,DEER_VALUES } from './rockland-generator';
@@ -17,8 +19,8 @@ export const mapMultiplier = (trip: GeneratedTrip | undefined, index: number): n
 export function directScoreCeiling(species: Species, level: number, version=10): number {
   const prices=(species==='deer'||species==='moose')?{...VALUES,...DEER_VALUES}:species==='rabbit'&&version>=7?{...VALUES,...RABBIT_FORAGE_VALUES}:VALUES;
   return [0, 1, 2].reduce((sum, i) => {
-    const p = thicketSpecies(species)?thicketProfile(species,level+i):species==='deer'||species==='bobcat'?rocklandProfile(species,level+i):species==='raccoon' ? raccoonProfile(level+i) : species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);
-    const inventory:Partial<Record<FoodKind,number>> = thicketSpecies(species)?thicketInventory(species,p.width,p.height):species==='deer'||species==='bobcat'?rocklandInventory(species,p.width,p.height):species==='raccoon' ? raccoonInventory(p.width,p.height) : species==='rabbit' ? (version>=7?currentRabbitInventory:rabbitInventory)(p.width,p.height) : woodlandInventory(species,p.width,p.height);
+    const p = hungrySpecies(species)?apexProfile(species,level+i):thicketSpecies(species)?thicketProfile(species,level+i):species==='deer'||species==='bobcat'?rocklandProfile(species,level+i):species==='raccoon' ? raccoonProfile(level+i) : species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);
+    const inventory:Partial<Record<FoodKind,number>> = hungrySpecies(species)?apexInventory(species,p.width,p.height):thicketSpecies(species)?thicketInventory(species,p.width,p.height):species==='deer'||species==='bobcat'?rocklandInventory(species,p.width,p.height):species==='raccoon' ? raccoonInventory(p.width,p.height) : species==='rabbit' ? (version>=7?currentRabbitInventory:rabbitInventory)(p.width,p.height) : woodlandInventory(species,p.width,p.height);
     return sum + FOOD_KINDS.reduce((n, kind) => n + (inventory[kind] ?? 0) * prices[kind], 0) * scoreMultiplier(level + i);
   }, 0);
 }
@@ -33,6 +35,7 @@ export function settlement(state: GameState) {
     ? state.completed.reduce((sum, receipt, i) => sum + receipt.score * mapMultiplier(state.trip, i), 0)
       + (state.status === 'playing' ? state.levelScore * mapMultiplier(state.trip, state.levelIndex) : 0)
     : raw * multiplier;
-  const exact = weighted - penalties;
-  return { raw, multiplier, penalties, exact, score: Math.round(exact) || 0 };
+  const expense=state.completed.reduce((sum,r)=>sum+(r.hunger?.expense??0),0)+(state.status==='playing'?(state.hunger?.expense??0):0);
+  const grossExact=weighted-penalties, exact=grossExact-expense;
+  return { raw, multiplier, penalties, expense, grossExact, exact, score: Math.round(exact) || 0 };
 }

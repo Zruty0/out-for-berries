@@ -7,9 +7,13 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Every fresh walk starts with New trail → choose an animal icon → Go. No animal is preselected; Go stays disabled until an explicit choice. Resume, retry and intermediate levels preserve the existing animal. Choosing/backing out never overwrites a save; Go asks confirmation before replacing an unfinished trip. Three discrete maps per trip, not an open world. Mouse starts at 12 × 16 and Snake at 14 × 20; dimensions grow every five map difficulties. Both keep the stylized food-to-babies ending.
 - Free exit squares lead from trail to trail. No quota, delivery or nest between levels.
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
-- Easy completion, optional risky foraging for high scores.
+- Optional risky foraging for high scores in older modes; Wolf/Bear hunger is the explicit survival-feeding exception.
 
-## Current v12 thicket modes
+## Current v13 apex modes
+
+APEX.md is authoritative for playable Wolf/Bear, hunger defaults and gross/net accounting, distinct Hungry Bear and zero-star Wolf endings, exact movement/Grab paths, NPC Bear on Deer maps, save validation and actual-engine survival/Sated preparation. Fourteen choices; frozen v1–v12, no playable Falcon/unlock graph. Offline executable evidence includes Bear Gold+Sated at levels25/50/98, not calibration or universal full-clear guarantees.
+
+## Frozen v12 thicket modes
 
 THICKET.md records the authorized Hedgehog/Badger/Moose batch and delegated starting defaults. Curl covers three accepted turns including activation plus an ordinary recovery opportunity; NPC Badger unroll spends its attack and cannot enable same-resolution capture. Daze is free/visible radius3 with T+2 cooldown, one-turn stun, one normal opportunity before restun, inclusive-four-turn repeat-hit fear10 and unroll-then-intervening-action capture protection. Moose is Tall3; Charge pushes a visible cardinal1–2 target one free square, stuns even when blocked, stops short without overlap, never chain-pushes or awards animal food. Ordinary approach forage still collects. Competitors accept Daze/Charge without becoming edible or gaining status icons. Saved effect journals preserve unrelated commitments; invalid inputs/redraw/reload do not advance timers. Twelve immediately available modes; no hunger/unlocks/playable Falcon in this batch. Existing nine modes retain exact v11 maps; authored/v1–v11 saves remain frozen.
 

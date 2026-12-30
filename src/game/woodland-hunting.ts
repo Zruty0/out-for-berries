@@ -1,17 +1,17 @@
 import { foodThreat } from './competitors';
-import { onRock } from './rock-rules';
+import { interiorRock, onRock } from './rock-rules';
 import { planAmbush } from './snake-ambush';
 import { distance, key, neighbors, passable, squareDistance, tileAt } from './geometry';
 import type { GameState, Level, Point, Prey } from './types';
 import type { PreyPlan, SnakePlan } from './engine';
 export { falconSees, planFalcons, moveFalcons } from './falcon';
-type Sight=(level:Level,from:Point,to:Point)=>boolean;
+type Sight=(level:Level,from:Point,to:Point,throughRocks?:boolean)=>boolean;
 export function huntPreySees(state:GameState,prey:Prey,level:Level,sight:Sight):boolean {
   if(onRock(state,level)&&['mouse','squirrel','rabbit'].includes(prey.kind))return false;
   if(state.species==='owl' && squareDistance(prey,state.mouse)<=1)return true;
   if(state.hidden)return false;
   if(prey.kind==='squirrel'&&prey.climbed)return squareDistance(prey,state.mouse)<=5;
-  return squareDistance(prey,state.mouse)<=2 && sight(level,prey,state.mouse);
+  return squareDistance(prey,state.mouse)<=(prey.kind==='deer'||prey.kind==='moose'?3:2) && sight(level,prey,state.mouse,prey.kind==='deer'||prey.kind==='moose');
 }
 export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predators:SnakePlan[],ignorePlayerId?:string):PreyPlan[]{
   const animals:(Omit<Prey,'kind'>&{kind:Prey['kind']|'beetle'})[]=structuredClone(state.prey??[]).sort((a,b)=>Number(b.kind==='snake')-Number(a.kind==='snake'));
@@ -20,6 +20,27 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
   for(const [i,p] of animals.entries()){
     const from={x:p.x,y:p.y}, seesPlayer=p.kind!=='beetle'&&p.id!==ignorePlayerId&&huntPreySees(state,p as Prey,level,sight), path:Point[]=[];
     const otherThreat=foodThreat(state,level,p,sight),fleeTarget=otherThreat??(seesPlayer?state.mouse:undefined);
+    // Wolf's sixth-turn rest is ADDITIONAL to a pending post-special recovery.
+    // Consuming both together would let a repeatedly bounding Rabbit tie Wolf's speed.
+    const pursuitRest=state.species==='wolf'&&(state.turn+1)%6===0;
+    if(state.species==='wolf'&&(pursuitRest||p.kind==='rabbit'&&p.boundRest||p.kind==='deer'&&p.vaultRest===3)){
+      plans.push({id:p.id,kind:p.kind,from,to:null,path:[],seesPlayer,resting:true,...(p.kind==='rabbit'?{boundRest:pursuitRest&&!!p.boundRest}:p.kind==='deer'?{vaultRest:pursuitRest&&p.vaultRest===3?3:Math.max(0,(p.vaultRest??0)-1)}:{})});continue;
+    }
+    if(p.kind==='deer'){
+      const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
+      const legal=(q:Point)=>passable(level,q)&&!blocked.has(key(q));
+      const routes=neighbors(p).filter(legal).map(q=>[q]);
+      if(fleeTarget&&!p.vaultRest)for(const over of neighbors(p)){
+        const end={x:over.x*2-p.x,y:over.y*2-p.y};
+        if(interiorRock(level,over)&&!blocked.has(key(over))&&legal(end))routes.push([end]);
+      }
+      if(fleeTarget)routes.sort((a,b)=>distance(b[0],fleeTarget)-distance(a[0],fleeTarget));
+      const route=fleeTarget?routes[0]:routes[(state.turn+i)%routes.length];
+      if(route&&(!fleeTarget||distance(route[0],fleeTarget)>distance(p,fleeTarget)))path.push(...route);
+      const vaultRest=path.length&&distance(p,path[0])===2?3:Math.max(0,(p.vaultRest??0)-1);
+      plans.push({id:p.id,kind:p.kind,from,to:path[0]??null,path,seesPlayer,resting:!path.length,vaultRest});
+      if(path.length)Object.assign(p,path[0]);continue;
+    }
     if(p.kind==='rabbit'){
       const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
       const legal=(q:Point)=>passable(level,q)&&!blocked.has(key(q));

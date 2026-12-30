@@ -32,7 +32,7 @@ export class FreshTrips {
         if (raw && raw.length <= 2_000_000) {
           const parsed = JSON.parse(raw) as History;
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length <= MAX_TRIP_LEVEL * 9
-            && Object.entries(parsed).every(([key, seeds]) => /^(mouse|snake|squirrel|fox|owl|rabbit|raccoon|deer|bobcat|hedgehog|badger|moose):[1-9][0-9]?$/.test(key)
+            && Object.entries(parsed).every(([key, seeds]) => /^(mouse|snake|squirrel|fox|owl|rabbit|raccoon|deer|bobcat|hedgehog|badger|moose|wolf|bear):[1-9][0-9]?$/.test(key)
               && Number(key.split(':')[1]) <= MAX_TRIP_LEVEL && Array.isArray(seeds) && seeds.length <= 10000
               && seeds.every(uint) && new Set(seeds).size === seeds.length)) this.memory = parsed;
         }

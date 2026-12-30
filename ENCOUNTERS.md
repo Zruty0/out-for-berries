@@ -2,6 +2,9 @@
 
 `woodland-competitors-v1` wraps v10; authored/v1–v10 construction, prices and receipts remain frozen. Nine playable modes, no new art/audio/unlocks. This is initial human-play tuning, not difficulty calibration.
 
+## V13 integration
+APEX.md adds explicit Wolf/Bear diets/rivals, apex predator-free modes and only Deer's approved Wolf75/Bear25 pool. NPC Bear has Tall sight3 and cardinal/rest3 ground hunting of Rabbit/Deer, no hunger or inferred Moose/Badger/Wolf diet. Bear rival has eight-neighbor all-food Grab/corner safety, Wolf rival ordinary cardinal foraging without player speed/diagonal parity. Wolf-mode food prey rest every6 and after Bound/Vault; no cadence change in any other mode. Hunger expense/returns stay separate: NPC food never refills player reserve. Frozen v1–v12 map/pool/price semantics and all prior refuge/commitment/ledger rules remain.
+
 ## V12 integration
 THICKET.md adds only the new Hedgehog/Badger/Moose mode entries, explicit diets and required NPC Curl/Badger unroll interactions. Daze and Charge accept competitors without edibility or status-icon exceptions; saved stun/recovery windows prevent stunlock. No old pool reweighting. Existing nine v12 modes delegate exact v11 construction below. Wolf now has explicit Badger/Moose quarry entries and Fox/Badger Hedgehog entries, only used where the new-mode actors occur.
 

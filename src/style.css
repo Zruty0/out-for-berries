@@ -38,10 +38,10 @@ p { line-height: 1.6; }
 .animal-choice { text-align: center; }
 .animal-choice > .eyebrow { margin-bottom: 8px; }
 .animal-choice h1 { font-size: clamp(1.7rem, 6vw, 2rem); margin-bottom: 8px; }
-.species-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.species-picker { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 .species-picker button { display: flex; flex-direction: column; align-items: center; padding: 5px 4px; border: 2px solid var(--border); }
 .species-picker canvas { display: block; width: min(100%, 54px); height: auto; aspect-ratio: 1; }
-.species-picker strong { font-size: 12px; }
+.species-picker strong { font-size: 10px; }
 .species-picker span { font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 8px; }
 .species-picker [aria-pressed="true"] { background: #38533d; border-color: #f4d58e; }
 .saved-animal { font-size: 12px; color: var(--muted); margin-bottom: 12px; }

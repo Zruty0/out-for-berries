@@ -1,3 +1,4 @@
+import { validHunger } from './hunger';
 import { actor } from './thicket-effects';
 import { validEffects } from './thicket-effects';
 import { validEncounterState } from './encounter-storage';
@@ -50,7 +51,7 @@ export function decodeSave(raw: string): GameState | null {
   try {
     if (raw.length > 100_000) return null;
     const v: unknown = JSON.parse(raw);
-    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit' && v.species !== 'raccoon' && v.species !== 'deer' && v.species !== 'bobcat' && v.species !== 'hedgehog' && v.species !== 'badger' && v.species !== 'moose')) return null;
+    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit' && v.species !== 'raccoon' && v.species !== 'deer' && v.species !== 'bobcat' && v.species !== 'hedgehog' && v.species !== 'badger' && v.species !== 'moose' && v.species !== 'wolf' && v.species !== 'bear')) return null;
     if (v.trip !== undefined && !validTrip(v.trip)) return null;
     if (['squirrel','fox','owl'].includes(String(v.species)) && (!v.trip || v.trip.version < 3)) return null;
     if (v.species === 'rabbit' ? !v.trip || v.trip.version<6 || typeof v.boundRest!=='boolean' || v.hidden!==false || (v.turn===0&&v.boundRest) : v.boundRest!==undefined) return null;
@@ -66,12 +67,13 @@ export function decodeSave(raw: string): GameState | null {
     const level = levels[v.levelIndex];
     if (v.species === 'snake') {
       if (!integer(v.stillTurns, 2) || !Array.isArray(v.prey)) return null;
-    } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || (!['fox','owl','raccoon','bobcat','hedgehog','badger','moose'].includes(String(v.species)) && v.prey.length !== 0)))) return null;
-    if (['fox','owl','raccoon','bobcat','hedgehog','badger','moose'].includes(String(v.species)) && !Array.isArray(v.prey)) return null;
+    } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || (!['fox','owl','raccoon','bobcat','hedgehog','badger','moose','wolf','bear'].includes(String(v.species)) && v.prey.length !== 0)))) return null;
+    if (['fox','owl','raccoon','bobcat','hedgehog','badger','moose','wolf','bear'].includes(String(v.species)) && !Array.isArray(v.prey)) return null;
     if (v.heard !== undefined && (v.species !== 'fox' || !Array.isArray(v.heard) || v.heard.length>(level.prey??[]).length || !v.heard.every(p=>point(p,level)) || v.status !== 'playing')) return null;
     if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
       if(!validAmbush(p,p.kind==='snake'&&['owl','fox','raccoon','bobcat'].includes(String(v.species)),level,v.turn))return false;
+      if(p.kind==='deer' ? !integer(p.vaultRest,3)||(v.turn===0&&p.vaultRest!==0) : p.vaultRest!==undefined)return false;
       if(p.kind==='rabbit' ? typeof p.boundRest!=='boolean'||(v.turn===0&&p.boundRest) : p.boundRest!==undefined)return false;
       if (p.kind === 'squirrel') return (p.climbed === undefined || typeof p.climbed === 'boolean') && (!p.climbed || tileAt(level,p)==='tree') && p.roamTarget===undefined && p.roamRecent===undefined;
       if (p.climbed !== undefined) return false;
@@ -80,7 +82,7 @@ export function decodeSave(raw: string): GameState | null {
       return (p.roamTarget === undefined || p.roamTarget === null || ground(p.roamTarget))
         && (p.roamRecent === undefined || (Array.isArray(p.roamRecent) && p.roamRecent.length <= 12 && p.roamRecent.every(ground)));
     })) return null;
-    if (!['playing', 'caught', 'between', 'won'].includes(String(v.status))) return null;
+    if (!['playing', 'caught', 'between', 'won', 'home-hungry'].includes(String(v.status))) return null;
     if (!(v.species === 'owl' ? flightPoint(v.mouse,level) : point(v.mouse, level)||v.species==='bobcat'&&object(v.mouse)&&integer(v.mouse.x,level.width-1)&&integer(v.mouse.y,level.height-1)&&interiorRock(level,v.mouse as unknown as Point)) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
     if (!tally(v.tally, level) || tallyScore(v.tally,level) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
@@ -105,7 +107,7 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
     if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food,levels[i]) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
-    if(!validEffects(state)||!validEncounterState(state,level))return null;
+    if(!validHunger(state)||!validEffects(state)||!validEncounterState(state,level))return null;
     if(state.dazed){const target=actor(state,state.dazed.id,state.dazed.actor);if(!target||!visibleAnimal(state,target)||squareDistance(target,state.mouse)>3)return null;}
     if (state.preyReturns !== undefined && (!['owl','fox','raccoon','bobcat'].includes(state.species??'') || !Array.isArray(state.preyReturns)
       || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)
@@ -120,10 +122,10 @@ export function decodeSave(raw: string): GameState | null {
     if (FOOD_KINDS.some(kind => state.food.filter(f => f.kind === kind).length + (kind === 'beetle' ? state.beetles.length : (state.prey ?? []).filter(p => p.kind === kind).length) + (state.preyReturns ?? []).filter(p => p.kind === kind).length + (state.foodReturns??[]).filter(p=>p.kind===kind).length + (state.tally[kind] ?? 0) !== count(level, kind))) return null;
     if (['fox','owl','raccoon','bobcat'].includes(String(state.species)) && (state.prey??[]).some(p=>same(p,state.mouse))) return null;
     if (state.species === 'snake' && (state.stillTurns! > state.turn || (state.status === 'playing' && (state.prey ?? []).some(p => same(p, state.mouse))))) return null;
-    const ended = state.status === 'between' || state.status === 'won';
+    const ended = state.status === 'between' || state.status === 'won' || state.status==='home-hungry';
     if (state.completed.length !== state.levelIndex + (ended ? 1 : 0)) return null;
-    if ((state.status === 'won' && state.levelIndex !== levels.length - 1) || (state.status === 'between' && state.levelIndex === levels.length - 1)) return null;
-    if (ended !== (tileAt(level, state.mouse) === 'exit')) return null;
+    if (((state.status === 'won'||state.status==='home-hungry') && state.levelIndex !== levels.length - 1) || (state.status === 'between' && state.levelIndex === levels.length - 1)) return null;
+    if (ended !== (tileAt(level, state.mouse) === 'exit') && !(state.status==='caught'&&state.deathCause==='starvation'&&tileAt(level,state.mouse)==='exit')) return null;
     if (ended && (state.completed.at(-1)!.score !== state.levelScore || JSON.stringify(state.completed.at(-1)!.food) !== JSON.stringify(state.tally) || state.completed.at(-1)!.turns !== state.turn)) return null;
     if (state.climbed && (tileAt(level,state.mouse) !== 'tree' || state.status !== 'playing')) return null;
     if (state.hidden && tileAt(level, state.mouse) !== 'grass') return null;
@@ -178,6 +180,7 @@ export function recordBest(storage: Store, state: GameState): number {
   if (state.status !== 'won') return previous;
   const best = Math.max(previous, totalScore(state));
   const species = state.species ?? 'mouse', star = completionStar(state);
+  rememberCompletion(storage,species,state.trip?.difficulty??1);
   if (star) {
     rememberStar(storage, species, state.trip?.difficulty, star);
     // Classic authored homecomings also count as completing the first selectable level.
@@ -207,8 +210,19 @@ function rememberStar(storage: Store, species: Species, difficulty: number | und
   memory.set(starKey(species, difficulty), best);
   try { storage.setItem(starKey(species, difficulty), best); } catch { /* Keep this session's completion even without storage. */ }
 }
+const completions=new WeakMap<Store,Set<string>>();
+const completionKey=(species:Species,level:number)=>'out-for-berries:complete:'+species+':'+level;
+function rememberCompletion(storage:Store,species:Species,level:number):void {
+  const key=completionKey(species,level);let memory=completions.get(storage);
+  if(!memory){memory=new Set();completions.set(storage,memory);}memory.add(key);
+  try{storage.setItem(key,'yes');}catch{/* Session completion still advances. */}
+}
+function completedLevel(storage:Store,species:Species,level:number):boolean {
+  const key=completionKey(species,level);if(completions.get(storage)?.has(key))return true;
+  try{return storage.getItem(key)==='yes';}catch{return false;}
+}
 export function highestCompletedLevel(storage: Store, species: Species): number {
-  for (let level = MAX_TRIP_LEVEL; level >= 1; level--) if (loadStar(storage, species, level)) return level;
+  for (let level = MAX_TRIP_LEVEL; level >= 1; level--) if (loadStar(storage, species, level)||completedLevel(storage,species,level)) return level;
   return loadStar(storage, species) ? 1 : 0;
 }
 export function unlockedLevel(storage: Store, species: Species): number {
