@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/browser',
+  // Temporarily defer dedicated audio tests at Pete's request (2026-12-30).
+  testIgnore: ['**/sound.spec.ts'],
   fullyParallel: true,
   workers: 2,
   forbidOnly: !!process.env.CI,

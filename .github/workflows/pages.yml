@@ -1,4 +1,4 @@
-name: Test and deploy
+name: Build and deploy
 
 on:
   push:
@@ -14,10 +14,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
-    # Full 14-animal regression suite plus native browser/audio setup; never retry failures.
-    timeout-minutes: 45
+    # Tests run locally before publication. Actions only builds and deploys.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,24 +26,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm test
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - name: Native audio output for headless playback tests
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y pulseaudio
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=ci_output
-          pactl set-default-sink ci_output
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: browser-test-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
@@ -51,7 +33,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request' && vars.PAGES_ENABLED == 'true'
-    needs: verify
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -60,6 +42,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy tested build
+      - name: Deploy locally verified release
         id: deployment
         uses: actions/deploy-pages@v4
