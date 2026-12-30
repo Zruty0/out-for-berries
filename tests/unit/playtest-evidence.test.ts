@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import routes from '../../calibration/playtest-v14/current.json';
+import routes from '../../calibration/playtest-v14/hungry-start-75.json';
 import firstCandidate from '../../calibration/playtest-v14/candidate-3-4.json';
 import { act,newGame,wolfPath,visibleTiles,key } from '../../src/game/engine';
 import { decodeSave } from '../../src/game/storage';
@@ -13,6 +13,7 @@ it('retains every fixed initial candidate, including high Bear starvation, rathe
 });
 for(const proof of routes.results)it('v14 fixed '+proof.species+' level '+proof.trip.difficulty+' actual-engine nutrition/visibility/receipts witness replays exactly',()=>{
  let s=newGame(proof.species as Species,proof.trip as GeneratedTrip),hungry=0,refills=0,min=s.hunger!.reserve;
+ expect(proof.profile.initial).toBe(75);expect(s.hunger!.reserve).toBe(75);expect(hungerLabel(s)).toBe('Hungry');
  for(const a of proof.actions){
   const action=a as Action;if(action.type!=='continue'&&hungerLabel(s)==='Hungry')hungry++;
   if(s.species==='wolf'&&action.type==='move'){const visible=visibleTiles(s);expect(wolfPath(s,action.dx,action.dy)!.every(p=>visible.has(key(p)))).toBe(true);}
