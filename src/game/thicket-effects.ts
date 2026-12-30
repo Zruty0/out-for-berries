@@ -6,7 +6,7 @@ export const canCurl=(state:GameState):boolean=>state.species==='hedgehog'&&stat
 export const stunned=(a:AnimalEffects,turn:number):boolean=>(a.stunUntil??-1)>turn;
 export const canStun=(a:AnimalEffects,turn:number):boolean=>turn>=(a.recoverUntil??0);
 export const captureProtected=(a:AnimalEffects,turn:number):boolean=>curled(a,turn)||turn<(a.captureAfter??0);
-export function startCurl(a:AnimalEffects,turn:number):void {a.curlUntil=turn+3;a.curlReadyTurn=turn+4;}
+export function startCurl(a:AnimalEffects,turn:number):void {a.curlUntil=turn+6;a.curlReadyTurn=turn+7;}
 export function unroll(a:AnimalEffects,turn:number):void {
   delete a.curlUntil;a.curlReadyTurn=Math.max(a.curlReadyTurn??0,turn+1);a.captureAfter=turn+1;
 }
@@ -51,7 +51,7 @@ export function validEffects(state:GameState):boolean {
       const n=a[field];if(n===undefined)continue;
       if(!integer(n)||(state.trip?.version??0)<12)return false;
       if(field==='curlUntil'||field==='curlReadyTurn'||field==='captureAfter'){
-        if(kind!=='hedgehog'||n<=state.turn||n>state.turn+(field==='curlReadyTurn'?4:field==='curlUntil'?3:1))return false;
+        if(kind!=='hedgehog'||n<=state.turn||n>state.turn+(field==='curlReadyTurn'?7:field==='curlUntil'?6:1))return false;
       }else{
         if(player||!['badger','moose'].includes(state.species??''))return false;
         if(field==='dazeHitTurn'){if(state.species!=='badger'||n>state.turn||n+4<state.turn)return false;}

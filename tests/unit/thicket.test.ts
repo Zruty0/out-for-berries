@@ -27,26 +27,33 @@ function conserved(s:GameState,l:Level){
  const actors=[...s.snakes,...s.prey??[],...s.beetles,...s.competitors??[]];expect(new Set(actors.map(key)).size).toBe(actors.length);
  if(s.status!=='caught')expect(actors.some(p=>key(p)===key(s.mouse))).toBe(false);
 }
-it('Curl covers activation plus two accepted turns, then one ordinary opportunity; invalid actions and previews cannot refresh it',()=>{
+it('Curl covers activation plus five accepted turns, then one ordinary opportunity; invalid actions and previews cannot refresh it',()=>{
  const f=fixture();f.predator();let s=f.start();expect(f.engine.act(s,{type:'wait'}).state.status).toBe('caught');
- const before=s;s=f.engine.act(s,{type:'curl'}).state;expect(s).toMatchObject({turn:1,status:'playing',curlUntil:3,curlReadyTurn:4});expect(soundForAction(before,s,{type:'curl'})).toBeNull();
+ const before=s;s=f.engine.act(s,{type:'curl'}).state;expect(s).toMatchObject({turn:1,status:'playing',curlUntil:6,curlReadyTurn:7});expect(soundForAction(before,s,{type:'curl'})).toBeNull();
  for(const a of [{type:'curl'},{type:'move',dx:1,dy:0},{type:'hide'},{type:'climb'},{type:'daze',actor:'predator',id:'hunter'}] as Action[])expect(f.engine.act(s,a)).toEqual({state:s,accepted:false});
  expect(f.engine.planSnakes(s)[0].to).toBeNull();expect(f.engine.planSnakes(structuredClone(s))).toEqual(f.engine.planSnakes(s));
  s=f.engine.act(s,{type:'wait'}).state;expect(s).toMatchObject({turn:2,status:'playing'});expect(curled(s,s.turn)).toBe(true);
- s=f.engine.act(s,{type:'wait'}).state;expect(s).toMatchObject({turn:3,status:'playing'});expect(curled(s,s.turn)).toBe(false);expect(canCurl(s)).toBe(false);
+ for(let turn=3;turn<=6;turn++){s=f.engine.act(s,{type:'wait'}).state;expect(s).toMatchObject({turn,status:'playing'});expect(curled(s,s.turn)).toBe(turn<6);}expect(curled(s,s.turn)).toBe(false);expect(canCurl(s)).toBe(false);
  expect(f.engine.act(s,{type:'wait'}).state.status).toBe('caught');
- s=f.engine.act(s,{type:'move',dx:1,dy:0}).state;expect(s.status).toBe('playing');expect(canCurl(s)).toBe(true);expect(s.turn).toBe(4);
+ s=f.engine.act(s,{type:'move',dx:1,dy:0}).state;expect(s.status).toBe('playing');expect(canCurl(s)).toBe(true);expect(s.turn).toBe(7);
 });
 for(const species of modes)it(species+' inherits pre-action visibility capture safety, not a persistent grace flag',()=>{
  const f=fixture(species);f.predator(species==='hedgehog'?'fox':'wolf',7,3);let s=f.start();
  expect(f.engine.visibleTiles(s).has('7,3')).toBe(false);s=f.engine.act(s,{type:'move',dx:0,dy:-1}).state;expect(s.status).toBe('playing');expect(f.engine.visibleTiles(s).has(key(s.snakes[0]))).toBe(true);
  expect(f.engine.act(s,{type:'move',dx:0,dy:-1}).state.status).toBe('caught');
 });
+it('Wolf drops Curl pursuit, patrols through six protected resolutions and reacquires without stale memory',()=>{
+ const f=fixture();f.predator('wolf');let s=f.engine.act(f.start(),{type:'curl'}).state;
+ expect(s.snakes[0].lastSeen).toBeNull();const cells=new Set([key(s.snakes[0])]);
+ for(let i=0;i<5;i++){const plan=f.engine.planSnakes(s)[0];expect(plan.target).not.toEqual(s.mouse);s=f.engine.act(s,{type:'wait'}).state;cells.add(key(s.snakes[0]));expect(s.status).toBe('playing');expect(s.snakes[0].lastSeen).toBeNull();}
+ expect(cells.size).toBeGreaterThan(2);expect(curled(s,s.turn)).toBe(false);
+ s.snakes[0].x=6;s.snakes[0].y=7;expect(f.engine.planSnakes(s)[0].spotting).toBe(true);
+});
 it('manual unroll costs one vulnerable action and cannot bypass Curl recovery',()=>{
  const f=fixture();let s=f.engine.act(f.start(),{type:'curl'}).state;s=f.engine.act(s,{type:'unroll'}).state;
  expect(s.turn).toBe(2);expect(curled(s,s.turn)).toBe(false);expect(canCurl(s)).toBe(false);
  expect(f.engine.act(s,{type:'unroll'}).accepted).toBe(false);
- s=f.engine.act(f.engine.act(s,{type:'wait'}).state,{type:'wait'}).state;expect(canCurl(s)).toBe(true);
+ for(let i=0;i<5;i++)s=f.engine.act(s,{type:'wait'}).state;expect(canCurl(s)).toBe(true);
 });
 it('Badger unroll is committed, costs its attack, and cannot let a following Fox capture on that same action',()=>{
  const f=fixture();f.predator('badger');f.predator('fox',7,6,'fox');let s=f.engine.act(f.start(),{type:'curl'}).state;
@@ -85,7 +92,7 @@ it('NPC Hedgehog curls against Badger and Fox; Badger competitor unrolls now and
  expect(f.engine.planCompetitors(s)[0].unrollId).toBe('dinner');s=f.engine.act(s,{type:'wait'}).state;
  expect(s.prey).toHaveLength(1);expect(s.prey![0].curlUntil).toBeUndefined();expect(s.levelScore).toBe(0);
  s=f.engine.act(s,{type:'wait'}).state;expect(s.prey).toHaveLength(0);expect(s.foodReturns?.[0]).toMatchObject({id:'dinner',kind:'hedgehog',readyTurn:5});conserved(s,f.level);
- const p=fixture('badger');p.level.prey=[{id:'h',kind:'hedgehog',x:8,y:7}];expect(p.engine.planPrey(p.start())[0].curl).toBe(true);expect(p.engine.act(p.start(),{type:'wait'}).state.prey![0].curlUntil).toBe(3);
+ const p=fixture('badger');p.level.prey=[{id:'h',kind:'hedgehog',x:8,y:7}];expect(p.engine.planPrey(p.start())[0].curl).toBe(true);expect(p.engine.act(p.start(),{type:'wait'}).state.prey![0].curlUntil).toBe(6);
 });
 for(const blocked of [false,true])for(const role of ['competitor','predator']as const)it('Charge '+role+' push '+(blocked?'blocked':'free')+' stuns once without reward, permits recovery and preserves occupancy',()=>{
  const f=fixture('moose');if(role==='competitor')f.level.competitors=[{id:'target',kind:'deer',x:9,y:7,vaultRest:0}];else f.predator('wolf',9,7,'target');if(blocked)f.level.tiles[7][10]='rock';

@@ -3,6 +3,10 @@
 Phase 4, authorized overnight; initial delegated tuning, not human balance calibration.
 `woodland-thicket-v1` adds Hedgehog, Badger and Moose. Twelve immediately selectable animals; no unlock graph, hunger, playable Falcon or Bear in this stage. Earlier nine modes delegate byte-for-byte to v11; authored/v1–v11 maps, prices and receipts remain frozen.
 
+## Current playtest corrections (2026-12-30)
+
+Curl now protects SIX accepted resolutions including activation, followed by one ordinary recovery opportunity. NPC Hedgehogs share this window; saved shorter pending windows finish normally. Non-counter predators drop protected player pursuit and patrol; Fox waits and Badger retains its committed unroll counter. The three-turn timing below is historical v12 behavior, not current play.
+
 ## Generation and food
 
 | Player | Terrain/slot source | Base inventory / raw value | Predators | Competitors |

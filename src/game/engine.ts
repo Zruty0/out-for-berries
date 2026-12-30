@@ -209,14 +209,16 @@ function basePlanSnakes(state: GameState,ignorePlayerId?:string,avoidHeading?:Po
   if (isSquirrel(state) || isRabbit(state)) return planSquirrelPredators(state,levelOf(state),lineOfSight);
   return planGroundPredators(state,undefined,ignorePlayerId);
 }
+const curlRefuge=(state:GameState,kind:PredatorKind,turn=state.turn)=>state.species==='hedgehog'&&curled(state,turn)&&kind!=='fox'&&kind!=='badger';
 function planPredator(state:GameState,animal:Snake,kind:PredatorKind,ignorePlayerId?:string,avoidHeading?:Point):SnakePlan {
   const level=levelOf(state);
+  if(curlRefuge(state,kind))ignorePlayerId=animal.id;
   const native=(s:GameState,ignore=ignorePlayerId)=>(kind==='falcon'?planFalcons(s,level,animal.id,ignore,avoidHeading)
     :kind==='fox'||kind==='owl'?planSquirrelPredators(s,level,lineOfSight,animal.id,ignore)
     :planGroundPredators(s,animal.id,ignore,level))[0];
   if(!encounterState(state)||kind==='falcon')return native(state);
   const candidates=predatorQuarry(state,level,animal.id,lineOfSight);
-  const playerSeen=animal.id!==ignorePlayerId&&!(kind==='wolf'&&wolfRefuge(state,level))&&snakeSeesMouse(state,animal);
+  const playerSeen=animal.id!==ignorePlayerId&&!curlRefuge(state,kind)&&!(kind==='wolf'&&wolfRefuge(state,level))&&snakeSeesMouse(state,animal);
   candidates.sort((a,b)=>Number(b.ref.id===animal.quarry?.id)-Number(a.ref.id===animal.quarry?.id)||distance(animal,a.animal)-distance(animal,b.animal));
   const target=candidates.find(p=>p.ref.id===animal.quarry?.id||!playerSeen||distance(animal,p.animal)<distance(animal,state.mouse));
   if(!target&&!animal.quarry)return native(state);
@@ -237,7 +239,7 @@ function planGroundPredators(state:GameState,onlyId?:string,ignorePlayerId?:stri
     const npcSnake=npcKind(state,level,snake.id)==='snake'&&!replay.historicalNpcSnakes;
     const ambush=npcSnake?planAmbush(state,level,snake,seesMouse?[{...state.mouse,id:'player'}]:[]):null;
     const resting = (state.turn + 1) % (npcSnake?2:npcKind(state,level,snake.id)==='bear'?3:4) === 0;
-    const refuge=wolfRefuge(state,level)&&npcKind(state,level,snake.id)==='wolf';
+    const refuge=wolfRefuge(state,level)&&npcKind(state,level,snake.id)==='wolf'||curlRefuge(state,npcKind(state,level,snake.id));
     const spotting = seesMouse && !refuge && snake.lastSeen === null;
     // A protected tree may itself be a patrol waypoint. Skip it, and never path through its occupant.
     const patrol = refuge ? [...definition.patrol.slice(snake.patrolIndex),...definition.patrol.slice(0,snake.patrolIndex)].find(p=>!same(p,state.mouse)) ?? snake : definition.patrol[snake.patrolIndex];
@@ -281,6 +283,7 @@ function moveSnakes(state: GameState, plans: SnakePlan[], seenPredators: Readonl
       if(kind==='falcon')moveFalcons(state,levelOf(state),[plan],seenPredators);
       else if(kind==='fox'||kind==='owl')moveSquirrelPredators(state,[plan],levelOf(state),lineOfSight,seenPredators);
       else moveGroundPredators(state,[plan],seenPredators);
+      if(curlRefuge(state,kind,state.turn-1)){hunter.lastSeen=null;hunter.lastHeard=null;hunter.searchTurns=0;hunter.alert=false;delete hunter.quarry;}
       if(encounterState(state)&&kind!=='falcon'){
         const hunter=state.snakes.find(p=>p.id===plan.id)!;
         if(plan.quarry&&quarryActor(state,plan.quarry)){hunter.quarry=plan.quarry;hunter.lastSeen={...plan.target};hunter.searchTurns=4;}
@@ -301,7 +304,7 @@ function moveGroundPredators(state:GameState,plans:SnakePlan[],seenPredators:Rea
     const wasHunting = snake.lastSeen !== null;
     finishAmbush(state,snake,plan.ambush);
     if (plan.seesMouse) { snake.lastSeen = { ...plan.target }; snake.lastHeard = null; snake.searchTurns = raccoon ? 2 : 4; }
-    const refuge=wolfRefuge(state,level)&&npcKind(state,level,snake.id)==='wolf';
+    const refuge=wolfRefuge(state,level)&&npcKind(state,level,snake.id)==='wolf'||curlRefuge(state,npcKind(state,level,snake.id),state.turn-1);
     const surprise = !!plan.to && same(plan.to,state.mouse) && (!seenPredators.has(snake.id)||refuge);
     if (plan.to && !surprise && !state.snakes.some(other=>other.id!==snake.id&&same(other,plan.to!))) {
       faceMovement(snake, snake, plan.to); snake.x = plan.to.x; snake.y = plan.to.y;
