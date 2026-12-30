@@ -191,7 +191,8 @@ function updatePlaying(): void {
     hide.dataset.action=isDeer(state)?'vault-toggle':'bound-toggle';hide.disabled=jumpTargets(state).length===0;
     hide.setAttribute('aria-pressed',String(boundSelected));
     hide.setAttribute('aria-label',name+' '+charge+' charge');hide.innerHTML=name+' <small>'+charge+'</small>';
-  } else if (isSquirrel(state)) {
+  } else if (isSquirrel(state)||isRaccoon(state)) {
+    if(isRaccoon(state))$('#map-hint').textContent=state.climbed?'Tall view · descend to gather':'Grab gathers food beside each step';
     hide.disabled=!state.climbed && !canClimb(state); hide.dataset.action=state.climbed?'descend':'climb';
     hide.setAttribute('aria-pressed',String(!!state.climbed));
     hide.innerHTML=state.climbed?'Descend <small>Back to ground</small>':'Climb <small>At a tree</small>';
@@ -202,9 +203,6 @@ function updatePlaying(): void {
     if(distractSelected)$('#map-hint').textContent='Choose an animal · no turn cost';
   } else if(isBobcat(state)){
     hide.hidden=true;$('#map-hint').textContent='Step onto rocks to scramble';
-  } else if(isRaccoon(state)){
-    hide.hidden=true;
-    $('#map-hint').textContent='Grab gathers food beside each step';
   } else if (isOwl(state)) {
     const ready=strikeTargets(state).length>0; hide.disabled=!ready; hide.dataset.action='swoop'; hide.classList.add('pounce-indicator');hide.dataset.ready=String(ready);
     hide.removeAttribute('aria-pressed');
@@ -299,7 +297,7 @@ function renderCaught(): void {
     <p class="muted">Your completed trails stay safe.</p>
     <button class="primary wide" data-action="retry">Try this trail again →</button>
     <button class="quiet wide" data-action="new">Start from the beginning</button>
-    <div class="note-card"><strong>A little field wisdom</strong><p>${isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Use trees and rocks to break a wolf’s line of sight.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
+    <div class="note-card"><strong>A little field wisdom</strong><p>${isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Climb a tree to escape wolves and see over rocks.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
   </section>`);
 }
 function renderWon(): void {
@@ -445,7 +443,7 @@ app.addEventListener('click', event => {
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
   prepareSounds();
-  if (isSquirrel(state) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
+  if ((isSquirrel(state)||isRaccoon(state)) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
   if (isFox(state) && event.key.toLowerCase()==='f') { event.preventDefault(); if (!event.repeat) toggleDistract(); return; }
   if(event.key==='Escape'&&distractSelected){event.preventDefault();distractSelected=false;updatePlaying();return;}
   if(event.key==='Escape'&&boundSelected){event.preventDefault();boundSelected=false;updatePlaying();return;}

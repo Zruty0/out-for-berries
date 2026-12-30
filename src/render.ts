@@ -397,7 +397,10 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     if(raised)drawClimbedIndicator(ctx,mx,my,tile);
   }
   else if (isRabbit(state)) drawRabbit(ctx,mx,my,tile,false,state.facing);
-  else if (isRaccoon(state)) drawPlayerRaccoon(ctx,mx,my,tile,false,state.facing);
+  else if (isRaccoon(state)) {
+    drawPlayerRaccoon(ctx,mx,my-(state.climbed?tile*.15:0),tile,false,state.facing);
+    if(state.climbed)drawClimbedIndicator(ctx,mx,my,tile);
+  }
   else if (isFox(state)) drawFox(ctx,mx,my,tile,state.hidden,state.facing);
   else if (isOwl(state)) drawOwl(ctx,mx,my,tile,false,state.facing);
   else if (isSnake(state)) drawPlayerSnake(ctx, mx, my, tile * CREATURE_SCALE.snakePlayer, state.hidden, state.facing);

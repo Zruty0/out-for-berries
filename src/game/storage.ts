@@ -52,7 +52,9 @@ export function decodeSave(raw: string): GameState | null {
     if (v.trip !== undefined && !validTrip(v.trip)) return null;
     if (['squirrel','fox','owl'].includes(String(v.species)) && (!v.trip || v.trip.version < 3)) return null;
     if (v.species === 'rabbit' ? !v.trip || v.trip.version<6 || typeof v.boundRest!=='boolean' || v.hidden!==false || (v.turn===0&&v.boundRest) : v.boundRest!==undefined) return null;
-    if (v.species === 'squirrel' ? typeof v.climbed !== 'boolean' || v.hidden !== false : v.climbed !== undefined) return null;
+    // Raccoon v9/v10 saves omitted climbed; absence still means grounded, without changing their maps.
+    if (v.species === 'squirrel' ? typeof v.climbed !== 'boolean' || v.hidden !== false
+      : v.species === 'raccoon' ? v.climbed !== undefined && typeof v.climbed !== 'boolean' : v.climbed !== undefined) return null;
     if(v.species==='raccoon'&&(!v.trip||v.trip.version<9||v.hidden!==false))return null;
     if(['deer','bobcat'].includes(String(v.species))&&(!v.trip||v.trip.version<10||v.hidden!==false))return null;
     if(v.species==='deer' ? !integer(v.vaultRest,3)||(v.turn===0&&v.vaultRest!==0)||(Number(v.vaultRest)>0&&Number(v.turn)+Number(v.vaultRest)<4) : v.vaultRest!==undefined)return null;

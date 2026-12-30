@@ -64,7 +64,8 @@ test('legacy Listen markers migrate away without revealing terrain or losing the
 });
 for(const input of ['pointer','keyboard']as const)test('Raccoon '+input+' collects all adjacent prey and landing food with supplied art and reload-safe accounting',async({page},info)=>{
   await probe(page);const state=raccoonGrabScene();await resume(page,state);await expect.poll(()=>page.evaluate(()=>window.foragerArt.board.some(p=>p.kind==='raccoon'))).toBe(true);
-  await expect(page.getByRole('button',{name:/^(Hide|Climb|Listen|Pounce|Swoop)/})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/^(Hide|Listen|Pounce|Swoop)/})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/^Climb/})).toBeVisible();
   if(input==='pointer'){const b=page.getByRole('button',{name:'Move east',exact:true});if(info.project.use.hasTouch)await b.tap();else await b.click();}else await page.keyboard.press('ArrowRight');
   const expected=act(state,{type:'move',dx:1,dy:0}).state;expect(await saved(page)).toEqual(expected);expect(expected.turn).toBe(1);expect(expected.tally).toMatchObject({berry:1,beetle:1,mouse:1,snake:1});expect(expected.levelScore).toBeGreaterThanOrEqual(90);
   await expect.poll(()=>page.evaluate(()=>window.foragerArt.board.filter(p=>p.kind==='raccoon').map(p=>p.face))).toEqual([-1]);await page.screenshot({path:info.outputPath('raccoon-multi-grab.png'),fullPage:true});
