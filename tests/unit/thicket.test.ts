@@ -50,6 +50,20 @@ it('Wolf drops Curl pursuit, patrols through six protected resolutions and reacq
  expect(cells.size).toBeGreaterThan(2);expect(curled(s,s.turn)).toBe(false);
  s.snakes[0].x=6;s.snakes[0].y=7;expect(f.engine.planSnakes(s)[0].spotting).toBe(true);
 });
+it('a curled player does not lend its protection to an exposed competitor quarry',()=>{
+ const f=fixture();f.predator('wolf',5,8);f.level.snakes[0].patrol=[{x:5,y:8},{x:2,y:8}];
+ f.level.competitors=[{id:'quarry',kind:'hedgehog',x:5,y:5}];
+ const s=f.start();s.turn=1;s.curlUntil=6;s.curlReadyTurn=7;
+ s.snakes[0].quarry={id:'quarry',actor:'competitor'};s.snakes[0].lastSeen={x:5,y:5};
+ const before=structuredClone(s),plan=f.engine.planSnakes(s)[0];
+ expect(plan).toMatchObject({target:{x:5,y:5},to:{x:5,y:7},seesMouse:false,quarry:{id:'quarry',actor:'competitor'}});
+ expect(f.engine.planSnakes(structuredClone(s))[0]).toEqual(plan);expect(s).toEqual(before);
+ const next=f.engine.act(s,{type:'wait'}).state;
+ expect(next.status).toBe('playing');expect(next.snakes[0]).toMatchObject({x:5,y:7,lastSeen:{x:5,y:5},quarry:{id:'quarry',actor:'competitor'}});
+ expect(curled(next,next.turn)).toBe(true);conserved(next,f.level);
+ s.competitors![0].curlUntil=6;s.competitors![0].curlReadyTurn=7;
+ expect(f.engine.planSnakes(s)[0].quarry).toBeUndefined();
+});
 it('manual unroll costs one vulnerable action and cannot bypass Curl recovery',()=>{
  const f=fixture();let s=f.engine.act(f.start(),{type:'curl'}).state;s=f.engine.act(s,{type:'unroll'}).state;
  expect(s.turn).toBe(2);expect(curled(s,s.turn)).toBe(false);expect(canCurl(s)).toBe(false);

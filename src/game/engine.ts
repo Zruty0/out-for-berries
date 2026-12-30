@@ -230,6 +230,8 @@ function planPredator(state:GameState,animal:Snake,kind:PredatorKind,ignorePlaye
   const proxy={...state,snakes:state.snakes.map(p=>({...p}))},hunter=proxy.snakes.find(p=>p.id===animal.id)!;
   if(!target){if(hunter.quarry){delete hunter.quarry;hunter.lastSeen=null;hunter.searchTurns=0;}return native(proxy);}
   proxy.mouse={x:target.animal.x,y:target.animal.y};proxy.species=target.kind as Species;proxy.climbed=target.climbed;proxy.hidden=false;
+  // The projected victim owns its protection; the player's Curl must not shelter another animal.
+  for(const field of EFFECT_KEYS){delete proxy[field];if(target.animal[field]!==undefined)proxy[field]=target.animal[field];}
   proxy.competitors=proxy.competitors!.filter(p=>p.id!==target.ref.id);
   proxy.prey=proxy.prey?.filter(p=>p.id!==target.ref.id);proxy.snakes=proxy.snakes.filter(p=>p.id!==target.ref.id);
   if(animal.quarry?.id!==target.ref.id){hunter.lastSeen=null;hunter.lastHeard=null;}
