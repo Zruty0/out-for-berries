@@ -9,6 +9,8 @@ Curl now protects SIX accepted resolutions including activation, followed by one
 
 Player Daze now unrolls Hedgehog prey immediately into a legal next-move capture. There is no intervening Wait requirement. The exact legacy pending Daze journal is validated before removing only its old capture gate; unrelated committed plans and NPC Badger unroll protection remain unchanged.
 
+Charge suppresses the impact resolution AND the next accepted world action. A normal opportunity follows before that identity can be stunned again. This supersedes the impact-only historical timing below; stunned actors cannot feed, strike or activate Curl.
+
 ## Generation and food
 
 | Player | Terrain/slot source | Base inventory / raw value | Predators | Competitors |

@@ -96,10 +96,14 @@ it('NPC Hedgehog curls against Badger and Fox; Badger competitor unrolls now and
 for(const blocked of [false,true])for(const role of ['competitor','predator']as const)it('Charge '+role+' push '+(blocked?'blocked':'free')+' stuns once without reward, permits recovery and preserves occupancy',()=>{
  const f=fixture('moose');if(role==='competitor')f.level.competitors=[{id:'target',kind:'deer',x:9,y:7,vaultRest:0}];else f.predator('wolf',9,7,'target');if(blocked)f.level.tiles[7][10]='rock';
  let s=f.start();const a={type:'charge',actor:role,id:'target'} as const;expect(f.engine.chargeTargets(s).map(p=>p.id)).toContain('target');
- const before=s;s=f.engine.act(s,a).state;expect(s.turn).toBe(1);expect(s.mouse).toEqual({x:blocked?8:9,y:7});const target=role==='competitor'?s.competitors![0]:s.snakes[0];expect(target).toMatchObject({x:blocked?9:10,y:7,recoverUntil:2});expect(s.levelScore).toBe(0);conserved(s,f.level);expect(soundForAction(before,s,a)).not.toBe('crunch');
+ const before=s;s=f.engine.act(s,a).state;expect(s.turn).toBe(1);expect(s.mouse).toEqual({x:blocked?8:9,y:7});const target=role==='competitor'?s.competitors![0]:s.snakes[0];expect(target).toMatchObject({x:blocked?9:10,y:7,stunUntil:2,recoverUntil:3});expect(s.levelScore).toBe(0);conserved(s,f.level);expect(soundForAction(before,s,a)).not.toBe('crunch');
  expect(f.engine.act(s,a)).toEqual({state:s,accepted:false});expect(f.engine.chargeTargets(s)).toEqual([]);
- const normalPlan=role==='competitor'?f.engine.planCompetitors(s)[0]:f.engine.planSnakes(s)[0];expect(normalPlan.to).not.toBeNull();
+ const pausedPlan=role==='competitor'?f.engine.planCompetitors(s)[0]:f.engine.planSnakes(s)[0];expect(pausedPlan.to).toBeNull();
  s=f.engine.act(s,{type:'move',dx:0,dy:1}).state;expect(s.turn).toBe(2);expect(s.status).toBe('playing');conserved(s,f.level);
+ const held=role==='competitor'?s.competitors![0]:s.snakes[0];expect(held).toMatchObject({x:target.x,y:target.y,recoverUntil:3});expect(held.stunUntil).toBeUndefined();
+ expect(f.engine.chargeTargets(s).some(p=>p.id==='target')).toBe(false);
+ const normalPlan=role==='competitor'?f.engine.planCompetitors(s)[0]:f.engine.planSnakes(s)[0];expect(normalPlan.to).not.toBeNull();
+ s=f.engine.act(s,{type:'move',dx:0,dy:1}).state;expect((role==='competitor'?s.competitors![0]:s.snakes[0]).recoverUntil).toBeUndefined();
 });
 it('Charge rejects diagonal, long, hidden, climbed, rock/refuge and occupied approaches; blocked animal behind is never chain-pushed',()=>{
  const f=fixture('moose');f.level.competitors=[{id:'r',kind:'deer',x:8,y:8,vaultRest:0}];let s=f.start();expect(f.engine.chargeTargets(s)).toEqual([]);

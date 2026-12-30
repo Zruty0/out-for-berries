@@ -541,7 +541,7 @@ function grabTargets(state:GameState):Point[]{
 function movePrey(state: GameState, plans: PreyPlan[]): void {
   // Snake strikes resolve before their unsuspecting prey moves; commitments never retarget.
   for(const plan of plans.filter(p=>p.kind==='snake')){
-    const snake=state.prey?.find(p=>p.id===plan.id);if(!snake)continue;
+    const snake=state.prey?.find(p=>p.id===plan.id);if(!snake||(snake.stunUntil??0)>=state.turn)continue;
     if(plan.to&&!same(plan.to,state.mouse)&&![...state.snakes,...state.competitors??[]].some(p=>same(p,plan.to!))){
       const victim=state.prey?.find(p=>p.id===plan.ambush?.victimId&&p.kind==='mouse'&&same(p,plan.to!));
       if(victim)queuePreyReturn(state,victim.id);
@@ -704,11 +704,11 @@ function act(original: GameState, action: Action): Transition {
     const landing=free?{x:target.x,y:target.y}:{x:target.x-dx,y:target.y-dy};
     if(free){faceMovement(target,target,behind);Object.assign(target,behind);}
     path=[];for(let n=1;n<=distance(state.mouse,landing);n++)path.push({x:state.mouse.x+dx*n,y:state.mouse.y+dy*n});
-    stun(target,original.turn);
+    stun(target,state.turn);
     for(const plan of [...plans,...preyPlans,...competitors])if(plan.id===charge.id){plan.to=null;plan.path=[];if('danger'in plan){plan.danger=[];plan.arc=[];}if('ambush'in plan)delete plan.ambush;if('meals'in plan)plan.meals=[];}
     // The struck animal is never collected. Ordinary forage along the clear approach still is.
   }
-  for(const plan of [...preyPlans,...competitors])if('curl'in plan&&plan.curl){const a=state.prey?.find(p=>p.id===plan.id)??state.competitors?.find(p=>p.id===plan.id);if(a)startCurl(a,original.turn);}
+  for(const plan of [...preyPlans,...competitors])if('curl'in plan&&plan.curl){const a=state.prey?.find(p=>p.id===plan.id)??state.competitors?.find(p=>p.id===plan.id);if(a&&!stunned(a,original.turn))startCurl(a,original.turn);}
   delete state.distracted;delete state.dazed;
   if(state.distractReadyTurn!==undefined&&state.distractReadyTurn<=state.turn)delete state.distractReadyTurn;
   if(isRabbit(state))state.boundRest=action.type==='bound';
@@ -739,7 +739,7 @@ function act(original: GameState, action: Action): Transition {
     }
   } else if(action.type==='curl')state.message='Curled safely. Wait or unroll.';
   else if(action.type==='unroll')state.message='Unrolled. Ready to move.';
-  else if(action.type==='charge')state.message='A charge. The animal is stunned for this turn.';
+  else if(action.type==='charge')state.message='A charge. The animal skips its next turn.';
   else if (action.type === 'climb') {
     state.climbed = true; state.hidden = false; state.message = isRaccoon(state) ? 'Above the wolves. A view over the rocks.' : 'Above the foxes. Watch for owls.';
   } else if (action.type === 'descend') {
