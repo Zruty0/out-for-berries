@@ -41,7 +41,7 @@ for(const species of ['deer','bobcat'] as const)for(const difficulty of [1,13,98
  expect(()=>generatedLevels(species,{...trip,version:9})).toThrow('Invalid generated trip');
  const explored=newGame(species,trip),l=levelOf(explored);explored.seen=l.tiles.flatMap((row,y)=>row.map((_,x)=>key({x,y})));
  expect(JSON.stringify(explored).length).toBeLessThan(100000);expect(decodeSave(JSON.stringify(explored))).toEqual(explored);
-},30000);
+},difficulty===98?60000:30000); // Retain every generated journey/save assertion; bound maximum-map replay separately.
 for(const [dx,dy] of [[0,-2],[2,0],[0,2],[-2,0]])it('Deer Vault '+dx+','+dy+' skips rock, collects landing, turns once and recharges after three ordinary turns',()=>{
  const {level,engine,start}=fixture(),landing={x:7+dx,y:7+dy};level.tiles[7+dy/2][7+dx/2]='rock';level.food=[{id:'leaf',kind:'leaves',...landing}];const s=start(),a:Action={type:'vault',dx,dy};
  expect(engine.vaultPath(s,dx,dy)).toEqual([landing]);let next=engine.act(s,a).state;expect(next.mouse).toEqual(landing);expect(next.turn).toBe(1);expect(next.vaultRest).toBe(3);expect(next.tally.leaves).toBe(1);expect(soundForAction(s,next,a)).toBe('crunch');

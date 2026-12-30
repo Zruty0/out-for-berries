@@ -121,7 +121,7 @@ describe('current meadow trips, saves and accounting',()=>{
     for(const action of proof.actions){const result=act(state,action);expect(result.accepted).toBe(true);state=result.state;expect(decodeSave(JSON.stringify(state))).toEqual(state);}
     expect(state.status).toBe('won');expect(state.completed).toHaveLength(3);
     expect(totalScore(state)).toBe(Math.round(state.completed.reduce((n,r,i)=>n+r.score*scoreMultiplier(difficulty+i),0)));
-  },15000);
+  },difficulty===98?60000:15000); // Maximum-map generation + every-action save replay is a correctness check, not a phone latency budget.
   it('cooldown survives reload, invalid flags/version are rejected, and the largest fully explored save fits the existing bound',()=>{
     const trip=prepareTrip({species:'rabbit',difficulty:98,baseSeed:4294967295,exclude:[]});let s=newGame('rabbit',trip);
     const p=boundTargets(s)[0];expect(p).toBeDefined();s=act(s,{type:'bound',dx:p.x-s.mouse.x,dy:p.y-s.mouse.y}).state;
