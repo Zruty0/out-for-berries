@@ -54,6 +54,11 @@ it('fresh apex pools draw with replacement, include both rivals, and keep diffic
  expect(kinds).toEqual(new Set(['wolf','bear']));expect(duplicate).toBe(true);
  for(const species of ['wolf','bear'] as const){const l=generateFollowupTrip(species,1,seeds)[0].level;expect(l.competitors).toEqual([]);expect(l.snakes).toEqual([]);expect(l.prey!.length).toBeGreaterThan(0);}
 });
+it('Owl still captures climbed Squirrel while apex ground hunters cannot',()=>{
+ const {level}=fixture('bear');level.tiles[7][8]='tree';level.prey=[{id:'squirrel',kind:'squirrel',x:8,y:7,climbed:true}];
+ const e=createEngine({mouse:[level],snake:[level],owl:[level]}),s=e.newGame('owl');
+ expect(e.canMove(s,1,0)).toBe(true);expect(e.act(s,{type:'move',dx:1,dy:0}).state.tally.squirrel).toBe(1);
+});
 it('Wolf can land on Fox; apex rivals remain blockers and never food',()=>{
  const {level,engine}=fixture('wolf');level.prey=[{id:'fox',kind:'fox',x:8,y:7}];level.competitors=[{id:'rival',kind:'bear',x:7,y:6}];
  const s=engine.newGame('wolf');expect(engine.act(s,{type:'move',dx:0,dy:-1}).accepted).toBe(false);

@@ -22,7 +22,9 @@ it('v14 Hedgehog draws Wolf60/Fox20/Badger20 from d2 without changing counts, te
    expect(m.level.snakes.length===0).toBe(i===0);if(i===1)for(const p of m.level.snakes)kinds.add(p.kind!);
   }
  }expect(kinds).toEqual(new Set(['wolf','fox','badger']));
- expect(predatorEats('wolf','hedgehog')).toBe(true);expect(NPC_DIETS.wolf).toEqual(['rabbit','deer','moose']);
+ expect(predatorEats('wolf','hedgehog')).toBe(true);expect(NPC_DIETS.wolf).toEqual(['rabbit','deer','moose','fox','bobcat','raccoon','squirrel']);
+ // The expanded current rival diet does not rewrite v14 player food inventories.
+ expect(new Set(generatePlaytestTrip('wolf',1,seeds).flatMap(m=>m.level.prey!.map(p=>p.kind)))).toEqual(new Set(['rabbit','deer','moose']));
 });
 it('v12/v13 Hedgehog generation remains frozen, with valid old and new pending Curl saves',()=>{
  for(const version of [12,13,14]as const){const s=newGame('hedgehog',{version,difficulty:2,seeds});expect(decodeSave(JSON.stringify(s))).toEqual(s);

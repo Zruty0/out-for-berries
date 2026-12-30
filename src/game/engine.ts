@@ -663,7 +663,7 @@ function collect(state: GameState,at:Point=state.mouse,adjacentGrab=false): bool
   const beetle = state.beetles.find(b => same(b, at));
   if (beetle) { state.tally.beetle++; state.levelScore += VALUES.beetle; state.message = 'Caught a beetle! A proper dinner. +25'; }
   state.beetles = state.beetles.filter(b => !same(b, at));
-  const caught=(state.prey??[]).filter(p=>same(p,at)&&!p.climbed&&(!adjacentGrab||state.species!=='bear'||replay.historicalApex||bearGrabbable(p.kind)));
+  const caught=(state.prey??[]).filter(p=>same(p,at)&&(!p.climbed||isOwl(state))&&(!adjacentGrab||state.species!=='bear'||replay.historicalApex||bearGrabbable(p.kind)));
   for (const prey of caught) {
     state.tally[prey.kind] = (state.tally[prey.kind] ?? 0) + 1; state.levelScore += foodPoints(prey.kind,level);
     state.message = 'Caught a ' + prey.kind + '! Dinner for the little ones. +' + foodPoints(prey.kind,level);

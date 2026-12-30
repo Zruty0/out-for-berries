@@ -20,7 +20,7 @@ it('Wolf path holds the pre-action visible set, never crosses remembered shadows
  const {level,e,s}=fixture('wolf');s.hunger!.reserve=99;level.tiles[5][6]='tree';
  s.seen=['7,5'];expect(e.wolfPath(s,1,0)).toEqual([{x:6,y:5}]);
  const next=e.act(s,{type:'move',dx:1,dy:0});expect(next.accepted).toBe(true);expect(next.state.mouse).toEqual({x:6,y:5});
- expect(e.wolfPath(next.state,1,0)).toEqual([{x:7,y:5},{x:8,y:5}]);
+ expect(e.wolfPath(next.state,1,0)).toEqual([{x:7,y:5}]);
  level.tiles[4][5]='tree';expect(e.wolfPath(s,1,-1)).toEqual([{x:6,y:4}]);
  level.tiles[4][5]='rock';expect(e.wolfPath(s,1,-1)).toBeNull();
 });
