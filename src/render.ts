@@ -398,7 +398,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     ctx.fillStyle='#172c27';ctx.fillRect(x-tile*.04,y-tile*.03,tile*.25,tile*.28);
     ctx.fillStyle='#f5df9f';ctx.fillRect(x,y,tile*.06,tile*.21);ctx.fillRect(x+tile*.11,y,tile*.06,tile*.21);
   }
-  if(options.distractSelected)for(const p of state.species==='badger'?dazeTargets(state):state.species==='moose'?chargeTargets(state):distractTargets(state)){
+  if(options.distractSelected||state.species==='badger'||state.species==='moose')for(const p of state.species==='badger'?dazeTargets(state):state.species==='moose'?chargeTargets(state):distractTargets(state)){
     const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
     ctx.strokeStyle='#f5df9f';ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,tile-4,tile-4);
   }

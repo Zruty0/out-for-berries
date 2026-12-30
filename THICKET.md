@@ -13,6 +13,8 @@ Charge suppresses the impact resolution AND the next accepted world action. A no
 
 Visible Daze/Charge victims now show a small two-bar skip-turn marker and accessible “stunned; skips next turn” text, including beetles and competitors. This is a stun-only exception, not a role badge: no marker for cadence, fear, recovery, fog or concealed ambushers; competitors still have no ?/!.
 
+Daze/Charge legal targets now have default yellow outlines and full-cell pointer/Enter/Space controls, taking precedence over ordinary moves on that cell. Optional F/button filtering remains free. Daze cooldown immediately restores ordinary legal pickup controls. Distract/Bound/Vault are unchanged.
+
 ## Generation and food
 
 | Player | Terrain/slot source | Base inventory / raw value | Predators | Competitors |

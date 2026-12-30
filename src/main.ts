@@ -24,6 +24,7 @@ const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirr
 const effectLabel=(a:AnimalEffects,turn:number)=>curled(a,turn)?' (curled)':(a.stunUntil??0)>turn?' (stunned; skips next turn)':(a.fearUntil??0)>turn?' (afraid)':(a.recoverUntil??0)>turn?' (recovering from stun)':'';
 const targetAction=(s:GameState)=>s.species==='badger'?'daze':s.species==='moose'?'charge':'distract';
 const targetName=(s:GameState)=>s.species==='badger'?'Daze':s.species==='moose'?'Charge':'Distract';
+const automaticAbility=(s:GameState)=>s.species==='badger'||s.species==='moose';
 const abilityTargets=(s:GameState)=>s.species==='badger'?dazeTargets(s):s.species==='moose'?chargeTargets(s):canDistract(s)?distractTargets(s):[];
 const jumpPath=(s:GameState,dx:number,dy:number)=>isDeer(s)?vaultPath(s,dx,dy):boundPath(s,dx,dy);
 const jumpTargets=(s:GameState)=>isDeer(s)?vaultTargets(s):boundTargets(s);
@@ -229,7 +230,7 @@ function updatePlaying(): void {
     $('#map-hint').textContent=ready?'Swoop ready · gold arrows on prey':'Approach unseen to swoop';
   }
   $('.distract-targets').setAttribute('aria-label',targetName(state)+' targets');
-  $('.distract-targets').innerHTML=distractSelected?abilityTargets(state).map(p=>`<button class="map-step distract-target" data-action="distract-target" data-id="${escape(p.id)}" data-actor="${p.actor}" data-x="${p.x}" data-y="${p.y}" aria-label="${targetName(state!)} ${p.name} at column ${p.x+1}, row ${p.y+1}${effectLabel(p,state!.turn)}"></button>`).join(''):'';
+  $('.distract-targets').innerHTML=distractSelected||automaticAbility(state)?abilityTargets(state).map(p=>`<button class="map-step distract-target" data-action="distract-target" data-id="${escape(p.id)}" data-actor="${p.actor}" data-x="${p.x}" data-y="${p.y}" aria-label="${targetName(state!)} ${p.name} at column ${p.x+1}, row ${p.y+1}${effectLabel(p,state!.turn)}"></button>`).join(''):'';
   const canvas = $<HTMLCanvasElement>('#board');
   canvas.setAttribute('aria-label', `Woodland map. ${animalName(state.species)} at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${curled(state,state.turn)?'Curled.':onRock(state,level)?'On a rock; concealed from small prey.':state.climbed ? 'Climbed.' : state.hidden ? 'Hidden.' : ''}`);
   const visible = visibleTiles(state);
@@ -258,7 +259,7 @@ function redrawBoard(time = performance.now()): void {
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
     if(button.dataset.action==='distract-target'){
       const x=Number(button.dataset.x)-view.cameraX,y=Number(button.dataset.y)-view.cameraY;
-      button.hidden=!distractSelected||x<0||y<0||x>=view.cols||y>=view.rows;
+      button.hidden=!(distractSelected||automaticAbility(state))||x<0||y<0||x>=view.cols||y>=view.rows;
       button.style.left=(view.left+x*view.tile)+'px';button.style.top=(view.top+y*view.tile)+'px';button.style.width=view.tile+'px';button.style.height=view.tile+'px';continue;
     }
     const bounding=button.dataset.action==='bound-target'||button.dataset.action==='vault-target';
@@ -269,7 +270,7 @@ function redrawBoard(time = performance.now()): void {
     if(route)button.setAttribute('aria-label','Move '+button.dataset.action+' via '+route.map(p=>'column '+(p.x+1)+', row '+(p.y+1)).join(' then '));
     const valid = bounding ? !!jumpPath(state,dx,dy) : pouncing ? !!strikePath(state, dx, dy) : !boundSelected && !distractSelected && canMove(state, dx, dy);
     const x = target.x - view.cameraX, y = target.y - view.cameraY;
-    button.hidden = !valid || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
+    button.hidden = !valid || automaticAbility(state)&&abilityTargets(state).some(p=>p.x===target.x&&p.y===target.y) || x < 0 || y < 0 || x >= view.cols || y >= view.rows;
     button.style.left = (view.left + x * view.tile) + 'px'; button.style.top = (view.top + y * view.tile) + 'px';
     button.style.width = view.tile + 'px'; button.style.height = view.tile + 'px';
     button.setAttribute('aria-disabled', String(!valid));
@@ -512,7 +513,9 @@ app.addEventListener('pointerup', event => {
   else {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
-    if(p&&state.species==='wolf'&&wolfPath(state,Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y))?.some(q=>q.x===p.x&&q.y===p.y))directionInput(Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y));
+    const ability=p&&automaticAbility(state)&&abilityTargets(state).find(a=>a.x===p.x&&a.y===p.y);
+    if(ability)perform({type:targetAction(state),id:ability.id,actor:ability.actor});
+    else if(p&&state.species==='wolf'&&wolfPath(state,Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y))?.some(q=>q.x===p.x&&q.y===p.y))directionInput(Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y));
     else if(p&&jumpPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:isDeer(state)?'vault':'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});
     else if(boundSelected)return; // Filtered-out map cells must not fall back to a one-step walk.
     else if (p && strikePath(state, p.x - state.mouse.x, p.y - state.mouse.y)) perform({ type: isOwl(state) ? 'swoop' : 'pounce', dx: p.x - state.mouse.x, dy: p.y - state.mouse.y });

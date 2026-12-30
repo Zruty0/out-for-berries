@@ -48,27 +48,29 @@ for(const input of ['pointer','Enter','Space','c']as const)test('Hedgehog '+inpu
  for(const key of ['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'])await page.keyboard.press(key);expect(await saved(page)).toEqual(expected);
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);expect(planSnakes(await saved(page))).toEqual(planSnakes(expected));
  if(input==='pointer'){await page.screenshot({path:info.outputPath('curled-320.png'),fullPage:true});expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);}
- for(let i=0;i<2;i++){await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(expected);expect(expected.status).toBe('playing');}
+ for(let i=0;i<5;i++){await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(expected);expect(expected.status).toBe('playing');}
  expect(canCurl(expected)).toBe(false);await expect(page.getByRole('button',{name:/^Curl/})).toBeDisabled();await expect(page.locator('#cover')).not.toContainText('Curled');
 });
-for(const input of ['pointer','Enter','Space']as const)test('Badger '+input+' Daze selection/cancel is free, unroll is saved, immediate capture blocked, next-action capture collected once',async({page},info)=>{
+for(const input of ['pointer','Enter','Space']as const)test('Badger '+input+' default Daze is immediate, optional filter is free, unroll/reload permits next-move capture exactly once',async({page},info)=>{
  await artProbe(page);await page.setViewportSize({width:320,height:568});const scene=thicketScene('badger'),{state,target,at}=scene;await resume(page,state);
- await page.keyboard.press('f');expect(await saved(page)).toEqual(state);await page.keyboard.press('Escape');expect(await saved(page)).toEqual(state);await expect(page.locator('.distract-target')).toHaveCount(0);
- await page.getByRole('button',{name:/^Daze/}).click();const t=page.getByRole('button',{name:/^Daze hedgehog at/});if(input==='pointer'){if(info.project.use.hasTouch)await t.tap();else await t.click();}else{await t.focus();await page.keyboard.press(input);}
+ await page.keyboard.press('f');expect(await saved(page)).toEqual(state);await page.keyboard.press('Escape');expect(await saved(page)).toEqual(state);await expect(page.locator('.distract-target[data-id="'+target.id+'"]')).toBeVisible();
+ const t=page.getByRole('button',{name:/^Daze hedgehog at/});if(input==='pointer'){if(info.project.use.hasTouch)await t.tap();else await t.click();}else{await t.focus();await page.keyboard.press(input);}
  let expected=act(state,{type:'daze',...target}).state;expect(await saved(page)).toEqual(expected);expect(expected.turn).toBe(state.turn);expect(expected.prey!.find(p=>p.id===target.id)?.curlUntil).toBeUndefined();
- await expect(page.getByRole('button',{name:/^Daze/})).toBeDisabled();await page.keyboard.press('ArrowRight');expect(await saved(page)).toEqual(expected);
+ await expect(page.locator('#hide')).toBeDisabled();await expect(page.locator('#observations')).toContainText('stunned; skips next turn');
+ await expect(page.getByRole('button',{name:'Move east',exact:true})).toBeVisible();
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);expect(decodeSave(JSON.stringify(expected))).toEqual(expected);
  if(input==='pointer')await page.screenshot({path:info.outputPath('badger-daze-320.png'),fullPage:true});
- await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(expected);await expect(page.getByRole('button',{name:/^Daze/})).toBeDisabled();
  await page.keyboard.press('ArrowRight');expected=act(expected,toward(expected.mouse,at)).state;expect(await saved(page)).toEqual(expected);expect(expected.tally.hedgehog).toBe(1);expect(expected.prey!.some(p=>p.id===target.id)).toBe(false);
 });
-for(const blocked of [false,true])for(const role of ['competitor','predator']as const)test('Moose Charge '+role+' '+(blocked?'blocked':'free')+' pushes safely, saves recovery, no food reward or competitor icons',async({page},info)=>{
+for(const blocked of [false,true])for(const role of ['competitor','predator']as const)test('Moose Charge '+role+' '+(blocked?'blocked':'free')+' pushes safely, saves next-turn stun and recovery, no food reward or role badges',async({page},info)=>{
  await artProbe(page);await page.setViewportSize({width:320,height:568});const {state,target,at,behind}=thicketScene('moose',role,blocked);await resume(page,state);
- await page.keyboard.press('f');expect(await saved(page)).toEqual(state);await page.keyboard.press('Escape');expect(await saved(page)).toEqual(state);await page.getByRole('button',{name:/^Charge/}).click();
+ await page.keyboard.press('f');expect(await saved(page)).toEqual(state);await page.keyboard.press('Escape');expect(await saved(page)).toEqual(state);
  const button=page.locator('.distract-target[data-id="'+target.id+'"]');if(role==='competitor'){if(info.project.use.hasTouch)await button.tap();else await button.click();}else{await button.focus();await page.keyboard.press('Enter');}const expected=act(state,{type:'charge',...target}).state;expect(await saved(page)).toEqual(expected);expect(expected.turn).toBe(state.turn+1);expect(expected.levelScore).toBe(state.levelScore);
- const a=role==='competitor'?expected.competitors![0]:expected.snakes[0];expect({x:a.x,y:a.y}).toEqual(blocked?at:behind);expect(expected.mouse).toEqual(blocked?state.mouse:at);expect(a.recoverUntil).toBe(state.turn+2);
- await expect(page.getByRole('button',{name:/^Charge/})).toBeDisabled();await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);
+ const a=role==='competitor'?expected.competitors![0]:expected.snakes[0];expect({x:a.x,y:a.y}).toEqual(blocked?at:behind);expect(expected.mouse).toEqual(blocked?state.mouse:at);expect(a.stunUntil).toBe(state.turn+2);expect(a.recoverUntil).toBe(state.turn+3);
+ await expect(page.locator('#hide')).toBeDisabled();await expect(page.locator('#observations')).toContainText('stunned; skips next turn');await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);
  if(role==='competitor'){await expect(page.locator('#observations')).toContainText('competitor');await page.screenshot({path:info.outputPath('moose-'+(blocked?'blocked':'push')+'-320.png'),fullPage:true});}
+ await page.getByRole('button',{name:/^Wait/}).click();const next=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(next);
+ const held=role==='competitor'?next.competitors![0]:next.snakes[0];expect({x:held.x,y:held.y}).toEqual({x:a.x,y:a.y});await expect(page.locator('#observations')).not.toContainText('stunned; skips next turn');
 });
 for(const species of ['hedgehog','badger','moose']as const)test(species+' supplied family homecoming and level progress survive reload without changing other animals',async({page},info)=>{
  await artProbe(page);const trip=prepareTrip({species,difficulty:1,baseSeed:734111,exclude:[]}),proof=certifyTrip(generateThicketTrip(species,1,trip.seeds),trip);expect(proof.status).toBe('survived');let won=newGame(species,trip);for(const a of proof.actions)won=act(won,a).state;expect(won.status).toBe('won');await resume(page,won);
@@ -81,5 +83,5 @@ for(const species of ['hedgehog','badger','moose']as const)test(species+' suppli
  await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await expect(page.getByRole('button',{name:'Level 2',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.getByRole('button',{name:'Level 2, locked',exact:true})).toBeDisabled();
 });
 for(const species of ['badger','moose']as const)test(species+' targeted ability obeys concurrent-tab save protection',async({page})=>{
- const {state}=thicketScene(species);await resume(page,state);await page.evaluate(k=>dispatchEvent(new StorageEvent('storage',{key:k,newValue:'external'})),SAVE_KEY);await page.getByRole('button',{name:species==='badger'?/^Daze/:/^Charge/}).click();expect(await saved(page)).toEqual(state);await expect(page.locator('#storage-warning-text')).toContainText('Another tab changed');
+ const {state}=thicketScene(species);await resume(page,state);await page.evaluate(k=>dispatchEvent(new StorageEvent('storage',{key:k,newValue:'external'})),SAVE_KEY);await page.locator('#hide').click();expect(await saved(page)).toEqual(state);await expect(page.locator('#storage-warning-text')).toContainText('Another tab changed');
 });
