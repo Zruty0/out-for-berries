@@ -9,9 +9,13 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Optional risky foraging for high scores in older modes; Wolf/Bear hunger is the explicit survival-feeding exception.
 
-## Current v13 apex modes
+## Current v15 playtest corrections
 
-APEX.md is authoritative for playable Wolf/Bear, hunger defaults and gross/net accounting, distinct Hungry Bear and zero-star Wolf endings, exact movement/Grab paths, NPC Bear on Deer maps, save validation and actual-engine survival/Sated preparation. Fourteen choices; frozen v1–v12, no playable Falcon/unlock graph. Offline executable evidence includes Bear Gold+Sated at levels25/50/98, not calibration or universal full-clear guarantees.
+PLAYTEST-V15.md is authoritative for current controls, Curl charge/countdown, adjacent Daze, Wolf NPC cadence, apex food/rival roles, intent highlights and Snake hiding. V1–v14 generated inventories/receipts remain frozen; current compatible mechanics apply to resumed trips. PLAYTEST-V14.md records the preceding hunger/browse and safety corrections.
+
+## Frozen v13 apex launch
+
+APEX.md records the original defaults for playable Wolf/Bear, hunger defaults and gross/net accounting, distinct Hungry Bear and zero-star Wolf endings, exact movement/Grab paths, NPC Bear on Deer maps, save validation and actual-engine survival/Sated preparation. Fourteen choices; frozen v1–v12, no playable Falcon/unlock graph. Offline executable evidence includes Bear Gold+Sated at levels25/50/98, not calibration or universal full-clear guarantees.
 
 ## Frozen v12 thicket modes
 
