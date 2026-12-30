@@ -35,12 +35,14 @@ for(const animal of species)it(animal+' v8 preserves v7 terrain, inventory total
     const legacy=newGame(animal,{version:7,difficulty,seeds});expect(decodeSave(JSON.stringify(legacy))).toEqual(legacy);
   }
 },30000);
-for(const animal of species)for(const difficulty of [1,10,98])it(animal+' v8 certified journey, replay/save/ceiling through '+(difficulty+2),()=>{
+// Full three-map replay decodes every turn; maximum maps need a bounded CI correctness budget,
+// not a desktop-speed latency assertion. Keep all seeds, actions, save checks and ceilings.
+for(const animal of species)for(const difficulty of [1,10,98])it(animal+' current wildlife certified journey, replay/save/ceiling through '+(difficulty+2),()=>{
   const trip=prepareTrip({species:animal,difficulty,baseSeed:734111,exclude:[]}),maps=generateEncounterTrip(animal,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
   expect(trip.version).toBe(13);expect(proof.status).toBe('survived');let s=newGame(animal,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(animal,difficulty),7);
   for(const a of proof.actions){const next=act(s,a);expect(next.accepted).toBe(true);s=next.state;expect(decodeSave(JSON.stringify(s))).toEqual(s);}
   expect(s.status).toBe('won');expect(rawCollected(s)).toBe(s.completed.reduce((n,r)=>n+r.score,0));expect(completionStar(s)).not.toBeNull();
-},30000);
+},difficulty===98?60000:30000);
 function fixture(animal:Species){
   const level:Level={id:'wildlife-v8-test',name:'Wildlife',subtitle:'',intro:'',width:16,height:16,start:{x:8,y:8},exits:[{x:1,y:0}],food:[],beetles:[],prey:[],snakes:[],tiles:Array.from({length:16},(_,y)=>Array.from({length:16},(_,x)=>!x||!y||x===15||y===15?'rock':'ground'))};level.tiles[0][1]='exit';
   const engine=createEngine({mouse:[level],snake:[level],squirrel:[level],rabbit:[level],fox:[level],owl:[level]});

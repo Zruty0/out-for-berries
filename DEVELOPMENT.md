@@ -22,7 +22,7 @@ npx playwright install chromium firefox webkit
 npm run check
 ```
 
-Browser defaults are **two workers and zero retries**, locally and in CI. The expanded fourteen-animal suite has a 45-minute CI job budget including dependency/native-audio setup; individual assertions and test budgets are unchanged. For explicit nested options use `npm run check -- -- --workers=2 --retries=0` (the second `--` belongs to the inner npm script), or run `npm run test:e2e -- --workers=2 --retries=0` after build/unit tests.
+Browser defaults are **two workers and zero retries**, locally and in CI. The expanded fourteen-animal suite has a 45-minute CI job budget including dependency/native-audio setup; individual assertions are unchanged. Maximum-map wildlife journey tests have a separate bounded 60-second correctness budget because they replay three maps and decode every accepted turn; lower-map cases keep 30 seconds. For explicit nested options use `npm run check -- -- --workers=2 --retries=0` (the second `--` belongs to the inner npm script), or run `npm run test:e2e -- --workers=2 --retries=0` after build/unit tests.
 
 Linux first-time browser setup: npx playwright install --with-deps chromium firefox webkit. CI starts a PulseAudio null sink for native Firefox audio output. Windows WebKit omits Web Audio: eight native-audio cases skip locally, but run on Linux CI; the unavailable-audio fallback is tested everywhere.
 
