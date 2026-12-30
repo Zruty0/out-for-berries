@@ -7,7 +7,7 @@ import { thicketScene,toward } from '../thicket-scenes';
 import { act,levelOf,newGame,planSnakes,canCurl,key,visibleTiles } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { certifyTrip } from '../../src/calibration/direct-viability';
-import { generateThicketTrip } from '../../src/game/thicket-generator';
+import { generatePlaytestTrip } from '../../src/game/playtest-generator';
 import { prepareTrip } from '../../src/game/prepare-trip';
 import type { GameState } from '../../src/game/types';
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!)as GameState,SAVE_KEY);
@@ -29,7 +29,7 @@ for(const species of ['hedgehog','badger','moose']as const)test(species+' native
  const go=page.getByRole('button',{name:'Go',exact:true}),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);expect(box.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('chooser-'+species+'-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:45000});
- const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(13);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(14);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(k=>window.thicketArt[k]??0,species)).toBeGreaterThan(0);await page.screenshot({path:info.outputPath('native-'+species+'-320.png'),fullPage:true});
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);
 });
@@ -73,7 +73,7 @@ for(const blocked of [false,true])for(const role of ['competitor','predator']as 
  const held=role==='competitor'?next.competitors![0]:next.snakes[0];expect({x:held.x,y:held.y}).toEqual({x:a.x,y:a.y});await expect(page.locator('#observations')).not.toContainText('stunned; skips next turn');
 });
 for(const species of ['hedgehog','badger','moose']as const)test(species+' supplied family homecoming and level progress survive reload without changing other animals',async({page},info)=>{
- await artProbe(page);const trip=prepareTrip({species,difficulty:1,baseSeed:734111,exclude:[]}),proof=certifyTrip(generateThicketTrip(species,1,trip.seeds),trip);expect(proof.status).toBe('survived');let won=newGame(species,trip);for(const a of proof.actions)won=act(won,a).state;expect(won.status).toBe('won');await resume(page,won);
+ await artProbe(page);const trip=prepareTrip({species,difficulty:1,baseSeed:734111,exclude:[]}),proof=certifyTrip(generatePlaytestTrip(species,1,trip.seeds),trip);expect(proof.status).toBe('survived');let won=newGame(species,trip);for(const a of proof.actions)won=act(won,a).state;expect(won.status).toBe('won');await resume(page,won);
  await expect(page.locator('#story-art')).toBeVisible();await expect.poll(()=>page.evaluate(k=>window.thicketFamily.filter(p=>p.sprite===k).length,species)).toBeGreaterThanOrEqual(4);
  const family=await page.evaluate(k=>window.thicketFamily.filter(p=>p.sprite===k).slice(-4),species);expect(family.map(p=>Math.sign(p.scale))).toEqual([1,1,1,-1]);
  const foods=species==='hedgehog'?['beetle','earthworm','caterpillar']as const:species==='badger'?['earthworm','beetle','berry','mouse','hedgehog']as const:['shoots','leaves','twigs']as const;

@@ -112,7 +112,7 @@ for(const species of ['squirrel','fox','owl'] as const){
     await page.screenshot({path:info.outputPath('chooser-'+species+'.png'),fullPage:true});
     await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
     let s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
-    expect(s.species).toBe(species);expect(s.trip!.version).toBe(13);
+    expect(s.species).toBe(species);expect(s.trip!.version).toBe(14);
     expect(s.snakes).toHaveLength(0);
     if(species==='squirrel'){
       await page.getByRole('button',{name:/^Climb/}).click();await expect(page.locator('#cover')).toHaveText('↑ In the tree');

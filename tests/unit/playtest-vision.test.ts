@@ -33,5 +33,7 @@ it('only newly exposed immediate tree corners migrate old fog; arbitrary missing
  const peeks=[...visibleTiles(s)].filter(k=>{const [x,y]=k.split(',').map(Number);return treeCornerPeek(l,s.mouse,{x,y});});
  if(!peeks.length)continue;found=true;const old=structuredClone(s);old.seen=old.seen.filter(k=>!peeks.includes(k));expect(decodeSave(JSON.stringify(old))).toEqual(s);
  old.seen=old.seen.filter(k=>k!==key(old.mouse));expect(decodeSave(JSON.stringify(old))).toBeNull();
+ const modern=newGame(animal,{version:14,difficulty:1,seeds:[835111,835222,835333]});modern.mouse={...s.mouse};modern.seen=[...new Set([...modern.seen,...visibleTiles(modern)])].sort();
+ expect(decodeSave(JSON.stringify(modern))).toEqual(modern);modern.seen=modern.seen.filter(k=>!peeks.includes(k));expect(decodeSave(JSON.stringify(modern))).toBeNull();
  }expect(found).toBe(true);
 });

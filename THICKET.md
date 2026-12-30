@@ -29,7 +29,7 @@ Daze/Charge legal targets now have default yellow outlines and full-cell pointer
 - These new-mode pools/counts/food values/density are delegated starting defaults, not earlier individually confirmed balance. Existing pools are not reweighted. No Bear predation on Moose. Wolf may hunt Badger/Moose competitors; Fox/Badger may hunt Hedgehogs only where those actors actually occur.
 - Standard three maps at N/N+1/N+2, eight bounded structural/actual-engine escape attempts, optional food and free exits. Certificates are escape-only, never a full-clear guarantee. Per-map score weights, ceilings, fixed death penalties, independent levels/receipts/stars remain unchanged.
 
-## Accepted-turn boundaries
+## Historical v12 launch timing (superseded by current corrections above)
 
 All timers use saved absolute world-turn numbers, not redraws or wall time. Invalid input, free selection/cancellation and reload never advance them. Retry/new map clears local effects.
 

@@ -1,3 +1,4 @@
+import { generatePlaytestTrip } from '../../src/game/playtest-generator';
 import { thicketScene } from '../thicket-scenes';
 import { expect,it } from 'vitest';
 import { act,createEngine,newGame,levelOf,canCurl,curled,key,FOOD_KINDS,visibleTiles } from '../../src/game/engine';
@@ -105,6 +106,16 @@ for(const blocked of [false,true])for(const role of ['competitor','predator']as 
  const normalPlan=role==='competitor'?f.engine.planCompetitors(s)[0]:f.engine.planSnakes(s)[0];expect(normalPlan.to).not.toBeNull();
  s=f.engine.act(s,{type:'move',dx:0,dy:1}).state;expect((role==='competitor'?s.competitors![0]:s.snakes[0]).recoverUntil).toBeUndefined();
 });
+it('Charge suppresses rival feeding and pending Curl activation during impact AND the next action',()=>{
+ const f=fixture('moose');f.level.competitors=[{id:'r',kind:'bear',x:9,y:7}];f.level.food=[{id:'meal',kind:'berry',x:10,y:7}];
+ let s=f.engine.act(f.start(),{type:'charge',actor:'competitor',id:'r'}).state;
+ expect(s.food).toHaveLength(1);expect(s.foodReturns??[]).toEqual([]);s=f.engine.act(s,{type:'wait'}).state;
+ expect(s.food).toHaveLength(1);expect(s.foodReturns??[]).toEqual([]);expect(s.competitors![0]).toMatchObject({x:10,y:7});
+ const curl=fixture('moose');curl.level.competitors=[{id:'h',kind:'hedgehog',x:9,y:7}];curl.predator('wolf',9,9);
+ const start=curl.start();expect(curl.engine.planCompetitors(start)[0]).toMatchObject({curl:true});
+ let n=curl.engine.act(start,{type:'charge',actor:'competitor',id:'h'}).state;expect(n.competitors![0].curlUntil).toBeUndefined();
+ n=curl.engine.act(n,{type:'wait'}).state;expect(n.competitors![0].curlUntil).toBeUndefined();expect(n.competitors![0].stunUntil).toBeUndefined();
+});
 it('Charge rejects diagonal, long, hidden, climbed, rock/refuge and occupied approaches; blocked animal behind is never chain-pushed',()=>{
  const f=fixture('moose');f.level.competitors=[{id:'r',kind:'deer',x:8,y:8,vaultRest:0}];let s=f.start();expect(f.engine.chargeTargets(s)).toEqual([]);
  s.competitors![0]={id:'r',kind:'squirrel',x:8,y:7,climbed:true};f.level.tiles[7][8]='tree';expect(f.engine.chargeTargets(s)).toEqual([]);
@@ -179,7 +190,7 @@ for(const species of ['mouse','snake','squirrel','fox','owl','rabbit','raccoon',
  const old=newGame(species,{version:11,difficulty:8,seeds});expect(decodeSave(JSON.stringify(old))).toEqual(old);
 });
 for(const species of modes)for(const difficulty of [1,13,98])it(species+' native preparation, complete consecutive maps through '+(difficulty+2)+', receipts/independent progression and return ledgers',()=>{
- const trip=prepareTrip({species,difficulty,baseSeed:734111,exclude:[]}),maps=generateThicketTrip(species,difficulty,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');
+ const trip=prepareTrip({species,difficulty,baseSeed:734111,exclude:[]}),maps=generatePlaytestTrip(species,difficulty,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');
  let s=newGame(species,trip);for(const a of proof.actions){s=act(s,a).state;expect(decodeSave(JSON.stringify(s))).toEqual(s);}expect(s.status).toBe('won');expect(s.completed).toHaveLength(3);
  const memory=new Map<string,string>(),store={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}};
  recordBest(store,s);expect(unlockedLevel(store,species)).toBe(Math.min(98,difficulty+1));for(const other of modes.filter(k=>k!==species))expect(unlockedLevel(store,other)).toBe(1);expect(loadBest(store,species,difficulty,12)).toBeGreaterThanOrEqual(0);
