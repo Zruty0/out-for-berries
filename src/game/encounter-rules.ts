@@ -35,7 +35,7 @@ const QUARRY: Record<PredatorKind, readonly string[]> = {
   badger:['mouse','hedgehog'],
   snake:['mouse','lizard'], raccoon:['mouse','snake'], fox:['mouse','squirrel','rabbit','snake','lizard','hedgehog'],
   owl:['mouse','squirrel','rabbit','snake','lizard'], falcon:['mouse','squirrel','rabbit','snake','lizard','owl'],
-  wolf:['rabbit','deer','fox','raccoon','bobcat','badger','moose'],
+  wolf:['rabbit','deer','fox','raccoon','bobcat','badger','moose','hedgehog'],
 };
 export const predatorEats = (hunter:PredatorKind, victim:string):boolean => QUARRY[hunter].includes(victim);
 export function weighted<T extends string>(pool:Weighted<T>,rng:()=>number):T {

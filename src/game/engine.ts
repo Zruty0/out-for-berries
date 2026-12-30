@@ -152,6 +152,7 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
   if (species === 'rabbit') { state.species=species;state.boundRest=false;state.tally={...emptyTally(),shoots:0,clover:0,dandelion:0}; }
   if (species === 'fox' || species === 'owl' || species === 'raccoon' || species === 'bobcat') { state.species=species; state.prey=structuredClone(level.prey??[]); }
   if (species === 'squirrel') { state.species = species; state.climbed = false; state.tally = { ...emptyTally(), acorn: 0, mushroom: 0 }; }
+  if(species==='hedgehog')state.message='Curl up for six turns. Watch for badgers.';
   if(species==='fox')state.message='A feint, then a step. Distract one visible animal.';
   reveal(state);
   return state;
@@ -265,6 +266,7 @@ function moveSnakes(state: GameState, plans: SnakePlan[], seenPredators: Readonl
       const kind=npcKind(state,levelOf(state),plan.id);
       const hunter=state.snakes.find(p=>p.id===plan.id)!;
       if((hunter.stunUntil??0)>=state.turn)continue;
+      if(hunter.quarry&&!plan.quarry){delete hunter.quarry;hunter.lastSeen=null;hunter.lastHeard=null;hunter.searchTurns=0;}
       if(plan.unrollTarget){
         const ref=plan.unrollTarget,victim=ref.actor==='player'?state:actor(state,ref.id,ref.actor);
         if(victim&&curled(victim,state.turn-1)&&(ref.actor!=='player'||seenPredators.has(plan.id)))unroll(victim,state.turn-1);
@@ -508,7 +510,8 @@ function controlled<T extends {id:string;to:Point|null;path?:Point[]}>(state:Gam
 function planSnakes(state:GameState):SnakePlan[]{
   return controlled(state,state.distracted?distractedPlans(state).predators:basePlanSnakes(beforeDaze(state)),'predator').map(plan=>{
     const hunter=state.snakes.find(a=>a.id===plan.id)!;
-    if(plan.to&&same(plan.to,state.mouse)&&captureProtected(state,state.turn)){plan.to=null;plan.path=[];}
+    const protectedQuarry=plan.quarry&&quarryActor(state,plan.quarry);
+    if(plan.to&&(same(plan.to,state.mouse)&&captureProtected(state,state.turn)||protectedQuarry&&captureProtected(protectedQuarry,state.turn))){plan.to=null;plan.path=[];}
     if(npcKind(state,levelOf(state),plan.id)!=='badger'||stunned(hunter,state.turn))return plan;
     const target=plan.quarry?quarryActor(state,plan.quarry):state.species==='hedgehog'?state:undefined;
     const at=target===state?state.mouse:target as Point|undefined;

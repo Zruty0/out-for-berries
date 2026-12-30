@@ -18,7 +18,7 @@ export const encounterState=(state:GameState):boolean=>state.competitors!==undef
 export const competitorPassable=(level:Level,p:Point,kind:Competitor['kind']):boolean=>tileAt(level,p)!=='exit'
   &&(kind==='owl'?owlPassable(level,p):passable(level,p)||kind==='bobcat'&&interiorRock(level,p));
 export function sheltered(level:Level,victim:Point&{kind:string;climbed?:boolean;ambush?:unknown;curlUntil?:number;captureAfter?:number},hunter:string):boolean {
-  return !!victim.ambush || !!victim.curlUntil&&hunter!=='badger' || victim.kind==='squirrel'&&!!victim.climbed&&hunter!=='owl'
+  return !!victim.ambush || !!victim.curlUntil&&hunter!=='badger'&&hunter!=='fox' || victim.kind==='squirrel'&&!!victim.climbed&&hunter!=='owl'
     || victim.kind==='owl'&&tileAt(level,victim)==='tree'&&hunter==='falcon'
     || victim.kind==='bobcat'&&interiorRock(level,victim)&&hunter==='wolf';
 }

@@ -1,4 +1,4 @@
-import { generateApexTrip } from './apex-generator';
+import { generatePlaytestTrip } from './playtest-generator';
 import { certifyApex } from './apex-certificate';
 import { hungrySpecies } from './hunger';
 import { certifyTrip } from '../calibration/direct-viability';
@@ -20,7 +20,7 @@ export function prepareTrip(request: DirectRequest): GeneratedTrip {
     if (seeds.some(seed => excluded.has(seed))) continue;
     try {
       const trip: GeneratedTrip = { version: CURRENT_TRIP_VERSION, difficulty: request.difficulty, seeds };
-      const maps = generateApexTrip(request.species, request.difficulty, seeds);
+      const maps = generatePlaytestTrip(request.species, request.difficulty, seeds);
       // Use real generated-trip state, including its deterministic prey phases.
       if ((hungrySpecies(request.species)?certifyApex(maps,trip):certifyTrip(maps, trip)).status === 'survived') return trip;
     } catch { /* An invalid layout may be retried, never a measured difficulty miss. */ }
