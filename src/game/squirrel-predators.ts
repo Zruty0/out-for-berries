@@ -36,7 +36,7 @@ export function planSquirrelPredators(state: GameState, level: Level, sight: Sig
       patrol = definition.patrol[(animal.patrolIndex+1)%definition.patrol.length];
     const target = animal.id===ignorePlayerId ? patrol : seesMouse ? state.mouse : kind === 'fox' && state.climbed ? patrol : animal.lastSeen ?? patrol;
     const resting = kind === 'owl' && (state.turn+1)%4 === 0;
-    const blocked = new Set([...animals.filter(s => s.id!==animal.id), ...level.exits,...state.beetles,...(state.prey??[]),
+    const blocked = new Set([...animals.filter(s => s.id!==animal.id), ...level.exits,...state.competitors??[],...state.beetles,...(state.prey??[]),
       ...(kind === 'fox' && state.climbed ? [state.mouse] : [])].map(key));
     const to = resting ? null : woodlandStep(level,animal,target,blocked,kind === 'owl');
     plans.push({ id: animal.id, kind, from: { x:animal.x,y:animal.y }, to, target:{...target}, seesMouse, resting, spotting:false });
@@ -50,7 +50,7 @@ export function moveSquirrelPredators(state: GameState, plans: SnakePlan[], leve
   for (const animal of state.snakes) {
     const plan=plans.find(p=>p.id===animal.id);if(!plan)continue;
     const fox=plan.kind==='fox';
-    if (fox && state.climbed && (plan.seesMouse || animal.lastSeen)) {
+    if (fox && !plan.quarry && state.climbed && (plan.seesMouse || animal.lastSeen)) {
       animal.lastSeen=null; animal.lastHeard=null; animal.searchTurns=0; animal.alert=false;
       continue; // One confused turn, then return to the long patrol. No camping.
     }

@@ -1,8 +1,15 @@
 # Woodland roster — mobile-testing release
 
-Updated: 2026-12-28
+Updated: 2026-12-30
 
 All nine animals are selectable immediately; animal-unlock mechanics remain deferred. Wolf and Falcon are NPC predators, not playable animals in this release. Per-animal levels/stars, three ascending maps, final-only scoring and retry receipts remain unchanged.
+
+## Current weighted encounters / v11 — 2026-12-30
+- ENCOUNTERS.md is authoritative for new encounter counts, weighted pools, local competitor traits and save ledgers. Species-introduction cycles and d1 predator counts in the historical v6–v10 sections below apply only to those frozen versions.
+- D1 is peaceful for all nine modes; d2 retains one native predator and no competitors; rivals1 at d3–7,2 at8–12,3 at13+. Weighted draws replace cycles without changing terrain/player food/prices. No species threshold, guaranteed mixture, neutral actors or extra forage.
+- All nine modes have real diet-overlap rivals, block player entry/abilities/Grab, accept Distract, and display ordinary supplied art/arrows plus accessible role labels, never ?/!/badges. Local food/escape AI preserves declared locomotion/refuges; predator diversion uses directed edible pairs, not universal lures.
+- Generic v11 foodReturns preserves food identity/kind/value after3 turns outside current sight; old preyReturns remains historical. Removed competitors and Rabbit-map Fox eaten by Wolf remain absent until retry/new map. Food queues survive eater death. No extra reward/audio/loot, score farming, changed ceilings or player-food expansion.
+- Current implementation remains nine playable animals; no Raccoon Climb yet (next separately authorized commit), Daze/Charge/hunger/unlocks/Falcon controls or art import in this phase.
 
 ## Species
 - Mouse and Snake retain their existing behavior and food. New maps include trees; authored/v1/v2 saves keep their original terrain.

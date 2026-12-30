@@ -5,7 +5,7 @@ import { act,newGame,levelOf,visibleTiles,swoopPath,planSnakes } from '../../src
 import { foxDistractScene } from '../forager-scenes';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateWildlifeTrip as generateWoodlandTrip } from '../../src/game/wildlife-generator';
+import { generateEncounterTrip as generateWoodlandTrip } from '../../src/game/encounter-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { GameState } from '../../src/game/types';
 
@@ -15,7 +15,8 @@ async function resume(page: import('@playwright/test').Page, state:GameState):Pr
   await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
 }
 test('climbing cancels an adjacent fox capture through actual touch controls',async({page},info)=>{
-  const state=newGame('squirrel',prepareTrip({species:'squirrel',difficulty:1,baseSeed:9271227,exclude:[]}));
+  // Keep the historical opening Fox fixture; v11's first map intentionally has no predators.
+  const state=newGame('squirrel',{version:10,difficulty:1,seeds:[9271227,9371218,9471209]});
   const level=levelOf(state),fox=state.snakes.find(s=>level.snakes.find(d=>d.id===s.id)?.kind==='fox')!;
   const near=[[1,0],[-1,0],[0,-1],[0,1]].map(([dx,dy])=>({x:state.mouse.x+dx,y:state.mouse.y+dy}))
     .find(p=>level.tiles[p.y]?.[p.x]&&level.tiles[p.y][p.x]!=='rock'&&!state.snakes.some(s=>s.x===p.x&&s.y===p.y))!;
@@ -111,8 +112,8 @@ for(const species of ['squirrel','fox','owl'] as const){
     await page.screenshot({path:info.outputPath('chooser-'+species+'.png'),fullPage:true});
     await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
     let s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
-    expect(s.species).toBe(species);expect(s.trip!.version).toBe(10);
-    expect(s.snakes).toHaveLength(species==='squirrel'?1:0);
+    expect(s.species).toBe(species);expect(s.trip!.version).toBe(11);
+    expect(s.snakes).toHaveLength(0);
     if(species==='squirrel'){
       await page.getByRole('button',{name:/^Climb/}).click();await expect(page.locator('#cover')).toHaveText('↑ In the tree');
       await expect(page.getByRole('button',{name:'Move north',exact:true})).toBeHidden();

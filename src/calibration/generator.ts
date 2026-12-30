@@ -20,7 +20,7 @@ export function validateMap(level: Level): string[] {
   const errors: string[] = [], seen = reachable(level);
   if (level.tiles.length !== level.height || level.tiles.some(r => r.length !== level.width)) errors.push('dimensions');
   if (!passable(level, level.start) || !level.exits.length || level.exits.some(p => !seen.has(key(p)))) errors.push('exit connectivity');
-  const things = [...level.food, ...level.beetles, ...(level.prey ?? []), ...level.snakes.map(s => s.start)];
+  const things = [...level.food, ...level.beetles, ...(level.prey ?? []), ...(level.competitors ?? []), ...level.snakes.map(s => s.start)];
   if (new Set(things.map(key)).size !== things.length) errors.push('overlapping occupants');
   if (things.some(p => !seen.has(key(p)) || ['rock', 'exit'].includes(level.tiles[p.y]?.[p.x]) || key(p) === key(level.start))) errors.push('invalid occupants');
   if (level.snakes.some(s => !s.patrol.length || s.patrol.some(p => !seen.has(key(p)) || !passable(level, p) || level.tiles[p.y][p.x] === 'exit'))) errors.push('invalid patrol');

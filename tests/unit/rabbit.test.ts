@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createEngine,newGame,act,levelOf,key,VALUES,FOOD_KINDS,totalScore,boundTargets } from '../../src/game/engine';
 import { generateForageTrip,currentRabbitInventory as rabbitInventory } from '../../src/game/rabbit-forage';
-import { generateWildlifeTrip as generateMeadowTrip } from '../../src/game/wildlife-generator';
+import { generateEncounterTrip as generateMeadowTrip } from '../../src/game/encounter-generator';
+import { PREDATOR_POOLS } from '../../src/game/encounter-rules';
 import { foodPoints } from '../../src/game/food';
 import { generateSqueezeWoodlandTrip } from '../../src/game/squeeze-generator';
 import { generatedLevels } from '../../src/game/generated';
@@ -103,12 +104,12 @@ describe('current meadow trips, saves and accounting',()=>{
   });
   for(const difficulty of [1,4,13,48,98])it('grass-only distributed forage, fixed counts and engine escape through '+difficulty+'/+1/+2',()=>{
     const trip=prepareTrip({species:'rabbit',difficulty,baseSeed:734111,exclude:[]}),maps=generateMeadowTrip('rabbit',difficulty,trip.seeds);
-    expect(trip.version).toBe(10);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+    expect(trip.version).toBe(11);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
     expect(generateMeadowTrip('rabbit',difficulty,trip.seeds)).toEqual(maps);expect(generatedLevels('rabbit',trip)).toEqual(maps.map(m=>m.level));
     for(const map of maps){const l=map.level,inventory=rabbitInventory(l.width,l.height),reachable=groundDistances(l),sectors=new Set<string>();
       expect(l.food.length).toBe(inventory.shoots+inventory.clover+inventory.dandelion);expect(l.beetles).toEqual([]);expect(l.prey).toBeUndefined();
-      expect(l.snakes.length).toBe(predatorCount('rabbit',map.difficulty));expect(l.snakes[0].kind).toBe('fox');
-      if(map.difficulty>=4)expect(l.snakes.some(p=>p.kind==='owl')).toBe(true);else expect(l.snakes.every(p=>p.kind==='fox')).toBe(true);
+      expect(l.snakes.length).toBe(map.difficulty===1?0:predatorCount('rabbit',map.difficulty));
+      expect(l.snakes.every(p=>PREDATOR_POOLS.rabbit.some(([kind])=>kind===p.kind))).toBe(true);
       expect(new Set(Object.values(l.treeKinds!))).toEqual(new Set(l.treeSpecies));expect(l.treeSpecies).toEqual(maps[0].level.treeSpecies);
       expect(new Set(l.food.map(key)).size).toBe(l.food.length);
       for(const f of l.food){expect(l.tiles[f.y][f.x]).toBe('grass');expect(reachable.has(key(f))).toBe(true);
@@ -131,7 +132,7 @@ describe('current meadow trips, saves and accounting',()=>{
     const level=levelOf(s);s.seen=level.tiles.flatMap((row,y)=>row.map((_,x)=>key({x,y}))).sort();
     expect(JSON.stringify(s).length).toBeLessThan(100000);expect(decodeSave(JSON.stringify(s))).toEqual(s);
     expect(()=>generatedLevels('rabbit',{...trip,version:5})).toThrow('Invalid generated trip');
-  });
+  },30000);
   it('random accepted actions/retries preserve saves, population and unique occupancy',()=>{
     let s=newGame('rabbit',prepareTrip({species:'rabbit',difficulty:4,baseSeed:9271227,exclude:[]})),seed=17;
     for(let i=0;i<180;i++){
@@ -152,7 +153,7 @@ describe('current meadow trips, saves and accounting',()=>{
     const penalized={...s,retries:2};expect(totalScore(penalized)).toBe(Math.round(s.completed.reduce((n,r,i)=>n+r.score*scoreMultiplier(1+i),0)-20));
     // Award arithmetic fixture, not evidence that a human can collect every pickup.
     const full=structuredClone(s);full.completed.forEach((r,i)=>{r.food={...r.food,...rabbitInventory(maps[i].level.width,maps[i].level.height)};r.score=FOOD_KINDS.reduce((n,k)=>n+(r.food[k]??0)*foodPoints(k,maps[i].level),0);});
-    full.tally={...full.completed[2].food};full.levelScore=full.completed[2].score;full.food=[];
+    full.tally={...full.completed[2].food};full.levelScore=full.completed[2].score;full.food=[];delete full.foodReturns;
     expect(decodeSave(JSON.stringify(full))).toEqual(full);expect(completionStar(full)).toBe('gold');recordBest(store,full);recordBest(store,s);expect(loadStar(store,'rabbit',1)).toBe('gold');
   });
   it('Rabbit history persists across workers without replacing existing species’ history',()=>{

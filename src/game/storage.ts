@@ -1,3 +1,4 @@
+import { validEncounterState } from './encounter-storage';
 import { interiorRock } from './rock-rules';
 import { npcKind } from './predator-kind';
 import { PREY_RETURN_DELAY } from './prey-return';
@@ -78,9 +79,9 @@ export function decodeSave(raw: string): GameState | null {
     if (!(v.species === 'owl' ? flightPoint(v.mouse,level) : point(v.mouse, level)||v.species==='bobcat'&&object(v.mouse)&&integer(v.mouse.x,level.width-1)&&integer(v.mouse.y,level.height-1)&&interiorRock(level,v.mouse as unknown as Point)) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
     if (!tally(v.tally, level) || tallyScore(v.tally,level) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
-    if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && same(initial, f as unknown as Point)))) return null;
+    if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && (level.competitors ? point(f,level) : same(initial, f as unknown as Point))))) return null;
     if (!Array.isArray(v.beetles) || v.beetles.length > level.beetles.length || !v.beetles.every(b => object(b) && point(b, level) && facing(b.facing) && level.beetles.some(initial => initial.id === b.id) && tileAt(level, b as unknown as Point) !== 'exit')) return null;
-    if (!Array.isArray(v.snakes) || v.snakes.length !== level.snakes.length || !v.snakes.every(s => {
+    if (!Array.isArray(v.snakes) || (level.competitors ? v.snakes.length > level.snakes.length : v.snakes.length !== level.snakes.length) || !v.snakes.every(s => {
       if (!object(s) || !facing(s.facing)) return false;
       const initial = level.snakes.find(a => a.id === s.id);
       if(!validAmbush(s,npcKind(v as unknown as GameState,level,String(s.id))==='snake',level,v.turn))return false;
@@ -99,6 +100,7 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
     if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food,levels[i]) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
+    if(!validEncounterState(state,level))return null;
     if (state.preyReturns !== undefined && (!['owl','fox','raccoon','bobcat'].includes(state.species??'') || !Array.isArray(state.preyReturns)
       || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)
         && integer(p.readyTurn,state.turn + PREY_RETURN_DELAY)
@@ -106,10 +108,10 @@ export function decodeSave(raw: string): GameState | null {
     if (!unique([...(state.prey ?? []), ...(state.preyReturns ?? [])])) return null;
     if (!unique(state.food) || !unique(state.beetles) || !unique(state.snakes) || !unique(state.prey ?? [])) return null;
     if (new Set([...state.beetles, ...state.snakes, ...(state.prey ?? [])].map(key)).size !== state.beetles.length + state.snakes.length + (state.prey?.length ?? 0)) return null;
-    if (state.food.filter(f => f.kind === 'berry').length + state.tally.berry !== level.food.filter(f => f.kind === 'berry').length
+    if (!level.competitors && (state.food.filter(f => f.kind === 'berry').length + state.tally.berry !== level.food.filter(f => f.kind === 'berry').length
       || state.food.filter(f => f.kind === 'seed').length + state.tally.seed !== level.food.filter(f => f.kind === 'seed').length
-      || state.beetles.length + state.tally.beetle !== level.beetles.length) return null;
-    if (FOOD_KINDS.some(kind => state.food.filter(f => f.kind === kind).length + (kind === 'beetle' ? state.beetles.length : (state.prey ?? []).filter(p => p.kind === kind).length) + (state.preyReturns ?? []).filter(p => p.kind === kind).length + (state.tally[kind] ?? 0) !== count(level, kind))) return null;
+      || state.beetles.length + state.tally.beetle !== level.beetles.length)) return null;
+    if (FOOD_KINDS.some(kind => state.food.filter(f => f.kind === kind).length + (kind === 'beetle' ? state.beetles.length : (state.prey ?? []).filter(p => p.kind === kind).length) + (state.preyReturns ?? []).filter(p => p.kind === kind).length + (state.foodReturns??[]).filter(p=>p.kind===kind).length + (state.tally[kind] ?? 0) !== count(level, kind))) return null;
     if (['fox','owl','raccoon','bobcat'].includes(String(state.species)) && (state.prey??[]).some(p=>same(p,state.mouse))) return null;
     if (state.species === 'snake' && (state.stillTurns! > state.turn || (state.status === 'playing' && (state.prey ?? []).some(p => same(p, state.mouse))))) return null;
     const ended = state.status === 'between' || state.status === 'won';
@@ -123,7 +125,7 @@ export function decodeSave(raw: string): GameState | null {
     if(state.distractReadyTurn!==undefined||state.distracted!==undefined){
       const d=state.distracted;
       if(state.species!=='fox'||!integer(state.distractReadyTurn,state.turn+2)||state.distractReadyTurn!==state.turn+(d?2:1))return null;
-      if(d&&(!object(d)||typeof d.id!=='string'||!['predator','prey','beetle'].includes(d.actor)||!distractTargets(state).some(p=>p.id===d.id&&p.actor===d.actor)))return null;
+      if(d&&(!object(d)||typeof d.id!=='string'||!['predator','prey','beetle','competitor'].includes(d.actor)||!distractTargets(state).some(p=>p.id===d.id&&p.actor===d.actor)))return null;
     }
     // Retired Listen markers must not survive the ability migration.
     delete state.heard;

@@ -1,7 +1,7 @@
 import './style.css';
 import { GameSounds, soundForAction } from './sounds';
 import { onRock } from './game/rock-rules';
-import { isDeer,isBobcat,vaultPath,vaultTargets, canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
+import { planCompetitors, isDeer,isBobcat,vaultPath,vaultTargets, canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun, unlockedLevel } from './game/storage';
 import type { Store } from './game/storage';
@@ -221,6 +221,10 @@ function updatePlaying(): void {
     const arc=plan.arc?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
     return { ...s, label: (arc ? 'If no path capture, one destination arc target in direct-left-right order: '+arc+'. ' : '') + (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + ': ' + (plan.seesMouse ? 'sees you' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
   })].filter(p => visible.has(key(p))).map(p => p.label + ' at column ' + (p.x + 1) + ', row ' + (p.y + 1));
+  for(const p of planCompetitors(state,plans)){
+    const a=state.competitors!.find(a=>a.id===p.id)!;
+    if(visibleAnimal(state,a,visible))details.push(a.kind+' competitor'+(a.climbed?' (climbed)':'')+' at column '+(a.x+1)+', row '+(a.y+1)+(p.to?', next step column '+(p.to.x+1)+' row '+(p.to.y+1):''));
+  }
   for (const row of level.tiles.entries()) for (const [x,t] of row[1].entries()) if (t==='tree'&&visible.has(key({x,y:row[0]}))) details.push('tree at column '+(x+1)+', row '+(row[0]+1));
   for (const p of rustles(state)) details.push('rustling grass at column '+(p.x+1)+', row '+(p.y+1));
   for (const p of state.heard??[]) details.push('heard movement at column '+(p.x+1)+', row '+(p.y+1));
@@ -416,7 +420,7 @@ app.addEventListener('click', event => {
   }
   else if(action==='distract-toggle')toggleDistract();
   else if(action==='distract-target'&&event.detail===0){
-    perform({type:'distract',id:button.dataset.id!,actor:button.dataset.actor as 'predator'|'prey'|'beetle'});$('#board').focus({preventScroll:true});
+    perform({type:'distract',id:button.dataset.id!,actor:button.dataset.actor as 'predator'|'prey'|'beetle'|'competitor'});$('#board').focus({preventScroll:true});
   }
   else if((action==='bound-toggle'||action==='vault-toggle')&&state&&(isRabbit(state)||isDeer(state))&&screen==='run'&&!saveConflict&&!app.querySelector('dialog[open]')){
     boundSelected=!boundSelected;updatePlaying();

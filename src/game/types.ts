@@ -17,10 +17,18 @@ export interface Prey extends FacingPoint, Ambusher {
   roamTarget?: Point | null;
   roamRecent?: Point[];
 }
+export type ActorRole = 'predator' | 'prey' | 'beetle' | 'competitor';
+export interface Quarry { id:string; actor:'prey'|'competitor'|'predator' }
+export interface Competitor extends FacingPoint, Ambusher {
+  id:string; kind:Species; climbed?:boolean; boundRest?:boolean; vaultRest?:number;
+  roamTarget?:Point|null; roamRecent?:Point[];
+}
+export interface FoodReturn { id:string; kind:FoodKind; readyTurn:number }
 export interface Food extends Point { id: string; kind: 'berry' | 'seed' | 'egg' | 'acorn' | 'mushroom' | 'shoots' | 'clover' | 'dandelion' | 'leaves' }
 export interface Beetle extends FacingPoint { id: string }
 export interface Snake extends FacingPoint, Ambusher {
   id: string;
+  quarry?: Quarry;
   patrolIndex: number;
   lastSeen: Point | null;
   lastHeard?: Point | null;
@@ -48,12 +56,13 @@ export interface Level {
   foodValues?: Partial<Record<FoodKind,number>>;
   beetles: Beetle[];
   prey?: Prey[];
+  competitors?: Competitor[];
   snakes: { id: string; start: Point; patrol: Point[]; kind?: PredatorKind }[];
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won';
 export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState {
   version: 1;
@@ -63,6 +72,10 @@ export interface GameState {
   boundRest?: boolean;
   vaultRest?: number;
   prey?: Prey[];
+  competitors?: Competitor[];
+  removedCompetitors?: string[];
+  removedPredators?: string[];
+  foodReturns?: FoodReturn[];
   preyReturns?: { id: string; kind: Prey['kind']; readyTurn: number }[];
   // Legacy names retained for v1 saves: mouse is the player; snakes are this mode's predators.
   levelIndex: number;
@@ -73,7 +86,7 @@ export interface GameState {
   climbed?: boolean;
   heard?: Point[]; // Legacy Listen saves only.
   distractReadyTurn?: number;
-  distracted?: { id:string; actor:'predator'|'prey'|'beetle' };
+  distracted?: { id:string; actor:ActorRole };
   turn: number;
   retries: number;
   food: Food[];
@@ -95,7 +108,7 @@ export type Action =
   | { type: 'climb' }
   | { type: 'descend' }
   | { type: 'listen' } // Retired; rejected by the live engine.
-  | { type: 'distract'; id:string; actor:'predator'|'prey'|'beetle' }
+  | { type: 'distract'; id:string; actor:ActorRole }
   | { type: 'swoop'; dx: number; dy: number }
   | { type: 'retry' }
   | { type: 'continue' };

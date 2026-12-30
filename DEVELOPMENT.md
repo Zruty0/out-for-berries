@@ -1,6 +1,6 @@
 # Development
 
-Current roster/terrain: WOODLAND-ROSTER.md. New trips are v10 woodland-rockland-v1: Deer/Bobcat maps, exact v9 delegation for the older seven. V9 woodland-forager-v1 and v8 woodland-wildlife-v1 stay frozen. V7 meadow-rabbit-v2 and v6 meadow-rabbit-v1, v5 woodland-squeeze-v1, v4 woodland-roster-v2 (corrected counts), v3 woodland-roster-v1 and v2 direct-v6 stay frozen for saved runs. Nine playable animals; no animal unlock mechanics.
+Current roster/terrain: WOODLAND-ROSTER.md; weighted encounters/AI/save contracts: ENCOUNTERS.md. New trips are v11 woodland-competitors-v1, wrapping v10 terrain/food/prices with seeded weighted predators and real food competitors. V10 woodland-rockland-v1 stays frozen: Deer/Bobcat maps, exact v9 delegation for the older seven. V9 woodland-forager-v1 and v8 woodland-wildlife-v1 stay frozen. V7 meadow-rabbit-v2 and v6 meadow-rabbit-v1, v5 woodland-squeeze-v1, v4 woodland-roster-v2 (corrected counts), v3 woodland-roster-v1 and v2 direct-v6 stay frozen for saved runs. Nine playable animals; no animal unlock mechanics.
 
 ## Run
 

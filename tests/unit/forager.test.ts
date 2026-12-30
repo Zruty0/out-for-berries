@@ -1,3 +1,4 @@
+import { generateEncounterTrip } from '../../src/game/encounter-generator';
 import { expect,it } from 'vitest';
 import { createEngine,newGame,act,levelOf,visibleTiles,key,distractTargets,canDistract,planPrey,planSnakes,FOOD_KINDS } from '../../src/game/engine';
 import { generateForagerTrip,raccoonInventory } from '../../src/game/raccoon-generator';
@@ -24,8 +25,8 @@ for(const species of ['mouse','snake','squirrel','fox','owl','rabbit']as const)i
   }
 },30000);
 for(const difficulty of [1,13,98])it('Raccoon complete certified trip and inventory through '+(difficulty+2),()=>{
-  const trip=prepareTrip({species:'raccoon',difficulty,baseSeed:734111,exclude:[]}),maps=generateForagerTrip('raccoon',difficulty,trip.seeds),proof=certifyTrip(maps,trip);
-  expect(trip.version).toBe(10);expect(proof.status).toBe('survived');
+  const trip=prepareTrip({species:'raccoon',difficulty,baseSeed:734111,exclude:[]}),maps=generateEncounterTrip('raccoon',difficulty,trip.seeds),proof=certifyTrip(maps,trip);
+  expect(trip.version).toBe(11);expect(proof.status).toBe('survived');
   for(const m of maps){
     const inventory=raccoonInventory(m.level.width,m.level.height);
     for(const kind of FOOD_KINDS)expect(m.level.food.filter(p=>p.kind===kind).length+(kind==='beetle'?m.level.beetles.length:m.level.prey!.filter(p=>p.kind===kind).length)).toBe(inventory[kind]??0);

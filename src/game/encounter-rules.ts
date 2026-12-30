@@ -1,0 +1,36 @@
+import type { FoodKind, PredatorKind, Species } from './types';
+
+/** Mode-relative roles are explicit, never inferred from temporary food/refuge availability. */
+export type Weighted<T extends string> = readonly (readonly [T, number])[];
+export const PREDATOR_POOLS: Record<Species, Weighted<PredatorKind>> = {
+  mouse:[['snake',35],['raccoon',25],['fox',25],['owl',15]],
+  snake:[['raccoon',40],['fox',35],['owl',25]],
+  squirrel:[['fox',40],['owl',35],['falcon',25]],
+  rabbit:[['fox',35],['wolf',25],['owl',20],['falcon',20]],
+  fox:[['wolf',100]], owl:[['falcon',100]], raccoon:[['wolf',100]], deer:[['wolf',100]], bobcat:[['wolf',100]],
+};
+export const COMPETITOR_POOLS: Record<Species, Weighted<Species>> = {
+  mouse:[['squirrel',65],['mouse',35]], snake:[['bobcat',55],['snake',45]],
+  squirrel:[['mouse',55],['raccoon',25],['squirrel',20]], rabbit:[['deer',60],['rabbit',40]],
+  fox:[['bobcat',45],['raccoon',35],['owl',20]], owl:[['fox',40],['bobcat',35],['owl',25]],
+  raccoon:[['fox',45],['owl',25],['raccoon',30]], deer:[['rabbit',65],['deer',35]],
+  bobcat:[['fox',45],['owl',30],['bobcat',25]],
+};
+export const NPC_DIETS: Record<Species, readonly FoodKind[]> = {
+  mouse:['berry','seed','beetle'], snake:['egg','mouse','lizard'], squirrel:['acorn','berry','mushroom'],
+  rabbit:['shoots','clover','dandelion'], deer:['shoots','clover','leaves'],
+  fox:['berry','mouse','squirrel','rabbit','snake','lizard'], owl:['mouse','squirrel','rabbit','snake','lizard'],
+  raccoon:['berry','egg','beetle','mouse','snake'], bobcat:['mouse','squirrel','rabbit'],
+};
+const QUARRY: Record<PredatorKind, readonly string[]> = {
+  snake:['mouse','lizard'], raccoon:['mouse','snake'], fox:['mouse','squirrel','rabbit','snake','lizard'],
+  owl:['mouse','squirrel','rabbit','snake','lizard'], falcon:['mouse','squirrel','rabbit','snake','lizard','owl'],
+  wolf:['rabbit','deer','fox','raccoon','bobcat'],
+};
+export const predatorEats = (hunter:PredatorKind, victim:string):boolean => QUARRY[hunter].includes(victim);
+export function weighted<T extends string>(pool:Weighted<T>,rng:()=>number):T {
+  let n=rng()*pool.reduce((sum,p)=>sum+p[1],0);
+  for(const [kind,weight] of pool){n-=weight;if(n<0)return kind;}
+  return pool[pool.length-1][0];
+}
+export const competitorCount=(difficulty:number):number=>difficulty<3?0:difficulty<8?1:difficulty<13?2:3;

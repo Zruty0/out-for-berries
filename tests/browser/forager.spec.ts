@@ -7,7 +7,7 @@ import { foxDistractScene,raccoonGrabScene } from '../forager-scenes';
 import { act,levelOf,newGame,planPrey,planSnakes,visibleTiles } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { prepareTrip } from '../../src/game/prepare-trip';
-import { generateForagerTrip } from '../../src/game/raccoon-generator';
+import { generateEncounterTrip } from '../../src/game/encounter-generator';
 import { certifyTrip } from '../../src/calibration/direct-viability';
 import type { GameState } from '../../src/game/types';
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!)as GameState,SAVE_KEY);
@@ -75,7 +75,7 @@ test('nine explicit choices, native Raccoon worker, independent level and small-
   await expect(page.locator('.species-picker button')).toHaveCount(9);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Raccoon',exact:true}).click();
   const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
   await page.screenshot({path:info.outputPath('raccoon-chooser-320.png'),fullPage:true});await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const s=await saved(page);expect(s.species).toBe('raccoon');expect(s.trip!.version).toBe(10);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const s=await saved(page);expect(s.species).toBe('raccoon');expect(s.trip!.version).toBe(11);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   await expect.poll(()=>page.evaluate(()=>window.foragerArt.board.some(p=>p.kind==='raccoon'))).toBe(true);expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('supplied food sheet is intact and the egg crop renders on the board',async({page,request},info)=>{
@@ -86,7 +86,7 @@ test('supplied food sheet is intact and the egg crop renders on the board',async
 });
 test('Raccoon completes three ascending maps through real controls, family, receipts and independent progression',async({page,browserName},info)=>{
   test.skip(browserName!=='chromium','Journey duplicated across engines in unit and native-worker checks.');await probe(page);
-  const trip=prepareTrip({species:'raccoon',difficulty:1,baseSeed:734111,exclude:[]}),s=newGame('raccoon',trip),maps=generateForagerTrip('raccoon',1,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');await resume(page,s);let expected=s;
+  const trip=prepareTrip({species:'raccoon',difficulty:1,baseSeed:734111,exclude:[]}),s=newGame('raccoon',trip),maps=generateEncounterTrip('raccoon',1,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');await resume(page,s);let expected=s;
   for(const action of proof.actions){
     if(action.type==='continue')await page.getByRole('button',{name:/On to the next trail/}).click();
     else if(action.type==='move')await page.keyboard.press(action.dx===1?'ArrowRight':action.dx===-1?'ArrowLeft':action.dy===1?'ArrowDown':'ArrowUp');

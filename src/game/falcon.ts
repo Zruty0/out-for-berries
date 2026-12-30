@@ -1,3 +1,5 @@
+import { encounterState, sheltered, removeQuarry } from './competitors';
+import { predatorEats } from './encounter-rules';
 import { queuePreyReturn } from './prey-return';
 import { key, same, squareDistance, tileAt } from './geometry';
 import { owlPassable } from './squirrel-predators';
@@ -36,7 +38,11 @@ function route(from:Point,steps:readonly Point[]):Point[]{
   let p=from;return steps.map(d=>{p={x:p.x+d.x,y:p.y+d.y};return p;});
 }
 function preyForFalcon(state:GameState):FalconPrey[]{
-  return [{...state.mouse,id:'player',species:state.species??'mouse',climbed:state.climbed},...(state.prey??[]).filter(p=>!p.ambush).map(p=>({...p,species:p.kind}))];
+  return [{...state.mouse,id:'player',species:state.species??'mouse',climbed:state.climbed},...(state.prey??[]).filter(p=>!p.ambush).map(p=>({...p,species:p.kind})),
+    ...(state.competitors??[]).filter(p=>predatorEats('falcon',p.kind)&&!p.ambush).map(p=>({...p,species:p.kind}))];
+}
+function competitorBlocks(state:GameState,level:Level):Point[]{
+  return (state.competitors??[]).filter(p=>!predatorEats('falcon',p.kind)||sheltered(level,p,'falcon'));
 }
 export function planFalcons(state:GameState,level:Level,onlyId?:string,ignorePlayerId?:string,avoidHeading?:Point):SnakePlan[]{
   const animals=structuredClone(state.snakes),plans:SnakePlan[]=[];
@@ -45,7 +51,7 @@ export function planFalcons(state:GameState,level:Level,onlyId?:string,ignorePla
     const def=level.snakes.find(p=>p.id===animal.id)!,seesMouse=animal.id!==ignorePlayerId&&falconSees(state,animal,level);
     const visible=preyForFalcon(state).filter(p=>squareDistance(animal,p)<=4&&!falconSheltered(level,p)&&(p.id!=='player'||seesMouse));
     const fallback=(animal.id===ignorePlayerId?null:animal.lastSeen)??def.patrol[animal.patrolIndex];
-    const blocked=new Set(animals.filter(p=>p.id!==animal.id).map(key)),previousSteps=animal.flightSteps??0;
+    const blocked=new Set([...animals.filter(p=>p.id!==animal.id),...competitorBlocks(state,level)].map(key)),previousSteps=animal.flightSteps??0;
     const choices=falconMoves(animal.heading,previousSteps).map(steps=>({steps,path:route(animal,steps)})).filter(c=>{
       if(!c.path.length)return true;
       if(!c.path.every(p=>owlPassable(level,p)&&!blocked.has(key(p)))||!landing(c.path.at(-1)!))return false;
@@ -75,7 +81,7 @@ export function planFalcons(state:GameState,level:Level,onlyId?:string,ignorePla
     const playerSafe=(p:Point)=>state.species==='owl'&&tileAt(level,p)==='tree'||state.species==='squirrel'&&!!state.climbed&&same(p,state.mouse);
     const danger=path.filter(p=>!playerSafe(p));
     const arc=to?falconArc(to,heading).filter(p=>owlPassable(level,p)&&!playerSafe(p)):[];
-    plans.push({id:animal.id,kind:'falcon',from:{x:animal.x,y:animal.y},to,target:{x:target.x,y:target.y},
+    plans.push({id:animal.id,kind:'falcon',...(encounterState(state)?{mealIds:preyForFalcon(state).map(p=>p.id)}:{}),from:{x:animal.x,y:animal.y},to,target:{x:target.x,y:target.y},
       targetSeen:visible.some(p=>same(p,target)),seesMouse,resting:!to,spotting:false,path,danger,arc,heading,braking:stopping});
     if(to){animal.x=to.x;animal.y=to.y;}
   }
@@ -90,7 +96,7 @@ export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[],seenPr
     if(!plan.to)continue; // Collision-forced hold is not a voluntary stop after a two-step move.
     const flyingOn=(animal.flyOn??0)>0;
     if(!flyingOn&&!animal.reset&&plan.targetSeen)animal.lastSeen={...plan.target};
-    const blocked=new Set(state.snakes.filter(s=>s.id!==animal.id).map(key));
+    const blocked=new Set([...state.snakes.filter(s=>s.id!==animal.id),...competitorBlocks(state,level)].map(key));
     const canCatch=seenPredators.has(animal.id);
     for(const p of plan.path??[]){
       if(blocked.has(key(p)))break;
@@ -107,10 +113,13 @@ export function moveFalcons(state:GameState,level:Level,plans:SnakePlan[],seenPr
       if(p.x!==animal.x)animal.facing=p.x<animal.x?'left':'right';animal.x=p.x;animal.y=p.y;
     }
     if(path.length){animal.flightSteps=path.length;animal.heading=actualHeading;}
-    const potential=falconCaptures(level,path,actualHeading,preyForFalcon(state));
+    const potential=falconCaptures(level,path,actualHeading,preyForFalcon(state).filter(p=>!plan.mealIds||plan.mealIds.includes(p.id)));
     if(!canCatch&&potential.includes('player'))state.message="A falcon's attack stops short.";
     const caught=potential.filter(id=>id!=='player'||canCatch);
-    for(const id of caught)if(id!=='player')queuePreyReturn(state,id);
+    for(const id of caught)if(id!=='player'){
+      if(state.competitors?.some(p=>p.id===id))removeQuarry(state,{id,actor:'competitor'});
+      else queuePreyReturn(state,id);
+    }
     if(caught.includes('player')){
       state.status='caught';state.hidden=false;if(state.species==='squirrel')state.climbed=false;state.message='Caught by a falcon. Your earlier trails are safe.';return;
     }

@@ -1,5 +1,5 @@
 import { onRock } from './game/rock-rules';
-import { isDeer,isBobcat,vaultTargets, isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
+import { planCompetitors, isDeer,isBobcat,vaultTargets, isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { drawSprite } from './sprites';
 import { rockSprite } from './sprite-art';
@@ -353,6 +353,17 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey, state.prey?.find(p => p.id === plan.id)?.facing);
     if(plan.kind==='squirrel'&&state.prey?.find(p=>p.id===plan.id)?.climbed)drawClimbedIndicator(ctx,cx,cy,tile);
     awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
+  }
+  for(const plan of planCompetitors(state,plans)){
+    const animal=state.competitors!.find(p=>p.id===plan.id)!;
+    if(!visibleAnimal(state,animal,visible))continue;
+    const cx=left+(animal.x-cameraX+.5)*tile,cy=top+(animal.y-cameraY+.5)*tile;
+    if(plan.to){const dx=Math.sign((plan.path[0]??plan.to).x-animal.x),dy=Math.sign((plan.path[0]??plan.to).y-animal.y);drawArrow(ctx,cx+dx*tile*.66,cy+dy*tile*.66,tile*.95,dx,dy,'#8fc8fa',.27);}
+    const raised=animal.climbed||animal.kind==='bobcat'&&tileAt(level,animal)==='rock';
+    const draw=animal.kind==='mouse'?drawMouse:animal.kind==='snake'?drawPlayerSnake:animal.kind==='squirrel'?drawSquirrel:animal.kind==='rabbit'?drawRabbit:animal.kind==='deer'?drawDeer:animal.kind==='bobcat'?drawBobcat:animal.kind==='fox'?drawFox:animal.kind==='owl'?drawOwl:drawPlayerRaccoon;
+    draw(ctx,cx,cy-(raised?tile*.15:0),tile*.8,false,animal.facing);
+    // Intentionally no awareness mark or role badge; only the established refuge bar.
+    if(raised)drawClimbedIndicator(ctx,cx,cy,tile);
   }
   if(options.distractSelected)for(const p of distractTargets(state)){
     const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;

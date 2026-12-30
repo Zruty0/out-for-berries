@@ -26,11 +26,11 @@ export function finishAmbush(state:GameState,snake:Ambusher&Point,plan?:AmbushPl
   }
 }
 export function discoverSnakes(state:GameState):void {
-  for(const snake of [...state.snakes,...(state.prey??[])])if(snake.ambush&&squareDistance(snake,state.mouse)<=1)snake.ambush.discovered=true;
+  for(const snake of [...state.snakes,...(state.prey??[]),...state.competitors??[]])if(snake.ambush&&squareDistance(snake,state.mouse)<=1)snake.ambush.discovered=true;
 }
 export function playerDetects(state:GameState,animal:Ambusher&Point):boolean {
   return !animal.ambush||animal.ambush.discovered||squareDistance(animal,state.mouse)<=1;
 }
 export function rustleSquares(state:GameState,visible:ReadonlySet<string>):Point[]{
-  return [...state.snakes,...(state.prey??[])].filter(p=>p.ambush&&!playerDetects(state,p)&&state.turn===p.ambush.start&&visible.has(key(p))).map(p=>({x:p.x,y:p.y}));
+  return [...state.snakes,...(state.prey??[]),...state.competitors??[]].filter(p=>p.ambush&&!playerDetects(state,p)&&state.turn===p.ambush.start&&visible.has(key(p))).map(p=>({x:p.x,y:p.y}));
 }

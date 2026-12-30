@@ -1,4 +1,6 @@
 import { expect } from '@playwright/test';
+import { PREDATOR_POOLS } from '../../src/game/encounter-rules';
+import { generateEncounterTrip } from '../../src/game/encounter-generator';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test } from './fixtures';
@@ -58,14 +60,15 @@ for(const species of ['fox','owl']as const)test(species+' new prey accounting ap
   await resume(page,s);await expect(page.locator('.food-receipt')).toContainText('3 rabbits');await expect(page.locator('.food-receipt')).toContainText('3 lizards');
   await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);
 });
-for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v8 worker exposes the expanded roster without more population or diet changes',async({page})=>{
+for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v11 worker samples the approved weighted roster without changing food or predator counts',async({page})=>{
   await page.addInitScript(s=>localStorage.setItem('out-for-berries:best:'+s+':d9:v1:star','bronze'),species);
   await page.goto('./');await page.getByRole('button',{name:'New trail',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="10"]').click();await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(10);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(11);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   const kinds=new Set(level.snakes.map(p=>p.kind));
-  if(species==='mouse')expect(kinds).toEqual(new Set(['snake','raccoon','fox','owl']));
-  if(species==='snake')expect(kinds).toEqual(new Set(['raccoon','fox','owl']));
-  if(species==='rabbit'||species==='squirrel')expect(kinds).toEqual(new Set(['fox','owl','falcon']));
+  expect([...kinds].every(k=>PREDATOR_POOLS[species].some(([kind])=>kind===k))).toBe(true);
+  expect(level.snakes).toEqual(generateEncounterTrip(species,10,s.trip!.seeds)[0].level.snakes);
+  expect(level.snakes).toHaveLength(['mouse','squirrel','rabbit'].includes(species)?4:3);
+  expect(level.competitors).toHaveLength(2);
   if(species==='fox'||species==='owl')for(const k of ['rabbit','snake','lizard','mouse','squirrel'])expect(s.prey!.some(p=>p.kind===k)).toBe(true);
   if(species==='mouse'||species==='squirrel')expect(s.food.some(p=>p.kind==='egg')).toBe(false);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);

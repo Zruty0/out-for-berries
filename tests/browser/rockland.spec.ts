@@ -8,7 +8,7 @@ import {act,levelOf,newGame,planPrey,visibleTiles,neighbors,passable} from '../.
 import {onRock} from '../../src/game/rock-rules';
 import {decodeSave,SAVE_KEY} from '../../src/game/storage';
 import {prepareTrip} from '../../src/game/prepare-trip';
-import {generateRocklandTrip} from '../../src/game/rockland-generator';
+import {generateEncounterTrip} from '../../src/game/encounter-generator';
 import {certifyTrip} from '../../src/calibration/direct-viability';
 import type {GameState} from '../../src/game/types';
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!)as GameState,SAVE_KEY);
@@ -70,7 +70,7 @@ for(const species of ['deer','bobcat']as const)test(species+' native worker, nin
  await expect(page.locator('.species-picker button')).toHaveCount(9);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:species==='deer'?'Deer':'Bobcat',exact:true}).click();const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
  await page.screenshot({path:info.outputPath(species+'-chooser-320.png'),fullPage:true});await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
- const s=await saved(page);expect(s.trip!.version).toBe(10);expect(s.species).toBe(species);expect(s.snakes).toHaveLength(species==='deer'?1:0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const s=await saved(page);expect(s.trip!.version).toBe(11);expect(s.species).toBe(species);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(kind=>window.rocklandArt.board.some(p=>p.kind===kind),species)).toBe(true);
  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath(species+'-native-320.png'),fullPage:true});
@@ -84,7 +84,7 @@ test('supplied Deer/Bobcat originals are intact and the leaf crop renders',async
 });
 for(const species of ['deer','bobcat']as const)test(species+' real-input three-map homecoming, receipts, family and independent progression',async({page,browserName},info)=>{
  test.skip(browserName!=='chromium','Every engine covers native workers, mechanics and saves; one full UI journey per animal.');await probe(page);
- const trip=prepareTrip({species,difficulty:1,baseSeed:734111,exclude:[]}),maps=generateRocklandTrip(species,1,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');
+ const trip=prepareTrip({species,difficulty:1,baseSeed:734111,exclude:[]}),maps=generateEncounterTrip(species,1,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');
  let expected=newGame(species,trip);await resume(page,expected);
  for(const a of proof.actions){
   if(a.type==='continue')await page.getByRole('button',{name:/On to the next trail/}).click();

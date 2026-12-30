@@ -1,9 +1,11 @@
+import { queueFoodReturn } from './food-return';
 import { key, neighbors, passable, squareDistance, tileAt } from './geometry';
 import type { GameState, Level, Point } from './types';
 
 export const PREY_RETURN_DELAY = 3;
 /** NPC meals are temporary absences, never player pickups or extra food inventory. */
 export function queuePreyReturn(state: GameState, id: string): boolean {
+  if(state.competitors!==undefined)return queueFoodReturn(state,id);
   const prey = state.prey?.find(p => p.id === id);
   if (!prey || !['owl','fox','raccoon','bobcat'].includes(state.species??'')) return false;
   state.prey = state.prey!.filter(p => p.id !== id);

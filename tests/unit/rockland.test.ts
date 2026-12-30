@@ -1,3 +1,4 @@
+import { generateEncounterTrip } from '../../src/game/encounter-generator';
 import {expect,it} from 'vitest';
 import {act,createEngine,newGame,levelOf,visibleTiles,key,FOOD_KINDS} from '../../src/game/engine';
 import {onRock,tall} from '../../src/game/rock-rules';
@@ -24,14 +25,14 @@ for(const species of ['mouse','snake','squirrel','fox','owl','rabbit','raccoon']
  }
 },30000);
 for(const species of ['deer','bobcat'] as const)for(const difficulty of [1,13,98])it(species+' certified three-map journey, accounting and saves through '+(difficulty+2),()=>{
- const trip=prepareTrip({species,difficulty,baseSeed:734111,exclude:[]}),maps=generateRocklandTrip(species,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
- expect(trip.version).toBe(10);expect(proof.status).toBe('survived');
+ const trip=prepareTrip({species,difficulty,baseSeed:734111,exclude:[]}),maps=generateEncounterTrip(species,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
+ expect(trip.version).toBe(11);expect(proof.status).toBe('survived');
  for(const m of maps){
   const inventory=rocklandInventory(species,m.level.width,m.level.height);
   for(const kind of FOOD_KINDS)expect(m.level.food.filter(p=>p.kind===kind).length+(m.level.prey??[]).filter(p=>p.kind===kind).length).toBe(inventory[kind]??0);
   expect(m.level.snakes.every(p=>p.kind==='wolf')).toBe(true);
  }
- if(difficulty===1)expect(maps.map(m=>m.level.snakes.length)).toEqual(species==='deer'?[1,1,1]:[0,1,1]);
+ if(difficulty===1)expect(maps.map(m=>m.level.snakes.length)).toEqual([0,1,1]);
  let s=newGame(species,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(species,difficulty),7);
  for(const a of proof.actions){const t=act(s,a);expect(t.accepted).toBe(true);s=t.state;expect(decodeSave(JSON.stringify(s))).toEqual(s);}
  expect(s.status).toBe('won');

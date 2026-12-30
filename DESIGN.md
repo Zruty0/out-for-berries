@@ -9,6 +9,10 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Easy completion, optional risky foraging for high scores.
 
+## Current v11 encounter rules
+
+All nine current animals use seeded weighted predator/competitor pools with no species difficulty tiers. Only map difficulty1 is peaceful; level1 still contains maps1/2/3. Rivals share existing player food, block movement, accept Distract, forage/escape locally and can divert only legally edible predators. No competitor awareness icons/badges. NPC-eaten food returns with its original identity/value after at least three accepted turns outside sight; eaten rivals and Rabbit-map Fox eaten by Wolf stay gone. No NPC reward/audio, neutral wildlife, rival-only forage or protected food patches. See ENCOUNTERS.md for initial counts, species traits and conservation. Old generated versions remain frozen; exits/scoring/receipts are unchanged. These defaults are not human balance/full-clear guarantees.
+
 ## Prototype rules
 
 Wood mouse and snake. Four-directional steps, Wait and Hide; one player action advances the woodland once. Blocked/invalid moves cost no turn. No clock, hunger or inventory limit.
