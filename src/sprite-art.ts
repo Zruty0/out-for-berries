@@ -22,6 +22,7 @@ export const SPRITE_ART = {
   bobcat: { file:'bobcat.webp', crop:[165,205,670,665], contain:true },
   leaves: { file:'woodland-foods.webp', crop:[110,110,355,360], contain:true },
   egg: { file:'woodland-foods.webp', crop:[710,100,310,370], contain:true },
+  seed: { file:'woodland-foods.webp', crop:[1280,100,320,370], contain:true },
   rabbit: { file: 'rabbit.webp', crop: [140,240,670,550], contain: true },
   shoots: { file: 'rabbit-foods.webp', crop: [100,80,380,410], contain: true },
   clover: { file: 'rabbit-foods.webp', crop: [670,80,380,410], contain: true },

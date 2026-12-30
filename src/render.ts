@@ -327,7 +327,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
           if (food?.kind === 'mushroom') drawMushroom(ctx,cx,cy,tile);
           if (food?.kind === 'egg') drawEgg(ctx, cx, cy, tile);
           if (food?.kind === 'berry') drawBerry(ctx, cx, cy, tile);
-          if (food?.kind === 'seed') {
+          if (food?.kind === 'seed' && !drawSprite('seed', ctx, cx, cy, tile * .65)) {
             ellipse(ctx, cx - tile * .08, cy + tile * .03, tile * .07, tile * .13, C.seed, -.5);
             ellipse(ctx, cx + tile * .09, cy - tile * .05, tile * .07, tile * .13, '#d8b76e', .5);
           }

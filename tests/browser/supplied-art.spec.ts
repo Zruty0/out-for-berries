@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { test } from './fixtures';
-import { newGame, levelOf, key } from '../../src/game/engine';
+import { newGame, levelOf, key, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY } from '../../src/game/storage';
 
 declare global { interface Window {
@@ -61,6 +61,13 @@ for (const species of ['mouse', 'snake'] as const) test(species + ' supplied ani
   const expected = species === 'mouse' ? ['beetle'] : ['raccoon', 'lizard'];
   for (const kind of expected)
     expect(await page.evaluate(k => window.artFrame.find(a => a.kind === k)?.direction, kind)).toBe(-1);
+  if (species === 'mouse') {
+    const visible = visibleTiles(s), seeds = s.food.filter(f => f.kind === 'seed' && visible.has(key(f))).length;
+    expect(seeds).toBeGreaterThan(0);
+    expect(s.food.filter(f => f.kind === 'seed').length).toBeGreaterThan(seeds);
+    await expect.poll(() => page.evaluate(() => window.artFrame.filter(a => a.kind === 'seed').length)).toBe(seeds);
+    expect(await page.evaluate(() => ({width:window.artSources.seed.width,height:window.artSources.seed.height}))).toEqual({width:320,height:370});
+  }
   await page.screenshot({ path: info.outputPath(species + '-supplied-art.png'), fullPage: true });
   for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
   const rocks = () => page.evaluate(() => window.artFrame.filter(a => a.kind.startsWith('rock-')));

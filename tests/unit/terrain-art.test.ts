@@ -21,6 +21,9 @@ it('uses distinct image files for the three rock sprites and rotates beetle artw
   expect(new Set(ROCK_SPRITES.map(s => SPRITE_ART[s].file)).size).toBe(3);
   expect(SPRITE_ART.beetle.turnLeft).toBe(true);
 });
+it('uses the complete supplied grain crop for Mouse seed food without changing its identity', () => {
+  expect(SPRITE_ART.seed).toEqual({file:'woodland-foods.webp',crop:[1280,100,320,370],contain:true});
+});
 it('keeps intentional detached pebbles while removing isolated extraction specks', () => {
   const w = 50, h = 50, data = new Uint8ClampedArray(w * h * 4);
   const fill = (x: number, y: number, size: number) => {
