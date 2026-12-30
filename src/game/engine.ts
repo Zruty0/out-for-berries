@@ -642,7 +642,7 @@ const playerPassable = (state: GameState, p: Point): boolean => !state.climbed &
   && !state.snakes.some(a=>same(a,p)&&stunned(a,state.turn)) && !state.competitors?.some(a=>same(a,p))
   && (isOwl(state) ? owlPassable(levelOf(state),p) || tileAt(levelOf(state),p)==='exit' : passable(levelOf(state),p)||isBobcat(state)&&interiorRock(levelOf(state),p))
   && !((isFox(state)||isBobcat(state)) && state.prey?.some(prey=>prey.climbed&&same(prey,p)));
-function collect(state: GameState,at:Point=state.mouse): boolean {
+function collect(state: GameState,at:Point=state.mouse,adjacentGrab=false): boolean {
   if (state.climbed) return false;
   const before = state.levelScore, beforeTally={...state.tally}, level=levelOf(state);
   for (const food of state.food.filter(f => same(f, at))) {
@@ -653,11 +653,12 @@ function collect(state: GameState,at:Point=state.mouse): boolean {
   const beetle = state.beetles.find(b => same(b, at));
   if (beetle) { state.tally.beetle++; state.levelScore += VALUES.beetle; state.message = 'Caught a beetle! A proper dinner. +25'; }
   state.beetles = state.beetles.filter(b => !same(b, at));
-  for (const prey of (state.prey ?? []).filter(p => same(p, at))) {
+  const caught=(state.prey??[]).filter(p=>same(p,at)&&(!adjacentGrab||state.species!=='bear'||replay.historicalApex||bearGrabbable(p.kind)));
+  for (const prey of caught) {
     state.tally[prey.kind] = (state.tally[prey.kind] ?? 0) + 1; state.levelScore += foodPoints(prey.kind,level);
     state.message = 'Caught a ' + prey.kind + '! Dinner for the little ones. +' + foodPoints(prey.kind,level);
   }
-  if (state.prey) state.prey = state.prey.filter(p => !same(p, at));
+  if (state.prey) state.prey = state.prey.filter(p => !caught.includes(p));
   refill(state,FOOD_KINDS.reduce((sum,kind)=>sum+((state.tally[kind]??0)-(beforeTally[kind]??0))*nutrition(state,kind,foodPoints(kind,level)),0));
   return before !== state.levelScore;
 }
@@ -745,7 +746,7 @@ function act(original: GameState, action: Action): Transition {
       const beforePickup=state.levelScore;
       if (collect(state)) noises.push({ ...state.mouse });
       if(isRaccoon(state)||state.species==='bear'){
-        for(const target of grabTargets(state))if(collect(state,target))noises.push({...target});
+        for(const target of grabTargets(state))if(collect(state,target,true))noises.push({...target});
         if(state.levelScore>beforePickup)state.message='Gathered dinner within reach. +'+(state.levelScore-beforePickup);
       }
       if (tileAt(level, state.mouse) === 'exit') {

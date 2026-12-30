@@ -121,14 +121,16 @@ it('v13 Deer Bear pool is available from map2, never on peaceful map1, and never
 });
 it('Bear grabs small prey but Deer is landing-only; playable diet never includes Moose',()=>{
  const f=fixture('bear');f.level.prey=[{id:'large',kind:'deer',x:7,y:5,vaultRest:0},{id:'small',kind:'rabbit',x:6,y:4,boundRest:false}];
+ f.level.food=[{id:'under-deer',kind:'berry',x:7,y:5}];
  let s=f.start();const n=f.engine.act(s,{type:'move',dx:1,dy:0}).state;
- expect(n.tally.rabbit).toBe(1);expect(n.tally.deer??0).toBe(0);expect(n.prey!.some(p=>p.id==='large')).toBe(true);
- s=f.start();s.mouse={x:6,y:5};expect(f.engine.grabTargets(s).some(p=>key(p)==='7,5')).toBe(false);
+ expect(n.tally.rabbit).toBe(1);expect(n.tally.berry).toBe(1);expect(n.tally.deer??0).toBe(0);expect(n.prey!.some(p=>p.id==='large')).toBe(true);
+ s=f.start();s.mouse={x:6,y:5};expect(f.engine.grabTargets(s).some(p=>key(p)==='7,5')).toBe(true); // The berry is reachable, not its large occupant.
+ s.food=[];expect(f.engine.grabTargets(s).some(p=>key(p)==='7,5')).toBe(false);
  expect(f.engine.act(s,{type:'move',dx:1,dy:0}).state.tally.deer).toBe(1);expect(NPC_DIETS.bear).not.toContain('moose');
 });
 it('Bear rival never reserves an adjacent Deer as a Grab meal; landing capture still works',()=>{
- const f=fixture('bear');f.level.start={x:2,y:2};f.level.competitors=[{id:'r',kind:'bear',x:6,y:6}];f.level.food=[{id:'first',kind:'berry',x:6,y:5}];f.level.prey=[{id:'large',kind:'deer',x:7,y:5,vaultRest:0}];
- let s=f.start();expect(f.engine.planCompetitors(s)[0].meals).toEqual(['first']);
+ const f=fixture('bear');f.level.start={x:2,y:2};f.level.competitors=[{id:'r',kind:'bear',x:6,y:6}];f.level.food=[{id:'first',kind:'berry',x:6,y:5},{id:'under-deer',kind:'berry',x:7,y:5}];f.level.prey=[{id:'large',kind:'deer',x:7,y:5,vaultRest:0}];
+ let s=f.start();expect(f.engine.planCompetitors(s)[0].meals).toEqual(['first','under-deer']);
  const n=f.engine.act(s,{type:'wait'}).state;expect(n.foodReturns?.some(p=>p.id==='large')).toBe(false);expect(n.prey!.some(p=>p.id==='large')).toBe(true);
  f.level.food=[];f.level.prey[0].x=6;s=f.start();expect(f.engine.planCompetitors(s)[0].meals).toContain('large');expect(f.engine.act(s,{type:'wait'}).state.foodReturns?.some(p=>p.id==='large')).toBe(true);
 });

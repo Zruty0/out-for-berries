@@ -3,7 +3,7 @@ import { act,key,levelOf,newGame,visibleTiles,wolfPath } from '../src/game/engin
 import { freshHunger,hungerLabel } from '../src/game/hunger';
 import { reachableFoodCells } from '../src/game/food-return';
 import { decodeSave } from '../src/game/storage';
-import routes from '../calibration/playtest-v14/current.json';
+import routes from '../calibration/playtest-v14/current.json' with { type:'json' };
 import type { Action,GeneratedTrip } from '../src/game/types';
 export function playtestApexScene(species:'wolf'|'bear',reserve=150){
  const s=apexScene(species);s.trip!.version=14;s.turn=(150-reserve)/3;s.hunger={...freshHunger(150),reserve,expense:s.turn};
@@ -16,11 +16,11 @@ export function playtestEnding(species:'wolf'|'bear',hungry=false){
  if(hungry){for(let n=0;n<70&&hungerLabel(act(s,last).state)!=='Hungry';n++)s=act(s,{type:'wait'}).state;}
  const end=act(s,last).state;if(!decodeSave(JSON.stringify(end)))throw Error('Invalid v14 ending');return {before:s,action:last,state:end};
 }
-export function bearLargeScene(landing=false){
+export function bearLargeScene(landing=false,coLocated=false){
  const s=playtestApexScene('bear'),l=levelOf(s),center={...s.mouse},deer=s.prey!.find(p=>p.kind==='deer')!,rabbit=s.prey!.find(p=>p.kind==='rabbit')!;
  const far=reachableFoodCells(l).filter(p=>Math.max(Math.abs(p.x-center.x),Math.abs(p.y-center.y))>3);
  const others=[...s.food,...s.prey!].filter(p=>p!==deer&&p!==rabbit);if(far.length<others.length)throw Error('No remote sites');others.forEach((p,i)=>Object.assign(p,far[i]));
- Object.assign(deer,{x:center.x+2,y:center.y});Object.assign(rabbit,{x:center.x+1,y:center.y-1});if(landing)s.mouse.x++;
+ Object.assign(deer,{x:center.x+2,y:center.y});if(coLocated)Object.assign(s.food[0],{x:deer.x,y:deer.y});Object.assign(rabbit,{x:center.x+1,y:center.y-1});if(landing)s.mouse.x++;
  s.seen=[...new Set([...s.seen,...visibleTiles(s)])].sort();if(!decodeSave(JSON.stringify(s)))throw Error('Invalid large-prey scene');return s;
 }
 export function wolfSightScene(){

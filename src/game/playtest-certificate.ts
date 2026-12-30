@@ -1,10 +1,11 @@
+import { bearGrabbable } from './encounter-rules';
 import { createEngine } from './engine';
 import { hungerProfile,hungerLabel,nutrition } from './hunger';
 import { foodPoints } from './food';
 import { foodValue } from '../calibration/generator';
-import { key,neighbors,tileAt } from './geometry';
+import { key,neighbors,passable,tileAt } from './geometry';
 import type { DirectMap } from '../calibration/direct-generator';
-import type { Action,GameState,GeneratedTrip,Point } from './types';
+import type { Action,GeneratedTrip,Point } from './types';
 
 /** Finite actual-engine food/exit witness. Route search is a heuristic, not a visibility
  * certificate: ONLY the chosen real action's current Wolf path can be executed. */
@@ -18,20 +19,23 @@ export function certifyPlaytestApex(maps:readonly DirectMap[],trip:GeneratedTrip
   for(let n=0;n<limit&&state.status==='playing';n++){
    const profile=hungerProfile(state),reserve=state.hunger!.reserve;
    const occupied=new Set([...state.competitors??[],...state.snakes].map(key));
-   const foods=new Map<string,number>(),grab=engine.grabPlanner(state);
-   // A moving prey can stand on a plant: landing collects BOTH, never overwrite one nutrition credit.
-   for(const f of [...state.food,...state.prey??[]])foods.set(key(f),(foods.get(key(f))??0)+nutrition(state,f.kind,foodPoints(f.kind,level)));
-   const intake=(p:Point)=>[p,...(species==='bear'?grab(p):[])].reduce((sum,q)=>sum+(foods.get(key(q))??0),0);
+   const foods=new Map<string,number>(),small=new Map<string,number>(),grab=engine.grabPlanner(state);
+   // Landing can collect a plant AND a large prey, but adjacent Grab only takes the small item.
+   for(const f of [...state.food,...state.prey??[]]){
+    const value=nutrition(state,f.kind,foodPoints(f.kind,level)),k=key(f);foods.set(k,(foods.get(k)??0)+value);
+    if(bearGrabbable(f.kind))small.set(k,(small.get(k)??0)+value);
+   }
+   const intake=(p:Point)=>(foods.get(key(p))??0)+(species==='bear'?grab(p).reduce((sum,q)=>sum+(small.get(key(q))??0),0):0);
    const queue=[{p:state.mouse,first:null as Action|null,steps:0}],seen=new Set([key(state.mouse)]);
    let exit:{action:Action;steps:number}|undefined;
    const meals:{action:Action;steps:number;amount:number;p:Point}[]=[];
    for(let j=0;j<queue.length;j++){
-    const current=queue[j],proxy:GameState={...state,mouse:current.p};
+    const current=queue[j];
     for(const d of neighbors({x:0,y:0})){
      const dx=d.x,dy=d.y,to={x:current.p.x+dx,y:current.p.y+dy};
-     if(!engine.playerPassable(proxy,to)||occupied.has(key(to)))continue;
+     if(!passable(level,to)||occupied.has(key(to)))continue;
      // Future nodes are single-cell geometric estimates. Never reuse their sight for a real action.
-     const path=current.first?[to]:species==='wolf'?engine.wolfPath(state,dx,dy):[to];
+     const path=current.first?[to]:species==='wolf'?engine.wolfPath(state,dx,dy):engine.canMove(state,dx,dy)?[to]:null;
      if(!path||path.some(p=>occupied.has(key(p))))continue;
      const end=path.at(-1)!,first=current.first??{type:'move' as const,dx,dy},steps=current.steps+1;
      if(path.some(p=>tileAt(level,p)==='exit')){exit??={action:first,steps};continue;}

@@ -19,7 +19,7 @@ Metabolic **score expense remains1 per accepted action**, separately from nutrit
 
 The real-engine certifier uses bounded routes (at most8×(width+height) actions per map, at most8 structural attempts). Future BFS nodes are only geometric estimates; each selected real Wolf action recomputes its fixed current-visible path. Food goals use nutrition per travel cost, not score; exit budgets use actual remaining-route estimates and current capacity, not an unattainable reserve greater than200. Bear reach indexing sums co-located plants/prey and uses the engine's exact small-food/corner rules. Proof requires a Sated victory, never exit-only acceptance. No terrain patches, grade screening or runtime statistical calibration.
 
-All six fixed seeds835111/835222/835333 at levels1/25/98 per species are retained under `calibration/playtest-v14/`. The initial Wolf3/Bear4 candidate starved Bear98 at429 actions; all other candidate routes survived. Reducing Bear to3 kept finite pressure and all six final routes survived. A transient route-index regression incorrectly overwrote co-located plant nutrition; its full failed sample set is retained separately, then fixed by summing both. Original `calibration/apex` and `calibration/direct` evidence is untouched.
+All six fixed seeds835111/835222/835333 at levels1/25/98 per species are retained under `calibration/playtest-v14/`. The initial Wolf3/Bear4 candidate starved Bear98 at429 actions; all other candidate routes survived. Reducing Bear to3 kept finite pressure and all six final routes survived. A transient route-index regression incorrectly overwrote co-located plant nutrition; its full failed sample set is retained separately. Final validation also caught Deer sharing an adjacent plant tile: Grab now takes only the plant, never the large occupant. The previous sample set is retained as pre-collocated-grab-fix; final indexing distinguishes landing nutrition from small-only adjacent nutrition. Original `calibration/apex` and `calibration/direct` evidence is untouched.
 
 | Final route | Turns | Hungry turns | Pickup actions | Lowest reserve | Final reserve |
 |---|---:|---:|---:|---:|---:|
@@ -27,8 +27,8 @@ All six fixed seeds835111/835222/835333 at levels1/25/98 per species are retaine
 | Wolf25 |119|15|6|57|122|
 | Wolf98 |377|22|30|77|122|
 | Bear1 |44|0|7|104|121|
-| Bear25 |126|29|25|44|149|
-| Bear98 |478|71|114|42|133|
+| Bear25 |130|31|26|35|149|
+| Bear98 |410|86|93|22|133|
 
 These are omniscient, finite actual-engine food/escape witnesses, **not human calibration, difficulty ordering or full-clear guarantees**. Every measured outcome is retained. Food search can still fail/starve; generation rejects uncertified candidates without altering them.
 

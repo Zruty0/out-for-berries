@@ -23,9 +23,9 @@ for(const species of ['wolf','bear']as const)test(species+' v14 bottom gauge bes
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);
  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);await page.screenshot({path:info.outputPath(species+'-gauge-320.png'),fullPage:true});
 });
-for(const landing of [false,true])test('Bear large Deer '+(landing?'landing capture':'excluded from adjacent Grab')+' matches pointer controls',async({page},info)=>{
- const s=bearLargeScene(landing);await resume(page,s);const b=page.getByRole('button',{name:'Move east',exact:true});if(info.project.use.hasTouch)await b.tap();else await b.click();
- const expected=act(s,{type:'move',dx:1,dy:0}).state;expect(await saved(page)).toEqual(expected);expect(expected.tally.deer??0).toBe(landing?1:0);if(!landing)expect(expected.tally.rabbit).toBe(1);
+for(const coLocated of [false,true])for(const landing of [false,true])test('Bear large Deer '+(coLocated?'on a berry ':'')+(landing?'landing capture':'excluded from adjacent Grab')+' matches pointer controls',async({page},info)=>{
+ const s=bearLargeScene(landing,coLocated);await resume(page,s);const b=page.getByRole('button',{name:'Move east',exact:true});if(info.project.use.hasTouch)await b.tap();else await b.click();
+ const expected=act(s,{type:'move',dx:1,dy:0}).state;expect(await saved(page)).toEqual(expected);expect(expected.tally.deer??0).toBe(landing?1:0);if(!landing)expect(expected.tally.rabbit).toBe(1);if(coLocated)expect(expected.tally.berry).toBe(1);
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);
 });
 test('Hungry Wolf cannot use remembered tree shadow as second cell, including pointer preview and keyboard',async({page})=>{
@@ -34,13 +34,13 @@ test('Hungry Wolf cannot use remembered tree shadow as second cell, including po
  await b.focus();await page.keyboard.press('Enter');const n=act(s,{type:'move',dx,dy}).state;expect(await saved(page)).toEqual(n);expect(n.mouse).toEqual(first);expect(n.mouse).not.toEqual(second);
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(n);
 });
-for(const species of ['badger','moose']as const)test(species+' default outlined target survives redraw/zoom/reload without ability activation or overlapping move controls',async({page})=>{
+for(const species of ['badger','moose']as const)test(species+' default outlined target survives redraw/zoom/reload without ability activation or overlapping move controls',async({page},info)=>{
  const {state:s,target}=thicketScene(species);await page.setViewportSize({width:320,height:568});await resume(page,s);
  const t=page.locator('.distract-target[data-id="'+target.id+'"]');await expect(t).toBeVisible();
  for(const action of ['zoom-in','zoom-out','zoom-fit'])await page.locator('[data-action="'+action+'"]').click();expect(await saved(page)).toEqual(s);await expect(t).toBeVisible();
  await page.reload();await page.locator('[data-action="resume"]').click();await expect(t).toBeVisible();
  const boxes=await page.locator('.map-step:visible').evaluateAll(elements=>elements.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].join(',');}));expect(new Set(boxes).size).toBe(boxes.length);
- expect((species==='badger'?dazeTargets(s):chargeTargets(s)).some(p=>p.id===target.id)).toBe(true);await t.focus();await page.keyboard.press('Space');
+ expect((species==='badger'?dazeTargets(s):chargeTargets(s)).some(p=>p.id===target.id)).toBe(true);await page.screenshot({path:info.outputPath(species+'-default-targets-320.png'),fullPage:true});await t.focus();await page.keyboard.press('Space');
  const expected=act(s,{type:species==='badger'?'daze':'charge',...target}).state;expect(await saved(page)).toEqual(expected);await expect(page.locator('#observations')).toContainText('stunned; skips next turn');
 });
 for(const species of ['wolf','bear']as const)for(const hungry of [false,true])test(species+' v14 '+(hungry?'Hungry':'Sated')+' receipts and family ending survive reload with independent advancement',async({page})=>{
