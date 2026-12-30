@@ -29,7 +29,7 @@ for(const species of ['hedgehog','badger','moose']as const)test(species+' native
  const go=page.getByRole('button',{name:'Go',exact:true}),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);expect(box.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('chooser-'+species+'-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:45000});
- const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(14);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(15);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(k=>window.thicketArt[k]??0,species)).toBeGreaterThan(0);await page.screenshot({path:info.outputPath('native-'+species+'-320.png'),fullPage:true});
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);
 });
@@ -49,7 +49,7 @@ for(const input of ['pointer','Enter','Space','c']as const)test('Hedgehog '+inpu
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);expect(planSnakes(await saved(page))).toEqual(planSnakes(expected));
  if(input==='pointer'){await page.screenshot({path:info.outputPath('curled-320.png'),fullPage:true});expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);}
  for(let i=0;i<5;i++){await page.getByRole('button',{name:/^Wait/}).click();expected=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(expected);expect(expected.status).toBe('playing');}
- expect(canCurl(expected)).toBe(false);await expect(page.getByRole('button',{name:/^Curl/})).toBeDisabled();await expect(page.locator('#cover')).not.toContainText('Curled');
+ expect(canCurl(expected)).toBe(false);await expect(page.getByRole('button',{name:'Uncurl 0/5',exact:true})).toBeEnabled();await expect(page.locator('#cover')).toHaveText('Curled');
 });
 for(const input of ['pointer','Enter','Space']as const)test('Badger '+input+' default Daze is immediate, optional filter is free, unroll/reload permits next-move capture exactly once',async({page},info)=>{
  await artProbe(page);await page.setViewportSize({width:320,height:568});const scene=thicketScene('badger'),{state,target,at}=scene;await resume(page,state);

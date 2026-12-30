@@ -47,7 +47,7 @@ test('nine explicit animal choices, native Rabbit worker, finite forage and 320p
   await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.screenshot({path:info.outputPath('rabbit-chooser-320.png'),fullPage:true});
   await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(14);expect(state.boundRest).toBe(false);
+  const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(15);expect(state.boundRest).toBe(false);
   expect(state.food).toHaveLength(42);expect(state.food.every(f=>levelOf(state).tiles[f.y][f.x]==='grass')).toBe(true);
   await expect(page.getByRole('button',{name:/^(Hide|Climb|Pounce|Swoop|Graze)/})).toHaveCount(0);
   await expect(page.locator('.bound-target:visible')).not.toHaveCount(0);

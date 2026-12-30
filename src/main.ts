@@ -1,4 +1,5 @@
 import './style.css';
+import { curlCharge, playerCurled } from './game/thicket-effects';
 import { GameSounds, soundForAction } from './sounds';
 import { onRock } from './game/rock-rules';
 import { canCurl,curled,canDaze,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultPath,vaultTargets, canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
@@ -184,7 +185,7 @@ function updatePlaying(): void {
     gauge.querySelector('.hunger-state')!.textContent=label;
     $<HTMLElement>('.hunger-fill').style.width=(value/2)+'%';
   }
-  $('#cover').textContent = state.hunger?'':curled(state,state.turn)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
+  $('#cover').textContent = state.hunger?'':playerCurled(state)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
   $('#message').textContent = state.message;
   $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {
@@ -203,13 +204,13 @@ function updatePlaying(): void {
   hide.setAttribute('aria-pressed', String(state.hidden));
   hide.innerHTML = state.hidden ? 'Stay hidden <small>Keep your cover</small>' : 'Hide <small>In grass only</small>';
   if(state.species==='hedgehog'){
-    const rolling=curled(state,state.turn);hide.disabled=!rolling&&!canCurl(state);hide.dataset.action=rolling?'unroll':'curl';
-    hide.setAttribute('aria-pressed',String(rolling));hide.innerHTML=rolling?'Unroll <small>'+((state.curlUntil??0)-state.turn)+' turns</small>':'Curl <small>'+(canCurl(state)?'3 turns':'Recover')+'</small>';
-    $('#map-hint').textContent=rolling?'Curled · wait or unroll':'Curl protects for three turns';
+    const rolling=playerCurled(state);hide.disabled=!rolling&&!canCurl(state);hide.dataset.action=rolling?'unroll':'curl';
+    hide.setAttribute('aria-pressed',String(rolling));hide.innerHTML=rolling?'Uncurl <small>'+Math.max(0,(state.curlUntil??0)-state.turn)+'/5</small>':'Curl <small>'+curlCharge(state)+'/3</small>';
+    $('#map-hint').textContent=rolling?'Curled · wait or uncurl':'Curl recharges while uncurled';
   }else if(state.species==='badger'||state.species==='moose'){
     hide.disabled=!abilityTargets(state).length;hide.dataset.action='distract-toggle';hide.setAttribute('aria-pressed',String(distractSelected));
     hide.innerHTML=targetName(state)+' <small>'+(state.species==='badger'&&!canDaze(state)?'Recover':abilityTargets(state).length?'Ready':'No target')+'</small>';
-    $('#map-hint').textContent=distractSelected?'Choose an animal':state.species==='badger'?'Daze a nearby animal':'Charge straight, up to two squares';
+    $('#map-hint').textContent=distractSelected?'Choose an animal':state.species==='badger'?'Daze an adjacent animal':'Charge straight, up to two squares';
   }else if(isRabbit(state)||isDeer(state)){
     const name=isDeer(state)?'Vault':'Bound',charge=isDeer(state)?state.vaultRest?state.vaultRest+' turns':'1/1':state.boundRest?'0/1':'1/1';
     hide.dataset.action=isDeer(state)?'vault-toggle':'bound-toggle';hide.disabled=jumpTargets(state).length===0;
@@ -226,7 +227,7 @@ function updatePlaying(): void {
     hide.innerHTML='Distract <small>'+(ready?'1/1':state.distracted?'Used this turn':'0/1')+'</small>';
     if(distractSelected)$('#map-hint').textContent='Choose an animal · no turn cost';
   } else if(hungrySpecies(state.species)){
-    hide.hidden=true;$('#map-hint').textContent=state.species==='bear'?'Gather nearby · come home Sated':hungerLabel(state)==='Hungry'?'Hungry · up to two squares per step':'Eight directions · hunt to keep going';
+    hide.hidden=true;$('#map-hint').textContent=state.species==='bear'?'Gather nearby · come home Sated':hungerLabel(state)==='Hungry'?'Hungry · other animals move less often':'Eight directions · hunt to keep going';
     if(hungerLabel(state)==='Hungry'){threat.textContent=state.species==='bear'?'Hungry · find food before home.':'Hungry · find food soon.';threat.classList.add('danger');}
   } else if(isBobcat(state)){
     hide.hidden=true;$('#map-hint').textContent='Step onto rocks to scramble';
@@ -239,13 +240,13 @@ function updatePlaying(): void {
   $('.distract-targets').setAttribute('aria-label',targetName(state)+' targets');
   $('.distract-targets').innerHTML=distractSelected||automaticAbility(state)?abilityTargets(state).map(p=>`<button class="map-step distract-target" data-action="distract-target" data-id="${escape(p.id)}" data-actor="${p.actor}" data-x="${p.x}" data-y="${p.y}" aria-label="${targetName(state!)} ${p.name} at column ${p.x+1}, row ${p.y+1}${effectLabel(p,state!.turn)}"></button>`).join(''):'';
   const canvas = $<HTMLCanvasElement>('#board');
-  canvas.setAttribute('aria-label', `Woodland map. ${animalName(state.species)} at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${curled(state,state.turn)?'Curled.':onRock(state,level)?'On a rock; concealed from small prey.':state.climbed ? 'Climbed.' : state.hidden ? 'Hidden.' : ''}`);
+  canvas.setAttribute('aria-label', `Woodland map. ${animalName(state.species)} at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${playerCurled(state)?'Curled.':onRock(state,level)?'On a rock; concealed from small prey.':state.climbed ? 'Climbed.' : state.hidden ? 'Hidden.' : ''}`);
   const visible = visibleTiles(state);
-  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p=>visibleAnimal(state!,state!.prey?.find(a=>a.id===p.id)??p.from,visible)).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle'+effectLabel(state!.beetles.find(a=>a.id===p.id)??{},state!.turn) : p.kind + effectLabel(state!.prey?.find(a=>a.id===p.id)??{},state!.turn) + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.seesPlayer ? 'sees you' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.filter(s=>visibleAnimal(state!,s,visible)).map(s => {
+  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p=>visibleAnimal(state!,state!.prey?.find(a=>a.id===p.id)??p.from,visible)).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle'+effectLabel(state!.beetles.find(a=>a.id===p.id)??{},state!.turn) : p.kind + effectLabel(state!.prey?.find(a=>a.id===p.id)??{},state!.turn) + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.seesPlayer ? 'sees you; fleeing »' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.filter(s=>visibleAnimal(state!,s,visible)).map(s => {
     const plan = plans.find(p => p.id === s.id)!;
     const sweep = plan.danger?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
     const arc=plan.arc?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
-    return { ...s, label: (arc ? 'If no path capture, one destination arc target in direct-left-right order: '+arc+'. ' : '') + (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + effectLabel(s,state!.turn) + ': ' + (plan.seesMouse ? 'sees you' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
+    return { ...s, label: (arc ? 'If no path capture, one destination arc target in direct-left-right order: '+arc+'. ' : '') + (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + effectLabel(s,state!.turn) + ': ' + (plan.seesMouse ? 'sees you; hunting !' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
   })].filter(p => visible.has(key(p))).map(p => p.label + ' at column ' + (p.x + 1) + ', row ' + (p.y + 1));
   for(const p of planCompetitors(state,plans)){
     const a=state.competitors!.find(a=>a.id===p.id)!;
@@ -327,7 +328,7 @@ function renderCaught(): void {
     <p class="muted">Your completed trails stay safe.</p>
     <button class="primary wide" data-action="retry">Try this trail again →</button>
     <button class="quiet wide" data-action="new">Start from the beginning</button>
-    <div class="note-card"><strong>A little field wisdom</strong><p>${hungrySpecies(state!.species)?'Food keeps you going. Waiting uses reserve too.':state!.species==='hedgehog'?'Curl protects for three turns. Badgers can unroll you; move away before their next action.':state!.species==='badger'?'Daze stops one nearby animal for a turn. Unrolled hedgehogs need one intervening action before capture.':state!.species==='moose'?'Charge pushes an animal if the square behind is free. It gets a normal action before another stun.':isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Climb a tree to escape wolves and see over rocks.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
+    <div class="note-card"><strong>A little field wisdom</strong><p>${hungrySpecies(state!.species)?'Food keeps you going. Waiting uses reserve too.':state!.species==='hedgehog'?'Curl protects for six turns including activation. Uncurl to recharge; badgers can unroll you.':state!.species==='badger'?'Daze an animal one square north, south, east or west. An unrolled hedgehog can be caught on your next move.':state!.species==='moose'?'Charge pushes an animal if the square behind is free. It gets a normal action before another stun.':isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Climb a tree to escape wolves and see over rocks.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : isSnake(state!) ? 'Hide in grass to break sight from three squares away, even during pursuit. Nearby predators can still find you.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
   </section>`);
 }
 function renderWon(): void {
@@ -340,7 +341,7 @@ function renderWon(): void {
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${s.species ?? 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
     <div class="completion-award ${star}" role="img" aria-label="${star?starLabel(star):starName}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
     <div class="final-score"><span>${s.status==='home-hungry'?'Homecoming':'Dinner is served'}${s.trip ? ' · Level ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
-    <div class="food-receipt">${s.species==='wolf'?`<span>${food.rabbit} rabbits</span><span>${food.deer} deer</span><span>${food.moose} moose</span>`:s.species==='bear'?`<span>${food.berry} berries</span><span>${food.acorn} acorns</span><span>${food.mushroom} mushrooms</span><span>${food.rabbit} rabbits</span><span>${food.deer} deer</span>`:s.species==='hedgehog'?`<span>${food.beetle} beetles</span><span>${food.earthworm} earthworms</span><span>${food.caterpillar} caterpillars</span>`:s.species==='badger'?`<span>${food.earthworm} earthworms</span><span>${food.beetle} beetles</span><span>${food.berry} berries</span><span>${food.mouse} mice</span><span>${food.hedgehog} hedgehogs</span>`:s.species==='moose'?`<span>${food.shoots} shoots</span><span>${food.leaves} leaves</span><span>${food.twigs} budding twigs</span>`:isDeer(s)?`<span>${food.shoots} shoots</span><span>${food.clover} clover</span><span>${food.leaves} leaves</span>`:isBobcat(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span>`:isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
+    <div class="food-receipt">${s.species==='wolf'?`<span>${food.rabbit} rabbits</span><span>${food.deer} deer</span><span>${food.moose} moose</span>${food.fox?`<span>${food.fox} foxes</span>`:''}${food.bobcat?`<span>${food.bobcat} bobcats</span>`:''}`:s.species==='bear'?`<span>${food.berry} berries</span><span>${food.acorn} acorns</span><span>${food.mushroom} mushrooms</span><span>${food.rabbit} rabbits</span><span>${food.deer} deer</span>${food.squirrel?`<span>${food.squirrel} squirrels</span>`:''}${food.raccoon?`<span>${food.raccoon} raccoons</span>`:''}`:s.species==='hedgehog'?`<span>${food.beetle} beetles</span><span>${food.earthworm} earthworms</span><span>${food.caterpillar} caterpillars</span>`:s.species==='badger'?`<span>${food.earthworm} earthworms</span><span>${food.beetle} beetles</span><span>${food.berry} berries</span><span>${food.mouse} mice</span><span>${food.hedgehog} hedgehogs</span>`:s.species==='moose'?`<span>${food.shoots} shoots</span><span>${food.leaves} leaves</span><span>${food.twigs} budding twigs</span>`:isDeer(s)?`<span>${food.shoots} shoots</span><span>${food.clover} clover</span><span>${food.leaves} leaves</span>`:isBobcat(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span>`:isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
     <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
@@ -412,7 +413,12 @@ function toggleDistract():void {
   if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!abilityTargets(state).length)return;
   distractSelected=!distractSelected;updatePlaying();
 }
-function directionInput(dx: number, dy: number): void { perform({ type: 'move', dx, dy }); }
+function directionInput(dx: number, dy: number): void {
+  if(!state)return;
+  const target=(automaticAbility(state)||distractSelected)&&abilityTargets(state).find(p=>p.x===state!.mouse.x+dx&&p.y===state!.mouse.y+dy);
+  if(target)perform({type:targetAction(state),id:target.id,actor:target.actor});
+  else if(!distractSelected&&!boundSelected)perform({type:'move',dx,dy});
+}
 const moves: Record<string, [number, number]> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northwest:[-1,-1], northeast:[1,-1], southwest:[-1,1], southeast:[1,1] };
 
 app.addEventListener('click', event => {
@@ -474,7 +480,7 @@ document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
   prepareSounds();
   if ((isSquirrel(state)||isRaccoon(state)) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
-  if(state.species==='hedgehog'&&event.key.toLowerCase()==='c'){event.preventDefault();if(!event.repeat)perform({type:curled(state,state.turn)?'unroll':'curl'});return;}
+  if(state.species==='hedgehog'&&event.key.toLowerCase()==='c'){event.preventDefault();if(!event.repeat)perform({type:playerCurled(state)?'unroll':'curl'});return;}
   if ((isFox(state)||state.species==='badger'||state.species==='moose') && event.key.toLowerCase()==='f') { event.preventDefault(); if (!event.repeat) toggleDistract(); return; }
   if(event.key==='Escape'&&distractSelected){event.preventDefault();distractSelected=false;updatePlaying();return;}
   if(event.key==='Escape'&&boundSelected){event.preventDefault();boundSelected=false;updatePlaying();return;}

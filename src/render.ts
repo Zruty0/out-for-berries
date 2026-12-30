@@ -182,11 +182,12 @@ function drawLizard(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.beginPath(); ctx.moveTo(s * .31, s * .025); ctx.lineTo(s * .38, -s * .005); ctx.stroke();
   ctx.restore();
 }
-function awareness(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, sees: boolean, color: string): void {
+function awareness(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, sees: boolean, color: string, fleeing=false): void {
   ctx.save(); ctx.fillStyle = color; ctx.font = 'bold ' + Math.max(9, s * .28) + 'px sans-serif'; ctx.textAlign = 'center';
   ctx.strokeStyle = C.unknown; ctx.lineWidth = Math.max(2, s * .07); ctx.lineJoin = 'round';
-  ctx.strokeText(sees ? '!' : '?', x - s * .31, y - s * .22);
-  ctx.fillText(sees ? '!' : '?', x - s * .31, y - s * .22); ctx.restore();
+  const mark=sees?(fleeing?'»':'!'):'?';
+  ctx.strokeText(mark, x - s * .31, y - s * .22);
+  ctx.fillText(mark, x - s * .31, y - s * .22); ctx.restore();
 }
 function drawRaccoon(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, plan: SnakePlan, time: number, reduced: boolean, facing: Facing = 'left'): void {
   const pulse = reduced ? .5 : .5 + Math.sin(time / 420) * .5;
@@ -271,7 +272,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const { tile, cols, rows, cameraX, cameraY, left, top } = view;
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
-  const landings = new Set(strikeTargets(state).map(key));
+  const landings = new Set([...strikeTargets(state),...(state.species==='badger'?dazeTargets(state):state.species==='moose'?chargeTargets(state):[])].map(key));
   const bounds = new Set((isDeer(state)?vaultTargets(state):boundTargets(state)).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
@@ -308,9 +309,9 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
         }
         const dx = p.x - state.mouse.x, dy = p.y - state.mouse.y;
         if (lit && !options.distractSelected && ((!options.boundSelected&&(state.species==='wolf'?wolfPath(state,Math.sign(dx),Math.sign(dy))?.some(q=>q.x===p.x&&q.y===p.y):canMove(state,dx,dy)))||bounds.has(k))) {
-          ctx.fillStyle = options.boundSelected&&bounds.has(k) ? 'rgba(219,231,153,.20)' : 'rgba(239,239,198,.10)';
+          ctx.fillStyle = options.boundSelected&&bounds.has(k) ? 'rgba(219,231,153,.20)' : state.species==='wolf'?'rgba(192,221,245,.10)':'rgba(239,239,198,.10)';
           ctx.beginPath(); ctx.roundRect(x + 2, y + 2, tile - 4, tile - 4, 4); ctx.fill();
-          drawArrow(ctx, cx, cy, tile, dx, dy, '#f2efd1', .32);
+          drawArrow(ctx, cx, cy, tile, dx, dy, state.species==='wolf'?'#c0ddf5':'#f2efd1', .32);
         }
         if (lit && landings.has(k)) {
           ctx.fillStyle = 'rgba(219,231,153,.20)'; ctx.strokeStyle = '#dbe799'; ctx.lineWidth = 1.5;
@@ -369,7 +370,10 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
     if (plan.kind === 'beetle') { if(['hedgehog','badger'].includes(state.species??'')&&drawSprite('hedgehog-beetle',ctx,cx,cy,tile*.6,false,state.beetles.find(b=>b.id===plan.id)?.facing))continue; drawBeetle(ctx, cx, cy, tile, state.beetles.find(b => b.id === plan.id)?.facing); continue; }
     if (plan.to) { const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y; drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#8fc8fa', .27); }
-    if(plan.kind==='deer')drawDeer(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    if(plan.kind==='fox')drawFox(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    else if(plan.kind==='bobcat')drawBobcat(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    else if(plan.kind==='raccoon')drawPlayerRaccoon(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    else if(plan.kind==='deer')drawDeer(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if(plan.kind==='moose')drawMoose(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if(plan.kind==='hedgehog')drawHedgehog(ctx,cx,cy,tile*.7,false,state.prey?.find(p=>p.id===plan.id)?.facing,curled(state.prey!.find(p=>p.id===plan.id)!,state.turn));
     else if(plan.kind==='rabbit')drawRabbit(ctx,cx,cy,tile*.65,false,state.prey?.find(p=>p.id===plan.id)?.facing);
@@ -378,7 +382,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     else if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey, false, state.prey?.find(p => p.id === plan.id)?.facing);
     else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey, state.prey?.find(p => p.id === plan.id)?.facing);
     if(plan.kind==='squirrel'&&state.prey?.find(p=>p.id===plan.id)?.climbed)drawClimbedIndicator(ctx,cx,cy,tile);
-    awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5');
+    awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5', true);
   }
   for(const plan of planCompetitors(state,plans)){
     const animal=state.competitors!.find(p=>p.id===plan.id)!;
@@ -398,7 +402,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     ctx.fillStyle='#172c27';ctx.fillRect(x-tile*.04,y-tile*.03,tile*.25,tile*.28);
     ctx.fillStyle='#f5df9f';ctx.fillRect(x,y,tile*.06,tile*.21);ctx.fillRect(x+tile*.11,y,tile*.06,tile*.21);
   }
-  if(options.distractSelected||state.species==='badger'||state.species==='moose')for(const p of state.species==='badger'?dazeTargets(state):state.species==='moose'?chargeTargets(state):distractTargets(state)){
+  if(options.distractSelected&&state.species==='fox')for(const p of distractTargets(state)){
     const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
     ctx.strokeStyle='#f5df9f';ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,tile-4,tile-4);
   }
@@ -417,12 +421,12 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   }
   ctx.restore();
   const mx = left + (state.mouse.x - cameraX + .5) * tile, my = top + (state.mouse.y - cameraY + .5) * tile;
-  ctx.strokeStyle = state.hidden ? '#accd86' : '#f5e8c7'; ctx.lineWidth = 1.8;
+  ctx.strokeStyle = state.species==='wolf'?'#c0ddf5':state.hidden ? '#accd86' : '#f5e8c7'; ctx.lineWidth = 1.8;
   ctx.setLineDash(state.hidden ? [3, 4] : []);
   ctx.beginPath(); ctx.roundRect(mx - tile * .44, my - tile * .44, tile * .88, tile * .88, 8); ctx.stroke(); ctx.setLineDash([]);
   if(state.species==='wolf')drawWolf(ctx,mx,my,tile,false,state.facing);
   else if(state.species==='bear')drawBear(ctx,mx,my,tile,false,state.facing);
-  else if(state.species==='hedgehog')drawHedgehog(ctx,mx,my,tile,false,state.facing,curled(state,state.turn));
+  else if(state.species==='hedgehog')drawHedgehog(ctx,mx,my,tile,false,state.facing,(state.curlUntil??-1)>=state.turn);
   else if(state.species==='badger')drawBadger(ctx,mx,my,tile,false,state.facing);
   else if(state.species==='moose')drawMoose(ctx,mx,my,tile,false,state.facing);
   else if (isSquirrel(state)) {
