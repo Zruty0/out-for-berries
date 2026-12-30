@@ -108,6 +108,8 @@ export function decodeSave(raw: string): GameState | null {
     if (!Array.isArray(v.seen) || v.seen.length > level.width * level.height || !v.seen.every(k => { if (typeof k !== 'string' || !/^\d+,\d+$/.test(k)) return false; const [x, y] = k.split(',').map(Number); return integer(x, level.width - 1) && integer(y, level.height - 1) && k === x + ',' + y; }) || new Set(v.seen).size !== v.seen.length) return null;
     if (!Array.isArray(v.completed) || v.completed.length > levels.length || !v.completed.every((r, i) => object(r) && r.levelId === levels[i].id && tally(r.food, levels[i]) && r.score === tallyScore(r.food,levels[i]) && integer(r.turns) && r.turns > 0)) return null;
     const state = v as unknown as GameState;
+    if(state.npcTurn!==undefined&&(state.species!=='wolf'||!integer(state.npcTurn,state.turn)))return null;
+    if(state.species==='wolf'&&(state.trip?.version??0)>=15&&(state.npcTurn===undefined||state.npcTurn<Math.ceil(state.turn/2)||state.npcTurn>state.turn-Math.floor(state.turn/6)))return null;
     if(!validHunger(state)||!validEffects(state)||!validEncounterState(state,level))return null;
     if(state.dazed){const target=actor(state,state.dazed.id,state.dazed.actor);if(!target||!visibleAnimal(state,target)||squareDistance(target,state.mouse)>3)return null;}
     if (state.preyReturns !== undefined && (!['owl','fox','raccoon','bobcat'].includes(state.species??'') || !Array.isArray(state.preyReturns)
@@ -176,7 +178,7 @@ export function loadBest(storage: Store, species: Species = 'mouse', difficulty?
     if (!raw || !/^\d+$/.test(raw)) return 0;
     const n = Number(raw);
     return difficulty === undefined ? integer(n, MAX_SCORE) ? n : 0
-      : integer(n, Math.round(version >= 2 ? Math.max(directScoreCeiling(species, difficulty,6),directScoreCeiling(species, difficulty),directScoreCeiling(species,difficulty,14)) : 480 * scoreMultiplier(difficulty))) ? n : 0;
+      : integer(n, Math.round(version >= 2 ? Math.max(directScoreCeiling(species, difficulty,6),directScoreCeiling(species, difficulty),directScoreCeiling(species,difficulty,14),directScoreCeiling(species,difficulty,15)) : 480 * scoreMultiplier(difficulty))) ? n : 0;
   } catch { return 0; }
 }
 export function recordBest(storage: Store, state: GameState): number {

@@ -5,7 +5,7 @@ export type Tile = 'ground' | 'grass' | 'rock' | 'exit' | 'tree';
 export type Species = 'mouse' | 'snake' | 'squirrel' | 'fox' | 'owl' | 'rabbit' | 'raccoon' | 'deer' | 'bobcat' | 'hedgehog' | 'badger' | 'moose' | 'wolf' | 'bear';
 export type PredatorKind = 'snake' | 'raccoon' | 'fox' | 'owl' | 'wolf' | 'falcon' | 'badger' | 'bear';
 export type TreeKind = 'oak' | 'pine' | 'birch';
-export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit' | 'leaves' | 'earthworm' | 'caterpillar' | 'hedgehog' | 'twigs' | 'deer' | 'moose';
+export type FoodKind = 'berry' | 'seed' | 'beetle' | 'egg' | 'mouse' | 'lizard' | 'acorn' | 'mushroom' | 'squirrel' | 'snake' | 'shoots' | 'clover' | 'dandelion' | 'rabbit' | 'leaves' | 'earthworm' | 'caterpillar' | 'hedgehog' | 'twigs' | 'deer' | 'moose' | 'fox' | 'bobcat' | 'raccoon';
 export interface Ambusher {
   ambush?: { start:number; end:number; discovered:boolean };
   ambushReadyTurn?: number;
@@ -15,7 +15,7 @@ export interface AnimalEffects {
   curlUntil?: number; curlReadyTurn?: number; captureAfter?: number;
 }
 export interface Prey extends FacingPoint, Ambusher, AnimalEffects {
-  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit' | 'hedgehog' | 'deer' | 'moose';
+  id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit' | 'hedgehog' | 'deer' | 'moose' | 'fox' | 'bobcat' | 'raccoon';
   vaultRest?: number;
   boundRest?: boolean;
   climbed?: boolean;
@@ -66,11 +66,13 @@ export interface Level {
 }
 export type Status = 'playing' | 'caught' | 'between' | 'won' | 'home-hungry';
 export interface Hunger { reserve:number; entry:number; expense:number; overflow:number }
-export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number; earthworm?: number; caterpillar?: number; hedgehog?: number; twigs?: number; deer?:number; moose?:number }
+export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number; earthworm?: number; caterpillar?: number; hedgehog?: number; twigs?: number; deer?:number; moose?:number; fox?:number; bobcat?:number; raccoon?:number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number; hunger?:Hunger }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState extends AnimalEffects {
+  curlCharge?: number;
+  npcTurn?: number;
   hunger?: Hunger;
   deathCause?: 'starvation';
   dazeReadyTurn?: number;

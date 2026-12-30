@@ -1,3 +1,4 @@
+import { npcTurn } from './npc-cadence';
 import { distance, key, neighbors, passable, same, squareDistance, tileAt } from './geometry';
 import type { GameState, Level, Point, Snake } from './types';
 import type { SnakePlan } from './engine';
@@ -5,7 +6,7 @@ import type { SnakePlan } from './engine';
 type Sight = (level: Level, from: Point, to: Point) => boolean;
 export const predatorKind = (level: Level, id: string): 'fox' | 'owl' => level.snakes.find(s => s.id === id)?.kind === 'owl' ? 'owl' : 'fox';
 export function squirrelSees(state: GameState, snake: Snake, level: Level, sight: Sight): boolean {
-  if(state.hidden&&(!snake.lastSeen||!same(snake.lastSeen,state.mouse)))return false;
+  if(state.hidden&&(state.species==='snake'&&squareDistance(snake,state.mouse)>=3||!snake.lastSeen||!same(snake.lastSeen,state.mouse)))return false;
   if (predatorKind(level,snake.id) === 'owl') return squareDistance(snake,state.mouse) <= 4;
   if (state.climbed) return false;
   // A close pursuit does not expire behind a corner; trees explicitly break it.
@@ -35,7 +36,7 @@ export function planSquirrelPredators(state: GameState, level: Level, sight: Sig
     if (kind === 'fox' && state.climbed && same(patrol,state.mouse))
       patrol = definition.patrol[(animal.patrolIndex+1)%definition.patrol.length];
     const target = animal.id===ignorePlayerId ? patrol : seesMouse ? state.mouse : kind === 'fox' && state.climbed ? patrol : animal.lastSeen ?? patrol;
-    const resting = kind === 'owl' && (state.turn+1)%4 === 0;
+    const resting = kind === 'owl' && (npcTurn(state)+1)%4 === 0;
     const blocked = new Set([...animals.filter(s => s.id!==animal.id), ...level.exits,...state.competitors??[],...state.beetles,...(state.prey??[]),
       ...(kind === 'fox' && state.climbed ? [state.mouse] : [])].map(key));
     const to = resting ? null : woodlandStep(level,animal,target,blocked,kind === 'owl');

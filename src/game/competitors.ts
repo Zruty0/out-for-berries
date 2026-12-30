@@ -1,3 +1,4 @@
+import { npcTurn } from './npc-cadence';
 import { captureProtected, curled, unroll } from './thicket-effects';
 import { bearGrabbable, NPC_DIETS, predatorEats } from './encounter-rules';
 import { queueFoodReturn } from './food-return';
@@ -86,7 +87,7 @@ export function planCompetitors(state:GameState,level:Level,sight:Sight,reservat
     let foodTarget:string|undefined;
     let climbed=a.climbed,boundRest=false,vaultRest=Math.max(0,(a.vaultRest??0)-1),roamTarget=a.roamTarget;
     const ambush=kind==='snake'?planAmbush(state,level,a,foodsHere.filter(p=>p.kind==='mouse'),true):null;
-    const resting=kind==='snake'&&(state.turn+1)%2===0||['owl','raccoon'].includes(kind)&&(state.turn+1)%4===0;
+    const resting=kind==='snake'&&(npcTurn(state)+1)%2===0||['owl','raccoon'].includes(kind)&&(npcTurn(state)+1)%4===0;
     if(kind==='squirrel'&&a.climbed){if(!threat||threats.some(p=>npcKind(state,level,p.id)==='owl')||distracted)climbed=false;}
     else if(kind==='squirrel'&&threat&&tileAt(level,a)==='tree'&&!threats.some(p=>npcKind(state,level,p.id)==='owl'))climbed=true;
     else if(ambush){if(ambush.action==='strike'&&legal(ambush.target!))path.push(ambush.target!);}
@@ -112,7 +113,7 @@ export function planCompetitors(state:GameState,level:Level,sight:Sight,reservat
               const p={x,y};if(distance(a,p)>=4&&legal(p))candidates.push(p);
             }
             candidates.sort((p,q)=>(a.roamRecent??[]).filter(r=>same(r,p)).length-(a.roamRecent??[]).filter(r=>same(r,q)).length);
-            for(let n=0;n<candidates.length;n++){const p=candidates[(n+state.turn+index*17)%candidates.length];to=step(level,a,p,kind,blocked);if(to){roamTarget=p;break;}}
+            for(let n=0;n<candidates.length;n++){const p=candidates[(n+npcTurn(state)+index*17)%candidates.length];to=step(level,a,p,kind,blocked);if(to){roamTarget=p;break;}}
           }
         }
         if(to)path.push(to);

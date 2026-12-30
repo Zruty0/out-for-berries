@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { act,createEngine,newGame,levelOf,visibleTiles,key,FOOD_KINDS } from '../../src/game/engine';
 import { decodeSave,recordBest,unlockedLevel,loadStar,loadBest } from '../../src/game/storage';
-import { generatePlaytestTrip } from '../../src/game/playtest-generator';
-import { generateApexTrip,apexInventory } from '../../src/game/apex-generator';
+import { generateFollowupTrip,followupInventory } from '../../src/game/followup-generator';
+import { generateApexTrip } from '../../src/game/apex-generator';
 import { generateThicketTrip } from '../../src/game/thicket-generator';
 import { generatedLevels } from '../../src/game/generated';
 import { certifyApex } from '../../src/game/apex-certificate';
@@ -50,9 +50,9 @@ for(const species of ['wolf','bear']as const){
   }
  });
 }
-for(const n of [HUNGER_INITIAL,HUNGER_SATED,HUNGER_SATED-1,1])it('Wolf all legal diagonals at reserve '+n+'; exact hungry path collects both cells once',()=>{
+for(const n of [HUNGER_INITIAL,HUNGER_SATED,HUNGER_SATED-1,1])it('Wolf all legal diagonals at reserve '+n+'; one-cell step collects only its landing',()=>{
  const f=fixture();f.level.prey=[{id:'first',kind:'rabbit',x:6,y:6,boundRest:false},{id:'second',kind:'moose',x:7,y:7}];const s=reserve(f.start(),n),path=f.engine.wolfPath(s,1,1)!;
- expect(path).toHaveLength(n<HUNGER_SATED?2:1);const out=f.engine.act(s,{type:'move',dx:1,dy:1}).state;expect(out.mouse).toEqual(path.at(-1));expect(out.levelScore).toBe(n<HUNGER_SATED?135:45);expect(out.hunger!.expense).toBe(s.turn+1);expect(out.facing).toBe('right');conserved(out,f.level);
+ expect(path).toHaveLength(1);const out=f.engine.act(s,{type:'move',dx:1,dy:1}).state;expect(out.mouse).toEqual(path.at(-1));expect(out.levelScore).toBe(45);expect(out.hunger!.expense).toBe(s.turn+1);expect(out.facing).toBe('right');conserved(out,f.level);
 });
 for(const corner of ['rock','competitor','predator']as const)it('Wolf forbids '+corner+' corner cutting; Hungry stops at obstruction without jumping',()=>{
  const f=fixture();if(corner==='rock')f.level.tiles[5][6]='rock';else if(corner==='competitor')f.level.competitors=[{id:'block',kind:'wolf',x:6,y:5}];else f.level.snakes=[{id:'block',kind:'wolf',start:{x:6,y:5},patrol:[{x:6,y:5}]}];
@@ -88,7 +88,7 @@ it('Wolf sixth-turn rest cannot discharge an overlapping Bound/Vault recovery: p
  s=f.engine.act(s,{type:'wait'}).state;expect(s.prey![0].boundRest).toBe(false);expect(s.prey![1].vaultRest).toBe(2);
 });
 it('NPC Bear sees Tall3, rests every third action, Deer is prey, and old Wolf cadence is untouched',()=>{
- const f=fixture();f.level.snakes=[{id:'b',kind:'bear',start:{x:8,y:5},patrol:[{x:8,y:5},{x:1,y:1}]}];f.level.tiles[5][7]='rock';const s=f.start();s.species='deer';expect(f.engine.snakeSeesMouse(s,s.snakes[0])).toBe(true);s.turn=2;expect(f.engine.planSnakes(s)[0].resting).toBe(true);f.level.snakes[0].kind='wolf';expect(f.engine.snakeSeesMouse(s,s.snakes[0])).toBe(false);expect(f.engine.planSnakes(s)[0].resting).toBe(false);
+ const f=fixture();f.level.snakes=[{id:'b',kind:'bear',start:{x:8,y:5},patrol:[{x:8,y:5},{x:1,y:1}]}];f.level.tiles[5][7]='rock';const s=f.engine.newGame('deer');expect(f.engine.snakeSeesMouse(s,s.snakes[0])).toBe(true);s.turn=2;expect(f.engine.planSnakes(s)[0].resting).toBe(true);f.level.snakes[0].kind='wolf';expect(f.engine.snakeSeesMouse(s,s.snakes[0])).toBe(false);expect(f.engine.planSnakes(s)[0].resting).toBe(false);
 });
 it('NPC meals and three-turn returns preserve food identity without refilling hunger or score; player pickups never return',()=>{
  const s=newGame('bear',{version:13,difficulty:3,seeds}),l=levelOf(s),p=s.prey![0],h={...s.hunger!};expect(queueFoodReturn(s,p.id)).toBe(true);expect(s.foodReturns?.[0]).toMatchObject({id:p.id,readyTurn:3});expect(s.hunger).toEqual(h);expect(s.levelScore).toBe(0);
@@ -144,14 +144,14 @@ for(const species of oldModes)it(species+' frozen v12 maps survive v13; only cur
  const old=generateThicketTrip(species,9,seeds).map(m=>m.level);expect(generatedLevels(species,{version:12,difficulty:9,seeds})).toEqual(old);
  const next=generateApexTrip(species,9,seeds).map(m=>m.level);if(species!=='deer')expect(next).toEqual(old);else for(let i=0;i<3;i++){expect(next[i].tiles).toEqual(old[i].tiles);expect(next[i].food).toEqual(old[i].food);expect(next[i].snakes.map(p=>({...p,kind:'wolf'}))).toEqual(old[i].snakes);}
 });
-for(const species of ['wolf','bear']as const)for(const difficulty of [1,25,98])it(species+' v14 actual-engine Sated/survival certificate at level '+difficulty+' carries reserve, retries, receipts and conserved saves',()=>{
- const trip=prepareTrip({species,difficulty,baseSeed:835111,exclude:[]}),maps=generatePlaytestTrip(species,difficulty,trip.seeds),proof=certifyApex(maps,trip);expect(proof.status).toBe('survived');expect(trip.version).toBe(14);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
- let s=newGame(species,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(species,difficulty,14),7);
- for(const map of maps){expect(map.level.snakes).toEqual([]);const items=[...map.level.food,...map.level.prey!];expect(items.every(p=>NPC_DIETS[species].includes(p.kind))).toBe(true);const stock=apexInventory(species,map.level.width,map.level.height);for(const [kind,n] of Object.entries(stock))expect(items.filter(p=>p.kind===kind)).toHaveLength(n!);}
+for(const species of ['wolf','bear']as const)for(const difficulty of [1,25,98])it(species+' v15 actual-engine Sated/survival certificate at level '+difficulty+' carries reserve, retries, receipts and conserved saves',()=>{
+ const trip=prepareTrip({species,difficulty,baseSeed:835111,exclude:[]}),maps=generateFollowupTrip(species,difficulty,trip.seeds),proof=certifyApex(maps,trip);expect(proof.status).toBe('survived');expect(trip.version).toBe(15);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+ let s=newGame(species,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(species,difficulty,15),7);
+ for(const map of maps){expect(map.level.snakes).toEqual([]);const items=[...map.level.food,...map.level.prey!];expect(items.every(p=>NPC_DIETS[species].includes(p.kind))).toBe(true);const stock=followupInventory(species,map.level.width,map.level.height);for(const [kind,n] of Object.entries(stock))expect(items.filter(p=>p.kind===kind)).toHaveLength(n!);}
  for(const a of proof.actions){const old=s;s=act(s,a).state;if(a.type==='continue'){expect(s.hunger!.entry).toBe(old.hunger!.reserve);const retry=act({...s,status:'caught'},{type:'retry'}).state;expect(retry.hunger).toEqual(freshHunger(s.hunger!.entry));}expect(decodeSave(JSON.stringify(s)),JSON.stringify({a,turn:s.turn,h:s.hunger,status:s.status})).toEqual(s);conserved(s,levelOf(s));}
  expect(s.status).toBe('won');expect(validHunger(s)).toBe(true);if(species==='bear')expect(hungerLabel(s)).toBe('Sated');
  const result=settlement(s);expect(result.expense).toBe(s.completed.reduce((n,r)=>n+r.turns,0));expect(result.exact).toBe(result.grossExact-result.expense);
- const memory=new Map<string,string>(),store={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,species)).toBe(Math.min(98,difficulty+1));expect(loadBest(store,species,difficulty,14)).toBe(Math.max(0,Math.round(result.exact)));
+ const memory=new Map<string,string>(),store={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,species)).toBe(Math.min(98,difficulty+1));expect(loadBest(store,species,difficulty,15)).toBe(Math.max(0,Math.round(result.exact)));
  console.log('APEX witness',species,difficulty,JSON.stringify({turns:proof.turns,gross:result.raw,net:result.score,reserve:s.hunger!.reserve,star:completionStar(s),seeds:trip.seeds}));
 },120000);
 for(const grade of ['bronze','silver','gold']as const)it('Hungry Wolf reduces '+grade+' exactly one grade; zero-star victory advances without forging Bronze',()=>{

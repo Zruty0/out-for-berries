@@ -1,7 +1,9 @@
 import { expect,it } from 'vitest';
 import routes from '../../calibration/playtest-v14/hungry-start-75.json';
 import firstCandidate from '../../calibration/playtest-v14/candidate-3-4.json';
-import { act,newGame,wolfPath,visibleTiles,key } from '../../src/game/engine';
+import { createEngine,key } from '../../src/game/engine';
+// Immutable v14 witnesses retain their original movement/cadence, not current gameplay.
+const {act,newGame,wolfPath,visibleTiles}=createEngine(undefined,{historicalPlaytest:true});
 import { decodeSave } from '../../src/game/storage';
 import { hungerLabel } from '../../src/game/hunger';
 import { settlement } from '../../src/game/scoring';

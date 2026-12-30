@@ -28,7 +28,7 @@ describe('versioned Mouse squeeze terrain',()=>{
   // Independent seeds keep each bounded correctness check small; retain every fixture/assertion.
   for(const difficulty of [1,4,13,48,98])for(const baseSeed of [1,7,101])it(`Mouse level ${difficulty} seed ${baseSeed} prepares three connected maps with early and spread squeeze opportunities`,()=>{
       const trip=prepareTrip({species:'mouse',difficulty,baseSeed,exclude:[]}),maps=generateSqueezeWoodlandTrip('mouse',difficulty,trip.seeds),old=generateCurrentWoodlandTrip('mouse',difficulty,trip.seeds);
-      expect(trip.version).toBe(14);expect(validTrip(trip)).toBe(true);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+      expect(trip.version).toBe(15);expect(validTrip(trip)).toBe(true);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
       for(const [i,map] of maps.entries()){
         const level=map.level,before=old[i].level,gaps=squeezeGaps(level),dist=groundDistances(level),previous=groundDistances(before);
         expect(gaps.filter(g=>dist.has(key(g.a))&&dist.has(key(g.b))).length).toBeGreaterThanOrEqual(squeezeGapCount(level));

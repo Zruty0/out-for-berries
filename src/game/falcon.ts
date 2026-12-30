@@ -32,7 +32,7 @@ export function falconCaptures(level:Level,path:readonly Point[],heading:Point,p
   return [];
 }
 export function falconSees(state:GameState,animal:Snake,level:Level):boolean{
-  return !falconSheltered(level,{...state.mouse,species:state.species,climbed:state.climbed})&&(!state.hidden||!!animal.lastSeen&&same(animal.lastSeen,state.mouse))&&squareDistance(animal,state.mouse)<=4;
+  return !falconSheltered(level,{...state.mouse,species:state.species,climbed:state.climbed})&&(!state.hidden||!(state.species==='snake'&&squareDistance(animal,state.mouse)>=3)&&!!animal.lastSeen&&same(animal.lastSeen,state.mouse))&&squareDistance(animal,state.mouse)<=4;
 }
 function route(from:Point,steps:readonly Point[]):Point[]{
   let p=from;return steps.map(d=>{p={x:p.x+d.x,y:p.y+d.y};return p;});

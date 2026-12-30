@@ -28,15 +28,17 @@ function conserved(s:GameState,l:Level){
  const actors=[...s.snakes,...s.prey??[],...s.beetles,...s.competitors??[]];expect(new Set(actors.map(key)).size).toBe(actors.length);
  if(s.status!=='caught')expect(actors.some(p=>key(p)===key(s.mouse))).toBe(false);
 }
-it('Curl covers activation plus five accepted turns, then one ordinary opportunity; invalid actions and previews cannot refresh it',()=>{
+it('Curl protects six resolutions, exposes its zero endpoint, and recovers only after uncurling',()=>{
  const f=fixture();f.predator();let s=f.start();expect(f.engine.act(s,{type:'wait'}).state.status).toBe('caught');
- const before=s;s=f.engine.act(s,{type:'curl'}).state;expect(s).toMatchObject({turn:1,status:'playing',curlUntil:6,curlReadyTurn:7});expect(soundForAction(before,s,{type:'curl'})).toBeNull();
+ const before=s;s=f.engine.act(s,{type:'curl'}).state;expect(s).toMatchObject({turn:1,status:'playing',curlUntil:6,curlCharge:0});expect(soundForAction(before,s,{type:'curl'})).toBeNull();
  for(const a of [{type:'curl'},{type:'move',dx:1,dy:0},{type:'hide'},{type:'climb'},{type:'daze',actor:'predator',id:'hunter'}] as Action[])expect(f.engine.act(s,a)).toEqual({state:s,accepted:false});
  expect(f.engine.planSnakes(s)[0].to).toBeNull();expect(f.engine.planSnakes(structuredClone(s))).toEqual(f.engine.planSnakes(s));
  s=f.engine.act(s,{type:'wait'}).state;expect(s).toMatchObject({turn:2,status:'playing'});expect(curled(s,s.turn)).toBe(true);
  for(let turn=3;turn<=6;turn++){s=f.engine.act(s,{type:'wait'}).state;expect(s).toMatchObject({turn,status:'playing'});expect(curled(s,s.turn)).toBe(turn<6);}expect(curled(s,s.turn)).toBe(false);expect(canCurl(s)).toBe(false);
  expect(f.engine.act(s,{type:'wait'}).state.status).toBe('caught');
- s=f.engine.act(s,{type:'move',dx:1,dy:0}).state;expect(s.status).toBe('playing');expect(canCurl(s)).toBe(true);expect(s.turn).toBe(7);
+ expect(f.engine.act(s,{type:'move',dx:1,dy:0}).accepted).toBe(false);
+ // The exposed zero endpoint is not another protected turn or a free recharge.
+ expect(f.engine.act(s,{type:'unroll'}).state.status).toBe('caught');
 });
 for(const species of modes)it(species+' inherits pre-action visibility capture safety, not a persistent grace flag',()=>{
  const f=fixture(species);f.predator(species==='hedgehog'?'fox':'wolf',7,3);let s=f.start();

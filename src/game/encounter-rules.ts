@@ -21,7 +21,7 @@ export const COMPETITOR_POOLS: Record<Species, Weighted<Species>> = {
   bobcat:[['fox',45],['owl',30],['bobcat',25]],
 };
 export const NPC_DIETS: Record<Species, readonly FoodKind[]> = {
-  wolf:['rabbit','deer','moose'], bear:['berry','acorn','mushroom','rabbit','deer'],
+  wolf:['rabbit','deer','moose','fox','bobcat','raccoon','squirrel'], bear:['berry','acorn','mushroom','rabbit','deer','squirrel','raccoon','fox','bobcat'],
   hedgehog:['beetle','earthworm','caterpillar'], badger:['earthworm','beetle','berry','mouse','hedgehog'], moose:['shoots','leaves','twigs'],
   mouse:['berry','seed','beetle'], snake:['egg','mouse','lizard'], squirrel:['acorn','berry','mushroom'],
   rabbit:['shoots','clover','dandelion'], deer:['shoots','clover','leaves'],
@@ -29,7 +29,7 @@ export const NPC_DIETS: Record<Species, readonly FoodKind[]> = {
   raccoon:['berry','egg','beetle','mouse','snake'], bobcat:['mouse','squirrel','rabbit'],
 };
 /** Adjacent Bear reach is deliberately an allowlist, never every present/future animal. */
-export const bearGrabbable=(kind:string):boolean=>['berry','acorn','mushroom','rabbit'].includes(kind);
+export const bearGrabbable=(kind:string):boolean=>['berry','acorn','mushroom','rabbit','squirrel'].includes(kind);
 const QUARRY: Record<PredatorKind, readonly string[]> = {
   bear:['rabbit','deer'],
   badger:['mouse','hedgehog'],

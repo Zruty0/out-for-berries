@@ -10,7 +10,7 @@ export const hungerProfile=(s:GameState)=>currentHunger(s)
   ?{initial:75,capacity:200,sated:100,drain:3}
   :{initial:HUNGER_INITIAL,capacity:HUNGER_CAPACITY,sated:HUNGER_SATED,drain:1};
 export const NUTRITION:Record<'wolf'|'bear',Partial<Record<FoodKind,number>>>={
-  wolf:{rabbit:35,deer:55,moose:75},bear:{berry:4,acorn:4,mushroom:8,rabbit:25,deer:45},
+  wolf:{rabbit:35,deer:55,moose:75,fox:35,bobcat:45,raccoon:35,squirrel:25},bear:{berry:4,acorn:4,mushroom:8,rabbit:25,deer:45,squirrel:20,raccoon:35,fox:35,bobcat:45},
 };
 export const nutrition=(s:GameState,kind:FoodKind,raw:number):number=>currentHunger(s)?NUTRITION[s.species as 'wolf'|'bear']?.[kind]??0:raw;
 const nutritionTally=(s:GameState,t:Tally)=>Object.entries(NUTRITION[s.species as 'wolf'|'bear']).reduce((n,[k,v])=>n+(t[k as FoodKind]??0)*v!,0);

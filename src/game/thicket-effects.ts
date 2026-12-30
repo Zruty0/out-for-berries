@@ -2,13 +2,17 @@ import { distance, neighbors, passable, same, tileAt } from './geometry';
 import type { ActorRole, AnimalEffects, GameState, Level, Point } from './types';
 
 export const curled=(a:AnimalEffects,turn:number):boolean=>(a.curlUntil??-1)>turn;
-export const canCurl=(state:GameState):boolean=>state.species==='hedgehog'&&state.status==='playing'&&!curled(state,state.turn)&&state.turn>=(state.curlReadyTurn??0);
+/** The zero endpoint remains visible until the next accepted action; protection is still exclusive. */
+export const playerCurled=(s:GameState):boolean=>s.species==='hedgehog'&&(s.curlUntil??-1)>=s.turn;
+export const curlCharge=(s:GameState):number=>playerCurled(s)?0:s.curlCharge??Math.max(0,Math.min(3,3-((s.curlReadyTurn??s.turn)-s.turn)));
+export const canCurl=(state:GameState):boolean=>state.species==='hedgehog'&&state.status==='playing'&&!playerCurled(state)&&curlCharge(state)===3;
 export const stunned=(a:AnimalEffects,turn:number):boolean=>(a.stunUntil??-1)>turn;
 export const canStun=(a:AnimalEffects,turn:number):boolean=>turn>=(a.recoverUntil??0);
 export const captureProtected=(a:AnimalEffects,turn:number):boolean=>curled(a,turn)||turn<(a.captureAfter??0);
 export function startCurl(a:AnimalEffects,turn:number):void {a.curlUntil=turn+6;a.curlReadyTurn=turn+7;}
 export function unroll(a:AnimalEffects,turn:number):void {
   delete a.curlUntil;a.curlReadyTurn=Math.max(a.curlReadyTurn??0,turn+1);a.captureAfter=turn+1;
+  if('species'in a&&a.species==='hedgehog'){(a as GameState).curlCharge=0;delete a.curlReadyTurn;}
 }
 export function stun(a:AnimalEffects,turn:number,daze=false,legacyUnroll=false):void {
   a.stunUntil=turn+1;a.recoverUntil=turn+2;
@@ -30,7 +34,7 @@ export function beforeDaze(state:GameState):GameState {
 }
 export function expireEffects(state:GameState):void {
   for(const a of [state,...state.snakes,...state.prey??[],...state.beetles,...state.competitors??[]]){
-    for(const field of ['stunUntil','recoverUntil','fearUntil','curlUntil','curlReadyTurn','captureAfter'] as const)if(a[field]!==undefined&&a[field]!<=state.turn)delete a[field];
+    for(const field of ['stunUntil','recoverUntil','fearUntil','curlUntil','curlReadyTurn','captureAfter'] as const)if(a[field]!==undefined&&(a===state&&field==='curlUntil'&&state.curlCharge!==undefined?a[field]!<state.turn:a[field]!<=state.turn))delete a[field];
     if(a.dazeHitTurn!==undefined&&a.dazeHitTurn+4<state.turn)delete a.dazeHitTurn;
   }
   if(state.dazeReadyTurn!==undefined&&state.dazeReadyTurn<=state.turn)delete state.dazeReadyTurn;
@@ -45,13 +49,15 @@ export function fearStep(state:GameState,level:Level,a:Point):Point|null {
 /** Bounded saved windows; effects are only produced in the v12 modes. */
 export function validEffects(state:GameState):boolean {
   const integer=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+  if(state.species==='hedgehog'&&(state.trip?.version??0)>=15&&state.curlCharge===undefined)return false;
+  if(state.curlCharge!==undefined&&(state.species!=='hedgehog'||!integer(state.curlCharge)||state.curlCharge>3||state.curlUntil!==undefined&&state.curlCharge!==0))return false;
   const actors=[{a:state,kind:state.species,player:true},...state.snakes.map(a=>({a,kind:'predator',player:false})),...(state.prey??[]).map(a=>({a,kind:a.kind,player:false})),...state.beetles.map(a=>({a,kind:'beetle',player:false})),...(state.competitors??[]).map(a=>({a,kind:a.kind,player:false}))];
   for(const {a,kind,player} of actors){
     for(const field of ['stunUntil','recoverUntil','dazeHitTurn','fearUntil','curlUntil','curlReadyTurn','captureAfter'] as const){
       const n=a[field];if(n===undefined)continue;
       if(!integer(n)||(state.trip?.version??0)<12)return false;
       if(field==='curlUntil'||field==='curlReadyTurn'||field==='captureAfter'){
-        if(kind!=='hedgehog'||n<=state.turn||n>state.turn+(field==='curlReadyTurn'?7:field==='curlUntil'?6:1))return false;
+        if(kind!=='hedgehog'||(player&&field==='curlUntil'&&state.curlCharge!==undefined?n<state.turn:n<=state.turn)||n>state.turn+(field==='curlReadyTurn'?7:field==='curlUntil'?6:1))return false;
       }else{
         if(player||!['badger','moose'].includes(state.species??''))return false;
         if(field==='dazeHitTurn'){if(state.species!=='badger'||n>state.turn||n+4<state.turn)return false;}
@@ -60,7 +66,7 @@ export function validEffects(state:GameState):boolean {
       }
     }
     if(a.stunUntil!==undefined&&a.recoverUntil!==a.stunUntil+1)return false;
-    if(a.curlUntil!==undefined&&(a.curlReadyTurn??0)<a.curlUntil+1)return false;
+    if(a.curlUntil!==undefined&&!(player&&state.curlCharge!==undefined)&&(a.curlReadyTurn??0)<a.curlUntil+1)return false;
   }
   const pending=state.dazeReadyTurn===state.turn+2;
   if(pending!==!!state.dazed)return false;

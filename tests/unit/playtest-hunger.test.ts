@@ -1,6 +1,6 @@
 import routes from '../../calibration/playtest-v14/hungry-start-75.json' with {type:'json'};
 import { expect,it } from 'vitest';
-import { act,newGame,levelOf,visibleTiles } from '../../src/game/engine';
+import { createEngine,act,newGame,levelOf,visibleTiles } from '../../src/game/engine';
 import { decodeSave } from '../../src/game/storage';
 import { freshHunger,hungerProfile,hungerLabel,hungerGauge,NUTRITION,refill,validHunger } from '../../src/game/hunger';
 import { apexScene } from '../apex-scenes';
@@ -40,6 +40,7 @@ for(const species of ['wolf','bear']as const)it(species+' empty is immediate eve
  const end=act(low,{type:'move',dx:exit.x-near.x,dy:exit.y-near.y}).state;expect(end.deathCause).toBe('starvation');expect(end.completed).toEqual([]);
 });
 for(const proof of routes.results)it(proof.species+' Hungry-start fixed route at level '+proof.trip.difficulty+' replays with valid reserve and receipts',()=>{
+ const {act,newGame}=createEngine(undefined,{historicalPlaytest:true});
  const species=proof.species as 'wolf'|'bear';let s=newGame(species,proof.trip as GeneratedTrip);
  expect(proof.profile.initial).toBe(75);expect(s.hunger!.reserve).toBe(75);expect(hungerLabel(s)).toBe('Hungry');
  for(const action of proof.actions){const next=act(s,action as Action);expect(next.accepted).toBe(true);s=next.state;}

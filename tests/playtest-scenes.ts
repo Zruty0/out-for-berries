@@ -1,5 +1,5 @@
 import { apexScene } from './apex-scenes';
-import { act,key,levelOf,newGame,visibleTiles,wolfPath } from '../src/game/engine';
+import { createEngine,act,key,levelOf,visibleTiles,wolfPath } from '../src/game/engine';
 import { freshHunger,hungerLabel } from '../src/game/hunger';
 import { reachableFoodCells } from '../src/game/food-return';
 import { decodeSave } from '../src/game/storage';
@@ -11,8 +11,9 @@ export function playtestApexScene(species:'wolf'|'bear',reserve=75){
 }
 export function playtestEnding(species:'wolf'|'bear',hungry=false){
  const proof=routes.results.find(r=>r.species===species&&r.trip.difficulty===1)!;
- let s=newGame(species,proof.trip as GeneratedTrip);const last=proof.actions.at(-1)! as Action;
- for(const a of proof.actions.slice(0,-1))s=act(s,a as Action).state;
+ const historical=createEngine(undefined,{historicalPlaytest:true});
+ let s=historical.newGame(species,proof.trip as GeneratedTrip);const last=proof.actions.at(-1)! as Action;
+ for(const a of proof.actions.slice(0,-1))s=historical.act(s,a as Action).state;
  if(hungry){for(let n=0;n<70&&hungerLabel(act(s,last).state)!=='Hungry';n++)s=act(s,{type:'wait'}).state;}
  const end=act(s,last).state;if(!decodeSave(JSON.stringify(end)))throw Error('Invalid v14 ending');return {before:s,action:last,state:end};
 }

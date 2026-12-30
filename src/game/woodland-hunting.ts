@@ -1,3 +1,4 @@
+import { npcTurn } from './npc-cadence';
 import { foodThreat } from './competitors';
 import { interiorRock, onRock } from './rock-rules';
 import { planAmbush } from './snake-ambush';
@@ -13,7 +14,7 @@ export function huntPreySees(state:GameState,prey:Prey,level:Level,sight:Sight):
   if(prey.kind==='squirrel'&&prey.climbed)return squareDistance(prey,state.mouse)<=5;
   return squareDistance(prey,state.mouse)<=(prey.kind==='deer'||prey.kind==='moose'?3:2) && sight(level,prey,state.mouse,prey.kind==='deer'||prey.kind==='moose');
 }
-export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predators:SnakePlan[],ignorePlayerId?:string):PreyPlan[]{
+export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predators:SnakePlan[],ignorePlayerId?:string,legacyWolf=false):PreyPlan[]{
   const animals:(Omit<Prey,'kind'>&{kind:Prey['kind']|'beetle'})[]=structuredClone(state.prey??[]).sort((a,b)=>Number(b.kind==='snake')-Number(a.kind==='snake'));
   animals.push(...state.beetles.map(p=>({...p,kind:'beetle' as const})));
   const plans:PreyPlan[]=[],claimed=new Set<string>();
@@ -22,7 +23,7 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
     const otherThreat=foodThreat(state,level,p,sight),fleeTarget=otherThreat??(seesPlayer?state.mouse:undefined);
     // Wolf's sixth-turn rest is ADDITIONAL to a pending post-special recovery.
     // Consuming both together would let a repeatedly bounding Rabbit tie Wolf's speed.
-    const pursuitRest=state.species==='wolf'&&(state.turn+1)%6===0;
+    const pursuitRest=legacyWolf&&state.species==='wolf'&&(npcTurn(state)+1)%6===0;
     if(state.species==='wolf'&&(pursuitRest||p.kind==='rabbit'&&p.boundRest||p.kind==='deer'&&p.vaultRest===3)){
       plans.push({id:p.id,kind:p.kind,from,to:null,path:[],seesPlayer,resting:true,...(p.kind==='rabbit'?{boundRest:pursuitRest&&!!p.boundRest}:p.kind==='deer'?{vaultRest:pursuitRest&&p.vaultRest===3?3:Math.max(0,(p.vaultRest??0)-1)}:{})});continue;
     }
@@ -35,7 +36,7 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
         if(interiorRock(level,over)&&!blocked.has(key(over))&&legal(end))routes.push([end]);
       }
       if(fleeTarget)routes.sort((a,b)=>distance(b[0],fleeTarget)-distance(a[0],fleeTarget));
-      const route=fleeTarget?routes[0]:routes[(state.turn+i)%routes.length];
+      const route=fleeTarget?routes[0]:routes[(npcTurn(state)+i)%routes.length];
       if(route&&(!fleeTarget||distance(route[0],fleeTarget)>distance(p,fleeTarget)))path.push(...route);
       const vaultRest=path.length&&distance(p,path[0])===2?3:Math.max(0,(p.vaultRest??0)-1);
       plans.push({id:p.id,kind:p.kind,from,to:path[0]??null,path,seesPlayer,resting:!path.length,vaultRest});
@@ -53,7 +54,7 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
       }
       if(!path.length&&options.length){
         if(fleeTarget)options.sort((a,b)=>distance(b,fleeTarget)-distance(a,fleeTarget));
-        const to=fleeTarget?options[0]:options[(state.turn+i)%options.length];
+        const to=fleeTarget?options[0]:options[(npcTurn(state)+i)%options.length];
         if(!fleeTarget||distance(to,fleeTarget)>distance(p,fleeTarget))path.push(to);
       }
       plans.push({id:p.id,kind:p.kind,from,to:path.at(-1)??null,path,seesPlayer,resting:!path.length,boundRest});
@@ -66,12 +67,12 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
       let to:Point|null=null;
       if(ambush?.action==='strike'){
         if(![...animals.filter(q=>q.id!==p.id&&q.id!==ambush.victimId),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].some(q=>key(q)===key(ambush.target!))){to=ambush.target!;claimed.add(ambush.victimId!);}
-      }else if(!ambush&&(state.turn+1)%2===1){
+      }else if(!ambush&&(npcTurn(state)+1)%2===1){
         const options=neighbors(p).filter(q=>passable(level,q)&&!blocked.has(key(q)));
         const target=[...food].sort((a,b)=>distance(p,a)-distance(p,b))[0];
         if(seesPlayer)options.sort((a,b)=>distance(b,state.mouse)-distance(a,state.mouse));
         else if(target)options.sort((a,b)=>distance(a,target)-distance(b,target));
-        to=options.length?seesPlayer||target?options[0]:options[(state.turn+i)%options.length]:null;
+        to=options.length?seesPlayer||target?options[0]:options[(npcTurn(state)+i)%options.length]:null;
         if(to&&seesPlayer&&distance(to,state.mouse)<=distance(p,state.mouse))to=null;
       }
       plans.push({id:p.id,kind:p.kind,from,to,path:to?[to]:[],seesPlayer,resting:!to,...(ambush?{ambush}:{})});
@@ -82,15 +83,15 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
     let climbed=p.climbed;
     if(p.kind==='squirrel'&&p.climbed){
       if(onRock(state,level)&&!otherThreat || p.id===ignorePlayerId || otherThreat?.kind==='owl' || state.species==='owl'&&seesPlayer || squareDistance(p,state.mouse)>5&&!otherThreat)climbed=false;
-    }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&((state.species==='fox'||state.species==='bobcat')&&seesPlayer || otherThreat&&otherThreat.kind!=='owl' || !seesPlayer&&(state.turn+i)%7===0))climbed=true;
+    }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&((['fox','bobcat','wolf','bear'].includes(state.species??''))&&seesPlayer || otherThreat&&otherThreat.kind!=='owl' || !seesPlayer&&(npcTurn(state)+i)%7===0))climbed=true;
     else{
       const blocked=new Set([...animals.filter(a=>a.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(a=>a.to?[a.to]:[]),...level.exits,state.mouse].map(key));
-      const moves=p.kind==='beetle'?((state.turn+1)%2===0?0:1):p.kind==='lizard'?((state.turn+1)%3===0?0:1):state.species==='owl'&&(state.turn+1)%4===0?2:1;
+      const moves=p.kind==='beetle'?((npcTurn(state)+1)%2===0?0:1):p.kind==='lizard'?((npcTurn(state)+1)%3===0?0:1):state.species==='owl'&&(npcTurn(state)+1)%4===0?2:1;
       for(let n=0;n<moves;n++){
         const options=neighbors(p).filter(q=>passable(level,q)&&!blocked.has(key(q)));
         if(!options.length)break;
         if(fleeFrom)options.sort((a,b)=>distance(b,fleeFrom)-distance(a,fleeFrom));
-        const to=fleeFrom?options[0]:options[(state.turn+i+n)%options.length];
+        const to=fleeFrom?options[0]:options[(npcTurn(state)+i+n)%options.length];
         if(fleeFrom&&distance(to,fleeFrom)<=distance(p,fleeFrom))break;
         path.push(to);p.x=to.x;p.y=to.y;
       }

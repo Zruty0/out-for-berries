@@ -39,7 +39,7 @@ for(const animal of species)it(animal+' v8 preserves v7 terrain, inventory total
 // not a desktop-speed latency assertion. Keep all seeds, actions, save checks and ceilings.
 for(const animal of species)for(const difficulty of [1,10,98])it(animal+' current wildlife certified journey, replay/save/ceiling through '+(difficulty+2),()=>{
   const trip=prepareTrip({species:animal,difficulty,baseSeed:734111,exclude:[]}),maps=generateEncounterTrip(animal,difficulty,trip.seeds),proof=certifyTrip(maps,trip);
-  expect(trip.version).toBe(14);expect(proof.status).toBe('survived');let s=newGame(animal,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(animal,difficulty),7);
+  expect(trip.version).toBe(15);expect(proof.status).toBe('survived');let s=newGame(animal,trip);expect(maximumScore(s)).toBeCloseTo(directScoreCeiling(animal,difficulty),7);
   for(const a of proof.actions){const next=act(s,a);expect(next.accepted).toBe(true);s=next.state;expect(decodeSave(JSON.stringify(s))).toEqual(s);}
   expect(s.status).toBe('won');expect(rawCollected(s)).toBe(s.completed.reduce((n,r)=>n+r.score,0));expect(completionStar(s)).not.toBeNull();
 },difficulty===98?60000:30000);
