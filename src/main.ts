@@ -14,7 +14,7 @@ import { completionStar, formatScore, starGlyphs, starLabel } from './game/award
 import { FreshTrips } from './fresh-trips';
 import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './game/generated';
 
-import { hungerLabel, hungrySpecies } from './game/hunger';
+import { hungerGauge, hungerLabel, hungrySpecies } from './game/hunger';
 import { wolfPath } from './game/engine';
 import { drawWolf, drawBear } from './render';
 
@@ -161,7 +161,7 @@ function renderPlaying(): void {
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
-    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -177,7 +177,14 @@ function updatePlaying(): void {
   $('#score').textContent = formatScore(totalScore(state));
   $('#turn').textContent = String(state.turn);
   $('#exit-direction').textContent = exitHint(state);
-  $('#cover').textContent = state.hunger?hungerLabel(state)+' · '+state.hunger.reserve:curled(state,state.turn)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
+  $('#cover').hidden=!!state.hunger;
+  if(state.hunger){
+    const gauge=$('#hunger'),value=hungerGauge(state),label=hungerLabel(state);
+    gauge.setAttribute('aria-valuenow',String(Math.round(value*100)/100));gauge.setAttribute('aria-valuetext',label);gauge.dataset.hunger=label;
+    gauge.querySelector('.hunger-state')!.textContent=label;
+    $<HTMLElement>('.hunger-fill').style.width=(value/2)+'%';
+  }
+  $('#cover').textContent = state.hunger?'':curled(state,state.turn)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
   $('#message').textContent = state.message;
   $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {

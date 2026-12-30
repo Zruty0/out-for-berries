@@ -32,6 +32,9 @@ All six fixed seeds835111/835222/835333 at levels1/25/98 per species are retaine
 
 These are omniscient, finite actual-engine food/escape witnesses, **not human calibration, difficulty ordering or full-clear guarantees**. Every measured outcome is retained. Food search can still fail/starve; generation rejects uncertified candidates without altering them.
 
+## Bottom gauge
+Wolf/Bear show a compact accessible meter immediately beside Wait, with a midpoint tick, status label and Hungry hatching. No duplicated header reserve or numeric threshold/cap explanation. V14 uses reserve directly on0..200. For legacy v13 display only, reserve0..120 maps linearly to0..100 and120..480 to100..200; `aria-valuenow` is normalized to two decimals while saved reserve, receipts and score remain untouched. Gauge redraw/reload is purely presentational.
+
 ## Current behavior (all supported trips)
 - Player Daze unroll immediately exposes legal capture; exact old pending journals migrate without losing unrelated commitments.
 - Charge stuns during impact AND the next accepted action, followed by a normal opportunity before re-stun.
