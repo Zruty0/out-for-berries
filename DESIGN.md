@@ -9,7 +9,11 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Optional risky foraging for high scores in older modes; Wolf/Bear hunger is the explicit survival-feeding exception.
 
-## Current v16 follow-up
+## Current v17 Falcon
+
+FALCON.md defines the fifteenth playable animal: momentum-constrained one/two-segment flights, legal slowing/stopping, path capture precedence and destination-only conditional arc, protected prey, optional zero-turn previews and strict saved heading. No hunger; five prey foods, Bobcat competitors, no invented predators. Existing14 animals delegate exact v16 generation; no historical changes or starter/unlock implementation.
+
+## Retained v16 follow-up
 
 Bear swaps half the smaller fleeing-prey slots for forage: same item count/positions, all Deer retained, roughly64% stationary food. Per-item scores/nutrition unchanged; Gold still needs big game. Other animals and historical inventories remain frozen. Adjacent diagonal sight also works beside one tree plus ground/grass, never farther or through a tree/rock corner. Save migration reveals only these new peeks. See PLAYTEST-V16.md.
 
