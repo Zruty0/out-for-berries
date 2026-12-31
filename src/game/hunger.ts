@@ -1,3 +1,4 @@
+import { completionStar } from './awards';
 import type { FoodKind, GameState, Hunger, Species, Tally } from './types';
 
 // Frozen v13 constants; custom offline catalogs without a trip also retain this profile.
@@ -55,8 +56,9 @@ export function validHunger(s:GameState):boolean {
   if(!ledger(s,s.hunger,entry,s.levelScore,s.tally,s.turn))return false;
   if((s.hunger!.reserve===0)!==(s.status==='caught'&&s.deathCause==='starvation'))return false;
   if(s.deathCause!==undefined&&s.deathCause!=='starvation')return false;
-  if(s.status==='home-hungry'&&(s.species!=='bear'||hungerLabel(s)!=='Hungry'))return false;
-  if(s.status==='won'&&s.species==='bear'&&hungerLabel(s)!=='Sated')return false;
+  const hungry=hungerLabel(s)==='Hungry',wolfWithoutAward=s.species==='wolf'&&hungry&&!completionStar({...s,status:'won'});
+  if(s.status==='home-hungry'&&(!hungry||s.species!=='bear'&&!wolfWithoutAward))return false;
+  if(s.status==='won'&&(s.species==='bear'&&hungry||wolfWithoutAward))return false;
   if(s.status==='between'||s.status==='won'||s.status==='home-hungry')return JSON.stringify(s.completed.at(-1)?.hunger)===JSON.stringify(s.hunger);
   return true;
 }

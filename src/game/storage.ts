@@ -12,7 +12,7 @@ import type { GameState, Level, Point, Species, Star, Tally } from './types';
 import { MAX_TRIP_LEVEL, validTrip } from './generated';
 import { foodValue } from '../calibration/generator';
 import { directScoreCeiling, scoreMultiplier } from './scoring';
-import { completionStar, starRank } from './awards';
+import { completionStar, isVictory, starRank } from './awards';
 
 export const SAVE_KEY = 'out-for-berries:run:v1';
 export const BEST_KEY = 'out-for-berries:best:v1';
@@ -192,7 +192,7 @@ export function loadBest(storage: Store, species: Species = 'mouse', difficulty?
 }
 export function recordBest(storage: Store, state: GameState): number {
   const previous = loadBest(storage, state.species, state.trip?.difficulty, state.trip?.version);
-  if (state.status !== 'won') return previous;
+  if (!isVictory(state)) return previous;
   const best = Math.max(previous, totalScore(state));
   const species = state.species ?? 'mouse', star = completionStar(state);
   rememberCompletion(storage,species,state.trip?.difficulty??1);

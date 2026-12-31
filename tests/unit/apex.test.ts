@@ -46,7 +46,7 @@ for(const species of ['wolf','bear']as const){
  });
  it(species+' exits never block Hungry; Empty on exit loses before receipt and can retry',()=>{
   const f=fixture(species);for(const n of [1,2,HUNGER_SATED,HUNGER_SATED+1]){const s=reserve(f.start(),n);s.mouse={x:5,y:1};const next=f.engine.act(s,{type:'move',dx:0,dy:-1}).state;
-   expect(next.status).toBe(n===1?'caught':species==='bear'&&n<=HUNGER_SATED?'home-hungry':'won');expect(next.completed).toHaveLength(n===1?0:1);expect(next.hunger!.reserve).toBe(n-1);
+   expect(next.status).toBe(n===1?'caught':n<=HUNGER_SATED?'home-hungry':'won');expect(next.completed).toHaveLength(n===1?0:1);expect(next.hunger!.reserve).toBe(n-1);
   }
  });
 }
@@ -96,7 +96,7 @@ it('NPC meals and three-turn returns preserve food identity without refilling hu
 });
 it('supplied Bear original is preserved intact',()=>{expect(createHash('sha256').update(readFileSync('public/sprites/bear.webp')).digest('hex')).toBe('e1da632c2ecbc81eb2cf63adc089e50e7c209cca75370844ab0d22c16c1e5bab');});
 for(const species of ['wolf','bear']as const)for(const hungry of [false,true])it(species+' real saved '+(hungry?'Hungry':'Sated')+' ending validates receipts and rejects corrupt carry',()=>{
- const {state:s}=apexEnding(species,hungry);expect(s.status).toBe(species==='bear'&&hungry?'home-hungry':'won');expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const {state:s}=apexEnding(species,hungry);expect(s.status).toBe(hungry?'home-hungry':'won');expect(decodeSave(JSON.stringify(s))).toEqual(s);
  const broken=structuredClone(s);broken.completed[0].hunger!.reserve--;expect(decodeSave(JSON.stringify(broken))).toBeNull();
  const wrong=structuredClone(s);wrong.status=wrong.status==='won'?'home-hungry':'won';
  if(species==='wolf'||hungry)expect(decodeSave(JSON.stringify(wrong))).toBeNull();
@@ -154,11 +154,11 @@ for(const species of ['wolf','bear']as const)for(const difficulty of [1,25,98])i
  const memory=new Map<string,string>(),store={getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>{memory.set(k,v);},removeItem:(k:string)=>{memory.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,species)).toBe(Math.min(98,difficulty+1));expect(loadBest(store,species,difficulty,16)).toBe(Math.max(0,Math.round(result.exact)));
  console.log('APEX witness',species,difficulty,JSON.stringify({turns:proof.turns,gross:result.raw,net:result.score,reserve:s.hunger!.reserve,star:completionStar(s),seeds:trip.seeds}));
 },120000);
-for(const grade of ['bronze','silver','gold']as const)it('Hungry Wolf reduces '+grade+' exactly one grade; zero-star victory advances without forging Bronze',()=>{
+for(const grade of ['bronze','silver','gold']as const)it('Hungry Wolf reduces '+grade+' exactly one grade; zero-star finish grants neither victory nor advancement',()=>{
  const s=newGame('wolf',{version:13,difficulty:1,seeds});s.status='won';s.hunger!.reserve=119;const fraction=grade==='gold'?1:grade==='silver'?.6:0;
  s.completed=generatedLevels('wolf',s.trip!).map(l=>({levelId:l.id,food:{berry:0,seed:0,beetle:0},score:l.prey!.reduce((n,p)=>n+(p.kind==='rabbit'?45:p.kind==='deer'?60:90),0)*fraction,turns:1,hunger:{entry:360,reserve:119,expense:500,overflow:0}}));
  expect(completionStar(s)).toBe(grade==='gold'?'silver':grade==='silver'?'bronze':null);
- const mem=new Map<string,string>(),store={getItem:(k:string)=>mem.get(k)??null,setItem:(k:string,v:string)=>{mem.set(k,v);},removeItem:(k:string)=>{mem.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,'wolf')).toBe(2);expect(unlockedLevel(store,'bear')).toBe(1);expect(loadStar(store,'wolf',1)).toBe(completionStar(s));
+ const mem=new Map<string,string>(),store={getItem:(k:string)=>mem.get(k)??null,setItem:(k:string,v:string)=>{mem.set(k,v);},removeItem:(k:string)=>{mem.delete(k);}};recordBest(store,s);expect(unlockedLevel(store,'wolf')).toBe(grade==='bronze'?1:2);expect(unlockedLevel(store,'bear')).toBe(1);expect(loadStar(store,'wolf',1)).toBe(completionStar(s));
  const bear={...s,species:'bear' as const,status:'home-hungry' as const};expect(completionStar(bear)).toBeNull();recordBest(store,bear);expect(unlockedLevel(store,'bear')).toBe(1);
 });
 for(const field of ['reserve','entry','expense','overflow']as const)it('reject corrupt hunger '+field+' and absence on v13; no hunger on old species',()=>{

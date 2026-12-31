@@ -1,3 +1,4 @@
+import { completionStar } from './awards';
 import { playerFlights,resolvePlayerFlight,canStop } from './player-falcon';
 export { canStop } from './player-falcon';
 import { npcTurn } from './npc-cadence';
@@ -803,6 +804,7 @@ function act(original: GameState, action: Action): Transition {
   if(state.status==='playing'&&path.length&&tileAt(level,state.mouse)==='exit'){
     state.completed.push({levelId:level.id,score:state.levelScore,food:{...state.tally},turns:state.turn,...(state.hunger?{hunger:{...state.hunger}}:{})});
     state.status=state.levelIndex===levelsFor(state.species,state.trip).length-1?(state.species==='bear'&&hungerLabel(state)==='Hungry'?'home-hungry':'won'):'between';
+    if(state.status==='won'&&state.species==='wolf'&&!replay.historicalApex&&!replay.historicalPlaytest&&!completionStar(state,levelsFor(state.species,state.trip)))state.status='home-hungry';
     state.message=state.status==='home-hungry'?'Home, but still hungry. No victory this time.':state.status==='won'?'Home. They heard you coming.':'One trail behind you. A little closer to home.';
   }
   if (state.status === 'playing') {
