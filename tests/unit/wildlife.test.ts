@@ -65,7 +65,7 @@ it('Mouse raccoons sniff every fourth turn; other predators do not gain sniffing
   expect(next.status).toBe('playing');expect(next.snakes[0]).toMatchObject({x:7,y:8,lastSeen:s.mouse,alert:true});expect(next.message).toContain('sniffs');
 });
 for(const kind of ['raccoon','fox','owl']as const)it('new Mouse '+kind+' cannot capture before being visible',()=>{
-  const {level,engine,predator,start}=fixture('mouse');predator(kind,7,7);level.tiles[8][7]='ground';level.tiles[7][8]='tree'; // One opaque flank: the new TWO-tree peek does not apply.
+  const {level,engine,predator,start}=fixture('mouse');predator(kind,7,7);level.tiles[8][7]='ground';level.tiles[7][8]='rock'; // A rock/open corner stays occluded; tree/open is now intentionally visible.
  level.snakes[0].patrol[1]={...level.start};
   const s=start();expect(engine.visibleTiles(s).has('7,7')).toBe(false);const to=engine.planSnakes(s)[0].to!;expect(to).not.toBeNull();
   const moved=engine.act(s,{type:'move',dx:to.x-s.mouse.x,dy:to.y-s.mouse.y});expect(moved.accepted).toBe(true);expect(moved.state.status).toBe('playing');expect(moved.state.snakes[0]).toMatchObject({x:7,y:7});
