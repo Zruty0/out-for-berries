@@ -4,7 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 import {test} from './fixtures';
 import {SAVE_KEY,difficultyBestKey} from '../../src/game/storage';
 import {SESSION_KEY,SESSION_LOCK} from '../../src/game/game-session';
-import {PROFILE_KEY} from '../../src/game/unlocks';
+import {PROFILE_KEY,emptyProfile} from '../../src/game/unlocks';
+import {adjectivePool} from '../../src/game/map-names';
 import {act,totalScore} from '../../src/game/engine';
 import {mouseEnding} from '../unlock-scenes';
 test.use({allAnimals:false});
@@ -29,6 +30,12 @@ test('level preview is pinned through Back/reload and Start plays its exact name
  await page.locator('[data-action="animals"]').click();await page.locator('[data-action="cancel-choice"]').click();expect(await run(page)).toBeNull();await page.reload();expect(await select(page)).toEqual(names);
  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);await page.screenshot({path:info.outputPath('named-level-preview.png'),fullPage:true});await start(page);await expect(page.locator('dialog')).toHaveCount(0);await expect(page.locator('#trail-name')).toHaveText(names[0]);expect((await session(page)).active.names).toEqual(names);
  await page.keyboard.press(' ');const saved=await run(page);await page.reload();await page.locator('[data-action="resume"]').click();expect(await run(page)).toBe(saved);await expect(page.locator('#trail-name')).toHaveText(names[0]);expect((await session(page)).ended).toBe(0);
+});
+test('level sixteen previews the final adjective band and preserves it through Start and reload',async({page})=>{
+ const profile=emptyProfile();profile.wins['mouse:15']={run:'fixture',star:'bronze',choice:null};await page.addInitScript(({key,p})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(p));},{key:PROFILE_KEY,p:profile});
+ await page.goto('./');await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:'Mouse',exact:true}).click();await page.locator('[data-level="16"]').click();await expect(page.getByRole('button',{name:'Start',exact:true})).toBeEnabled({timeout:30000});
+ const names=await page.locator('.game-preview li').allTextContents();expect(names).toHaveLength(3);for(const name of names)expect(adjectivePool(16)).toContain(name.split(' ')[0]);expect(new Set(names.map(n=>n.split(' ')[0])).size).toBe(3);expect(new Set(names.map(n=>n.split(' ')[1])).size).toBe(3);
+ await start(page);await expect(page.locator('#trail-name')).toHaveText(names[0]);expect((await session(page)).active.names).toEqual(names);await page.reload();await page.locator('[data-action="resume"]').click();await expect(page.locator('#trail-name')).toHaveText(names[0]);expect((await session(page)).active.names).toEqual(names);
 });
 test('saved names survive vocabulary updates even when old adjectives repeat',async({page})=>{
  await page.goto('./');await select(page);await start(page);const raw=await run(page),oldNames=['Serene Glade','Serene Grove','Quiet Meadows'];await page.evaluate(({key,names})=>{const s=JSON.parse(localStorage.getItem(key)!);s.active.names=names;localStorage.setItem(key,JSON.stringify(s));},{key:SESSION_KEY,names:oldNames});

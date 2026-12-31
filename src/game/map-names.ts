@@ -5,9 +5,9 @@ export function namingSeed(species:Species,difficulty:number,epoch:number):numbe
 }
 export function adjectivePool(difficulty:number):readonly string[]{
  return difficulty<=3?['Peaceful','Serene','Quiet','Gentle','Sunny','Calm','Mellow','Bright','Sleepy','Tranquil','Golden','Sheltered']
-  :difficulty<=12?['Rustling','Breezy','Lively','Winding','Dappled','Whispering','Shimmering','Swaying','Murmuring','Wandering','Fluttering','Dancing']
-  :difficulty<=30?['Noisy','Restless','Shadowy','Tangled','Shifting','Twisting','Shrouded','Thorny','Dusky','Bristling','Misty','Echoing']
-  :difficulty<=60?['Wild','Rugged','Hidden','Windswept','Brambly','Craggy','Rocky','Gloomy','Weathered','Gnarled','Trackless','Steep']
+  :difficulty<=6?['Rustling','Breezy','Lively','Winding','Dappled','Whispering','Shimmering','Swaying','Murmuring','Wandering','Fluttering','Dancing']
+  :difficulty<=10?['Noisy','Restless','Shadowy','Tangled','Shifting','Twisting','Shrouded','Thorny','Dusky','Bristling','Misty','Echoing']
+  :difficulty<=15?['Wild','Rugged','Hidden','Windswept','Brambly','Craggy','Rocky','Gloomy','Weathered','Gnarled','Trackless','Steep']
   :['Fierce','Untamed','Stormy','Deep','Savage','Howling','Jagged','Raging','Forbidding','Perilous','Rough','Daunting'];
 }
 export function nounWeights(level:Level):[string,number][]{
