@@ -19,16 +19,20 @@ test('picture-only chart distinguishes reachable animals and silhouettes, names 
  await page.setViewportSize({width:320,height:568});await page.goto('./');await page.locator('[data-action="new"]').click();
  await expect(page.locator('.animal-node')).toHaveCount(15);await expect(page.locator('.animal-node strong')).toHaveCount(0);await expect(page.getByText('Woodland paths',{exact:true})).toHaveCount(0);await expect(page.locator('.animal-node.reachable')).toHaveCount(2);await expect(page.locator('.animal-node.silhouette')).toHaveCount(12);
  expect(await page.locator('[data-action="choose-rabbit"] canvas').evaluate(e=>getComputedStyle(e).filter)).toBe('none');expect(await page.locator('[data-action="choose-fox"] canvas').evaluate(e=>getComputedStyle(e).filter)).toBe('brightness(0)');
- await page.getByRole('button',{name:'Rabbit, locked',exact:true}).click();await expect(page.locator('.chart-detail')).toHaveText('Rabbit');await expect(page.locator('path.highlight')).toHaveCount(1);
+ await page.getByRole('button',{name:'Rabbit, locked',exact:true}).click();await expect(page.locator('.chart-detail')).toHaveText('Rabbit is locked');await expect(page.locator('path.highlight')).toHaveCount(1);
  await page.getByRole('button',{name:'Bobcat, locked',exact:true}).click();await expect(page.locator('.chart-detail')).toHaveText('Bobcat');await expect(page.locator('path.highlight')).toHaveCount(0);
  const back=page.locator('[data-action="cancel-choice"]');expect(await back.evaluate(e=>{const s=getComputedStyle(e);return s.borderTopStyle!=='none'&&parseFloat(s.borderTopWidth)>=1&&s.borderTopColor!==s.backgroundColor&&s.backgroundColor!=='rgba(0, 0, 0, 0)';})).toBe(true);
  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);await page.screenshot({path:info.outputPath('picture-triangle.png'),fullPage:true});
 });
 test('level preview is pinned through Back/reload and Start plays its exact names without a dialog',async({page},info)=>{
- await page.goto('./');const names=await select(page);expect(names).toHaveLength(3);expect(new Set(names.map(n=>n.split(' ')[1])).size).toBe(3);expect(await run(page)).toBeNull();expect((await session(page)).ended).toBe(0);
+ await page.goto('./');const names=await select(page);expect(names).toHaveLength(3);expect(new Set(names.map(n=>n.split(' ')[0])).size).toBe(3);expect(new Set(names.map(n=>n.split(' ')[1])).size).toBe(3);expect(await run(page)).toBeNull();expect((await session(page)).ended).toBe(0);
  await page.locator('[data-action="animals"]').click();await page.locator('[data-action="cancel-choice"]').click();expect(await run(page)).toBeNull();await page.reload();expect(await select(page)).toEqual(names);
  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);await page.screenshot({path:info.outputPath('named-level-preview.png'),fullPage:true});await start(page);await expect(page.locator('dialog')).toHaveCount(0);await expect(page.locator('#trail-name')).toHaveText(names[0]);expect((await session(page)).active.names).toEqual(names);
  await page.keyboard.press(' ');const saved=await run(page);await page.reload();await page.locator('[data-action="resume"]').click();expect(await run(page)).toBe(saved);await expect(page.locator('#trail-name')).toHaveText(names[0]);expect((await session(page)).ended).toBe(0);
+});
+test('saved names survive vocabulary updates even when old adjectives repeat',async({page})=>{
+ await page.goto('./');await select(page);await start(page);const raw=await run(page),oldNames=['Serene Glade','Serene Grove','Quiet Meadows'];await page.evaluate(({key,names})=>{const s=JSON.parse(localStorage.getItem(key)!);s.active.names=names;localStorage.setItem(key,JSON.stringify(s));},{key:SESSION_KEY,names:oldNames});
+ await page.reload();await page.locator('[data-action="resume"]').click();await expect(page.locator('#trail-name')).toHaveText(oldNames[0]);expect((await session(page)).active.names).toEqual(oldNames);expect((await session(page)).ended).toBe(0);expect(await run(page)).toBe(raw);
 });
 test('replacement counts abandonment only on Start, preserves the preview, never grants achievements',async({page})=>{
  await page.goto('./');await select(page);await start(page);const old=await run(page);await page.locator('[data-action="home"]').click();const names=await select(page);expect(await run(page)).toBe(old);expect((await session(page)).ended).toBe(0);

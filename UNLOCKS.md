@@ -1,6 +1,6 @@
 # Animal progression
 
-Updated: 2026-12-30
+Updated: 2026-12-31
 
 ## Fresh start
 Pete requested a complete progress reset, not legacy access preservation. `progress-epoch.ts` removes old `out-for-berries:` keys and moves all runtime progress/history/preferences under `out-for-berries:progress:v2:`. Other site data is untouched. Subsequent loads retain this epoch; old tabs cannot restore old progress into it. Every profile starts with Mouse only. Blocked storage uses warned, tab-only memory.
@@ -22,7 +22,7 @@ One receipt per animal/selectable level (the complete three-map trip). Replay ma
 `unlocks.ts` holds pure graph, eligibility, reconciliation and strongest-six medal rules. Profile `animals:v1` stores validated access and species/level receipts with first-run identity, best medal and chosen child. Per-animal levels extend through highest victory + 1, capped at 98.
 
 ## Interface and durability
-`animal-chart.ts` uses supplied sprites without visible labels, accessible real buttons and quiet curved paths. Unlocked animals and immediately reachable locked children retain normal art; other locked animals are silhouettes. Inspecting a locked node shows only its name and highlights only links to unlocked parents. Animal → level screen; outlined Back returns to animals. Level selection previews three names; Start launches that exact game without a replacement confirmation. `NAMING.md` specifies pinned previews, counter accounting and recoverable Start. This follow-up preserves current-epoch progress.
+`animal-chart.ts` uses supplied sprites without visible labels, accessible real buttons and quiet curved paths. Unlocked animals and immediately reachable locked children retain normal art; other locked animals are silhouettes. Inspecting a reachable locked node shows its name followed by “is locked”; other locked nodes show only their name. Highlight only links to unlocked parents. Animal → level screen; outlined Back returns to animals. Level selection previews three names; Start launches that exact game without a replacement confirmation. `NAMING.md` specifies pinned previews, counter accounting and recoverable Start. This follow-up preserves current-epoch progress.
 
 Halos display the strongest six earned per-level medals, Gold > Silver > Bronze. No empty slots; replay upgrades replace the same level's medal. Display never changes exact records or gates access.
 

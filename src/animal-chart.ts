@@ -15,7 +15,7 @@ export function animalChart(p:UnlockProfile,inspected:Species|null):string{
   const stars=haloStars(p,s),halo=stars.map((star,i)=>{const angle=(-150+i*60)*Math.PI/180;return `<span class="halo-star ${star}" style="left:${50+49*Math.cos(angle)}%;top:${50+49*Math.sin(angle)}%" aria-hidden="true">★</span>`;}).join('');
   return `<button class="animal-node ${open.has(s)?'unlocked':reachable?'locked reachable':'locked silhouette'}" data-action="choose-${s}" data-inspected="${inspected===s}" aria-label="${name(s)}${open.has(s)?'':', locked'}" data-locked="${!open.has(s)}" style="left:${pos.x/5}%;top:${pos.y/5}%"><span class="node-art">${portrait(s)}${halo}${open.has(s)?'':'<span class="node-lock" aria-hidden="true">🔒</span>'}</span>${stars.length?`<span class="sr-only">Best medals: ${stars.join(', ')}</span>`:''}</button>`;
  }).join('');
- return `<div class="animal-chart species-picker" role="group" aria-label="Animal paths"><svg viewBox="0 0 500 500" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>${nodes}</div><p class="chart-detail" role="status">${inspected&&!open.has(inspected)?name(inspected):''}</p>`;
+ return `<div class="animal-chart species-picker" role="group" aria-label="Animal paths"><svg viewBox="0 0 500 500" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>${nodes}</div><p class="chart-detail" role="status">${inspected&&!open.has(inspected)?name(inspected)+(parents(inspected).some(parent=>open.has(parent))?' is locked':''):''}</p>`;
 }
 export function rewardMarkup(p:UnlockProfile,state?:GameState):string{
  if(state&&state.status!=='won')return '';
