@@ -2,13 +2,13 @@ import './style.css';
 import { curlCharge, playerCurled } from './game/thicket-effects';
 import { GameSounds, soundForAction } from './sounds';
 import { onRock } from './game/rock-rules';
-import { canCurl,curled,canDaze,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultPath,vaultTargets, canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
+import { isFalcon,flightChoices,canStop, canCurl,curled,canDaze,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultPath,vaultTargets, canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun, unlockedLevel } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, AnimalEffects, GameState, Species } from './game/types';
 import { spritesReady } from './sprites';
-import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl, drawRabbit, drawPlayerRaccoon, drawDeer, drawBobcat, drawHedgehog, drawBadger, drawMoose } from './render';
+import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl, drawRabbit, drawPlayerRaccoon, drawDeer, drawBobcat, drawHedgehog, drawBadger, drawMoose,drawFalcon } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
 import { completionStar, formatScore, starGlyphs, starLabel } from './game/awards';
@@ -19,9 +19,9 @@ import { hungerGauge, hungerLabel, hungrySpecies } from './game/hunger';
 import { wolfPath } from './game/engine';
 import { drawWolf, drawBear } from './render';
 
-const ANIMALS = ['mouse','snake','squirrel','fox','owl','rabbit','raccoon','deer','bobcat','hedgehog','badger','moose','wolf','bear'] as const;
+const ANIMALS = ['mouse','snake','squirrel','fox','owl','rabbit','raccoon','deer','bobcat','hedgehog','badger','moose','wolf','bear','falcon'] as const;
 const animalName = (species: Species = 'mouse'): string => species[0].toUpperCase()+species.slice(1);
-const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirrel, fox:drawFox, owl:drawOwl, rabbit:drawRabbit, raccoon:drawPlayerRaccoon, deer:drawDeer, bobcat:drawBobcat, hedgehog:drawHedgehog, badger:drawBadger, moose:drawMoose, wolf:drawWolf, bear:drawBear };
+const animalDraw = { mouse:drawMouse, snake:drawPlayerSnake, squirrel:drawSquirrel, fox:drawFox, owl:drawOwl, rabbit:drawRabbit, raccoon:drawPlayerRaccoon, deer:drawDeer, bobcat:drawBobcat, hedgehog:drawHedgehog, badger:drawBadger, moose:drawMoose, wolf:drawWolf, bear:drawBear, falcon:drawFalcon };
 const effectLabel=(a:AnimalEffects,turn:number)=>(a.stunUntil??0)>turn?' (stunned; skips next turn)':curled(a,turn)?' (curled)':(a.fearUntil??0)>turn?' (afraid)':(a.recoverUntil??0)>turn?' (recovering from stun)':'';
 const targetAction=(s:GameState)=>s.species==='badger'?'daze':s.species==='moose'?'charge':'distract';
 const targetName=(s:GameState)=>s.species==='badger'?'Daze':s.species==='moose'?'Charge':'Distract';
@@ -55,6 +55,8 @@ const gesture = new MapGesture();
 let mapClickPending = false;
 let boundSelected = false;
 let distractSelected = false;
+let flightInspect=false,selectedFlight:{dx:number;dy:number}|null=null;
+const flightDescription=(p:ReturnType<typeof flightChoices>[number])=>p.path.length+' square'+(p.path.length>1?'s':'')+' via '+p.path.map(q=>'column '+(q.x+1)+', row '+(q.y+1)).join(' then ')+(p.captures.length?'; catches '+p.captures.map(id=>state!.prey!.find(a=>a.id===id)!.kind).join(' and '):'; no capture')+'; '+(p.path.some(q=>state!.prey?.some(a=>p.captures.includes(a.id)&&a.x===q.x&&a.y===q.y))?'path capture; no arc':'otherwise one destination arc capture, direct then left then right');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame: number | null = null;
 let lastFrame = 0;
@@ -156,13 +158,14 @@ function renderPlaying(): void {
         ${isRabbit(state!)||isDeer(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west']].map(([dx,dy,name])=>`<button hidden class="map-step ${isDeer(state!)?'vault-target':'bound-target'}" data-action="${isDeer(state!)?'vault-target':'bound-target'}" data-dx="${dx}" data-dy="${dy}" aria-label="${isDeer(state!)?'Vault':'Bound'} ${name}"></button>`).join('') : ''}
         ${isSnake(state!) || isOwl(state!) ? [[0,-2,'north'],[2,0,'east'],[0,2,'south'],[-2,0,'west'],[-1,-1,'northwest'],[1,-1,'northeast'],[-1,1,'southwest'],[1,1,'southeast']].map(([dx,dy,name]) => `<button hidden class="map-step pounce-target" data-action="pounce-target" data-dx="${dx}" data-dy="${dy}" aria-label="${isOwl(state!) ? 'Swoop' : 'Pounce'} ${name}"></button>`).join('') : ''}
       </div>
+      <div class="flight-targets" role="group" aria-label="Falcon flight destinations"></div>
       <div class="distract-targets" role="group" aria-label="Distract targets"></div>
     </div>
   </div>
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
-    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button data-action="wait">Wait <small>Let a turn pass</small></button>${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -185,7 +188,7 @@ function updatePlaying(): void {
     gauge.querySelector('.hunger-state')!.textContent=label;
     $<HTMLElement>('.hunger-fill').style.width=(value/2)+'%';
   }
-  $('#cover').textContent = state.hunger?'':playerCurled(state)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
+  $('#cover').textContent = state.hunger?'':isFalcon(state)?state.flight?.heading?'Flying '+Object.entries(moves).find(([,d])=>d[0]===state!.flight!.heading!.x&&d[1]===state!.flight!.heading!.y)?.[0]+' · '+state.flight.steps:'Stopped':playerCurled(state)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
   $('#message').textContent = state.message;
   $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {
@@ -203,7 +206,15 @@ function updatePlaying(): void {
   hide.disabled = !canHide(state);
   hide.setAttribute('aria-pressed', String(state.hidden));
   hide.innerHTML = state.hidden ? 'Stay hidden <small>Keep your cover</small>' : 'Hide <small>In grass only</small>';
-  if(state.species==='hedgehog'){
+  if(isFalcon(state)){
+    const flights=flightChoices(state),selected=selectedFlight&&flights.find(p=>p.dx===selectedFlight!.dx&&p.dy===selectedFlight!.dy);
+    hide.disabled=false;hide.dataset.action=selected?'fly-selected':'flight-preview';hide.setAttribute('aria-pressed',String(flightInspect));
+    hide.innerHTML=selected?'Fly <small>'+selected.path.length+' square'+(selected.path.length===1?'':'s')+'</small>':flightInspect?'Cancel preview <small>Choose a landing</small>':'Preview <small>Inspect a flight</small>';
+    const wait=$<HTMLButtonElement>('#wait');wait.dataset.action=canStop(state)?'stop':'wait';wait.disabled=!!state.flight?.steps&&!canStop(state)&&flights.length>0;
+    wait.innerHTML=canStop(state)?'Stop <small>Change heading next turn</small>':state.flight?.steps?'Keep flying <small>One square before stopping</small>':'Wait <small>Let a turn pass</small>';
+    if(state.flight?.steps&&!flights.length&&!canStop(state))wait.innerHTML='Hold course <small>Wait for a clear route</small>';
+    $('#map-hint').textContent=selected?'Preview · '+selected.path.length+' squares · Fly to commit':flightInspect?'Choose a landing · no turn cost':'Tap a landing · 1 or 2 squares';
+  }else if(state.species==='hedgehog'){
     const rolling=playerCurled(state);hide.disabled=!rolling&&!canCurl(state);hide.dataset.action=rolling?'unroll':'curl';
     hide.setAttribute('aria-pressed',String(rolling));hide.innerHTML=rolling?'Uncurl <small>'+Math.max(0,(state.curlUntil??0)-state.turn)+'/5</small>':'Curl <small>'+curlCharge(state)+'/3</small>';
     $('#map-hint').textContent=rolling?'Curled · wait or uncurl':'Curl recharges while uncurled';
@@ -237,6 +248,7 @@ function updatePlaying(): void {
     hide.innerHTML='Swoop <small>'+(ready?'Ready':'Stay unseen')+'</small>';
     $('#map-hint').textContent=ready?'Swoop ready · gold arrows on prey':'Approach unseen to swoop';
   }
+  $('.flight-targets').innerHTML=isFalcon(state)?flightChoices(state).map(p=>`<button class="map-step flight-target" data-action="fly-target" data-dx="${p.dx}" data-dy="${p.dy}" aria-label="${flightInspect?'Preview':'Fly'} ${escape(flightDescription(p))}"></button>`).join(''):'';
   $('.distract-targets').setAttribute('aria-label',targetName(state)+' targets');
   $('.distract-targets').innerHTML=distractSelected||automaticAbility(state)?abilityTargets(state).map(p=>`<button class="map-step distract-target" data-action="distract-target" data-id="${escape(p.id)}" data-actor="${p.actor}" data-x="${p.x}" data-y="${p.y}" aria-label="${targetName(state!)} ${p.name} at column ${p.x+1}, row ${p.y+1}${effectLabel(p,state!.turn)}"></button>`).join(''):'';
   const canvas = $<HTMLCanvasElement>('#board');
@@ -255,6 +267,10 @@ function updatePlaying(): void {
   for (const row of level.tiles.entries()) for (const [x,t] of row[1].entries()) if (t==='tree'&&visible.has(key({x,y:row[0]}))) details.push('tree at column '+(x+1)+', row '+(row[0]+1));
   for (const p of rustles(state)) details.push('rustling grass at column '+(p.x+1)+', row '+(p.y+1));
   for (const p of state.heard??[]) details.push('heard movement at column '+(p.x+1)+', row '+(p.y+1));
+  if(isFalcon(state)){
+    if(selectedFlight){const selected=flightChoices(state).find(p=>p.dx===selectedFlight!.dx&&p.dy===selectedFlight!.dy);if(selected)details.push('Selected flight: '+flightDescription(selected));}
+    details.push('Flight: arrows or WASD for one square; Q E Z C for diagonals; Shift plus a cardinal key for two squares; Space stops only after one square. Trees may be crossed but not landed on. Owls in trees, climbed Squirrels and concealed Snakes are protected.');
+  }
   $('#observations').textContent = 'Visible: ' + (details.join('; ') || 'no food or animals') + '. Exit lies ' + exitHint(state) + '.';
   redrawBoard();
   syncAnimation();
@@ -263,11 +279,16 @@ function updatePlaying(): void {
 }
 function redrawBoard(time = performance.now()): void {
   if (!state || screen !== 'run' || state.status !== 'playing') return;
-  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, boundSelected, distractSelected, reducedMotion: motion.matches });
+  view = drawBoard($<HTMLCanvasElement>('#board'), state, { zoom, plans, preyPlans, time, boundSelected, distractSelected, selectedFlight:selectedFlight??undefined, reducedMotion: motion.matches });
   for (const button of app.querySelectorAll<HTMLButtonElement>('.map-step')) {
     if(button.dataset.action==='distract-target'){
       const x=Number(button.dataset.x)-view.cameraX,y=Number(button.dataset.y)-view.cameraY;
       button.hidden=!(distractSelected||automaticAbility(state))||x<0||y<0||x>=view.cols||y>=view.rows;
+      button.style.left=(view.left+x*view.tile)+'px';button.style.top=(view.top+y*view.tile)+'px';button.style.width=view.tile+'px';button.style.height=view.tile+'px';continue;
+    }
+    if(button.dataset.action==='fly-target'){
+      const p=flightChoices(state).find(q=>q.dx===Number(button.dataset.dx)&&q.dy===Number(button.dataset.dy));
+      const x=(p?.x??-1)-view.cameraX,y=(p?.y??-1)-view.cameraY;button.hidden=!p||x<0||y<0||x>=view.cols||y>=view.rows;
       button.style.left=(view.left+x*view.tile)+'px';button.style.top=(view.top+y*view.tile)+'px';button.style.width=view.tile+'px';button.style.height=view.tile+'px';continue;
     }
     const bounding=button.dataset.action==='bound-target'||button.dataset.action==='vault-target';
@@ -341,7 +362,7 @@ function renderWon(): void {
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${s.species ?? 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
     <div class="completion-award ${star}" role="img" aria-label="${star?starLabel(star):starName}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
     <div class="final-score"><span>${s.status==='home-hungry'?'Homecoming':'Dinner is served'}${s.trip ? ' · Level ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
-    <div class="food-receipt">${s.species==='wolf'?`<span>${food.rabbit} rabbits</span><span>${food.deer} deer</span><span>${food.moose} moose</span>${food.fox?`<span>${food.fox} foxes</span>`:''}${food.bobcat?`<span>${food.bobcat} bobcats</span>`:''}`:s.species==='bear'?`<span>${food.berry} berries</span><span>${food.acorn} acorns</span><span>${food.mushroom} mushrooms</span><span>${food.rabbit} rabbits</span><span>${food.deer} deer</span>${food.squirrel?`<span>${food.squirrel} squirrels</span>`:''}${food.raccoon?`<span>${food.raccoon} raccoons</span>`:''}`:s.species==='hedgehog'?`<span>${food.beetle} beetles</span><span>${food.earthworm} earthworms</span><span>${food.caterpillar} caterpillars</span>`:s.species==='badger'?`<span>${food.earthworm} earthworms</span><span>${food.beetle} beetles</span><span>${food.berry} berries</span><span>${food.mouse} mice</span><span>${food.hedgehog} hedgehogs</span>`:s.species==='moose'?`<span>${food.shoots} shoots</span><span>${food.leaves} leaves</span><span>${food.twigs} budding twigs</span>`:isDeer(s)?`<span>${food.shoots} shoots</span><span>${food.clover} clover</span><span>${food.leaves} leaves</span>`:isBobcat(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span>`:isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
+    <div class="food-receipt">${isFalcon(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span><span>${food.snake} snakes</span><span>${food.owl} owls</span>`:s.species==='wolf'?`<span>${food.rabbit} rabbits</span><span>${food.deer} deer</span><span>${food.moose} moose</span>${food.fox?`<span>${food.fox} foxes</span>`:''}${food.bobcat?`<span>${food.bobcat} bobcats</span>`:''}`:s.species==='bear'?`<span>${food.berry} berries</span><span>${food.acorn} acorns</span><span>${food.mushroom} mushrooms</span><span>${food.rabbit} rabbits</span><span>${food.deer} deer</span>${food.squirrel?`<span>${food.squirrel} squirrels</span>`:''}${food.raccoon?`<span>${food.raccoon} raccoons</span>`:''}`:s.species==='hedgehog'?`<span>${food.beetle} beetles</span><span>${food.earthworm} earthworms</span><span>${food.caterpillar} caterpillars</span>`:s.species==='badger'?`<span>${food.earthworm} earthworms</span><span>${food.beetle} beetles</span><span>${food.berry} berries</span><span>${food.mouse} mice</span><span>${food.hedgehog} hedgehogs</span>`:s.species==='moose'?`<span>${food.shoots} shoots</span><span>${food.leaves} leaves</span><span>${food.twigs} budding twigs</span>`:isDeer(s)?`<span>${food.shoots} shoots</span><span>${food.clover} clover</span><span>${food.leaves} leaves</span>`:isBobcat(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span>`:isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
     <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
@@ -360,7 +381,7 @@ function updateGeneration(): void {
   $<HTMLButtonElement>('[data-action="retry-generation"]').hidden = !trails.error || saveConflict;
 }
 function render(): void {
-  if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;}
+  if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;flightInspect=false;selectedFlight=null;}
   if (screen === 'generating') renderGenerating();
   else if (screen === 'choose') renderChoice();
   else if (screen === 'title' || !state) renderTitle();
@@ -373,7 +394,7 @@ function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
-  state = result.state;boundSelected=false;distractSelected=false;
+  state = result.state;boundSelected=false;distractSelected=false;flightInspect=false;selectedFlight=null;
   if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
   else sounds.play(soundForAction(previous, state, action));
   persist(); // Schedule sound before synchronous storage and drawing can hold up the input handler.
@@ -413,8 +434,16 @@ function toggleDistract():void {
   if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!abilityTargets(state).length)return;
   distractSelected=!distractSelected;updatePlaying();
 }
-function directionInput(dx: number, dy: number): void {
+function flightInput(dx:number,dy:number):void{
+  if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!flightChoices(state).some(p=>p.dx===dx&&p.dy===dy))return;
+  if(flightInspect){selectedFlight={dx,dy};updatePlaying();}else perform({type:'fly',dx,dy});
+}
+function directionInput(dx: number, dy: number,fast=false): void {
   if(!state)return;
+  if(isFalcon(state)){
+    const p=flightChoices(state).find(p=>fast?p.path.length===2&&p.heading.x===dx&&p.heading.y===dy:p.dx===dx&&p.dy===dy);
+    if(p)flightInput(p.dx,p.dy);return;
+  }
   const target=(automaticAbility(state)||distractSelected)&&abilityTargets(state).find(p=>p.x===state!.mouse.x+dx&&p.y===state!.mouse.y+dy);
   if(target)perform({type:targetAction(state),id:target.id,actor:target.actor});
   else if(!distractSelected&&!boundSelected)perform({type:'move',dx,dy});
@@ -452,6 +481,9 @@ app.addEventListener('click', event => {
     const target = strikeTargets(state)[0];
     if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
   }
+  else if(action==='flight-preview'){flightInspect=!flightInspect;selectedFlight=null;updatePlaying();}
+  else if(action==='fly-selected'&&selectedFlight)perform({type:'fly',...selectedFlight});
+  else if(action==='fly-target'&&event.detail===0)flightInput(Number(button.dataset.dx),Number(button.dataset.dy));
   else if(action==='distract-toggle')toggleDistract();
   else if(action==='distract-target'&&event.detail===0){
     perform({type:targetAction(state!),id:button.dataset.id!,actor:button.dataset.actor as 'predator'|'prey'|'beetle'|'competitor'});$('#board').focus({preventScroll:true});
@@ -462,7 +494,7 @@ app.addEventListener('click', event => {
   else if ((action === 'bound-target'||action==='vault-target') && event.detail === 0) perform({type:action==='vault-target'?'vault':'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
-  else if (action === 'curl' || action === 'unroll' || action === 'hide' || action === 'climb' || action === 'descend' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
+  else if (action === 'curl' || action === 'unroll' || action === 'hide' || action === 'climb' || action === 'descend' || action==='stop' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
   else if (action === 'home') { stopSounds(); trails.stop(); screen = 'title'; render(); focusHeading(); }
   else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies, state?.trip?.difficulty, state?.trip?.version); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
@@ -482,18 +514,20 @@ document.addEventListener('keydown', event => {
   if ((isSquirrel(state)||isRaccoon(state)) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
   if(state.species==='hedgehog'&&event.key.toLowerCase()==='c'){event.preventDefault();if(!event.repeat)perform({type:playerCurled(state)?'unroll':'curl'});return;}
   if ((isFox(state)||state.species==='badger'||state.species==='moose') && event.key.toLowerCase()==='f') { event.preventDefault(); if (!event.repeat) toggleDistract(); return; }
+  if(event.key==='Escape'&&flightInspect){event.preventDefault();flightInspect=false;selectedFlight=null;updatePlaying();return;}
+  if(event.key==='Enter'&&selectedFlight&&!(event.target instanceof HTMLButtonElement)){event.preventDefault();if(!event.repeat)perform({type:'fly',...selectedFlight});return;}
   if(event.key==='Escape'&&distractSelected){event.preventDefault();distractSelected=false;updatePlaying();return;}
   if(event.key==='Escape'&&boundSelected){event.preventDefault();boundSelected=false;updatePlaying();return;}
   const diagonals: Record<string, [number, number]> = { q: [-1, -1], e: [1, -1], z: [-1, 1], c: [1, 1] };
-  if(state.species==='wolf'&&diagonals[event.key.toLowerCase()]){event.preventDefault();if(!event.repeat){const [dx,dy]=diagonals[event.key.toLowerCase()];directionInput(dx,dy);}return;}
+  if((state.species==='wolf'||isFalcon(state))&&diagonals[event.key.toLowerCase()]){event.preventDefault();if(!event.repeat){const [dx,dy]=diagonals[event.key.toLowerCase()];directionInput(dx,dy);}return;}
   if (isSnake(state) && diagonals[event.key.toLowerCase()]) {
     event.preventDefault(); if (!event.repeat) { const [dx, dy] = diagonals[event.key.toLowerCase()]; perform({ type: 'pounce', dx, dy }); } return;
   }
   const direction: Record<string, string> = { ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east', w: 'north', s: 'south', a: 'west', d: 'east' };
   const d = direction[event.key] ?? direction[event.key.toLowerCase()];
-  if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; if (event.shiftKey) perform({ type: isDeer(state)?'vault':isRabbit(state) ? 'bound' : isOwl(state) ? 'swoop' : 'pounce', dx: dx * 2, dy: dy * 2 }); else directionInput(dx, dy); } }
+  if (d) { event.preventDefault(); if (!event.repeat) { const [dx, dy] = moves[d]; if(isFalcon(state))directionInput(dx,dy,event.shiftKey);else if (event.shiftKey) perform({ type: isDeer(state)?'vault':isRabbit(state) ? 'bound' : isOwl(state) ? 'swoop' : 'pounce', dx: dx * 2, dy: dy * 2 }); else directionInput(dx, dy); } }
   else if (event.key.toLowerCase() === 'h' || (event.key === ' ' && !(event.target instanceof HTMLButtonElement))) {
-    event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? 'wait' : 'hide' });
+    event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? isFalcon(state)&&canStop(state)?'stop':'wait' : 'hide' });
   }
 });
 app.addEventListener('pointerdown', event => {
@@ -527,6 +561,7 @@ app.addEventListener('pointerup', event => {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
     const ability=p&&automaticAbility(state)&&abilityTargets(state).find(a=>a.x===p.x&&a.y===p.y);
+    if(isFalcon(state)){if(p)flightInput(p.x-state.mouse.x,p.y-state.mouse.y);return;}
     if(ability)perform({type:targetAction(state),id:ability.id,actor:ability.actor});
     else if(p&&state.species==='wolf'&&wolfPath(state,Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y))?.some(q=>q.x===p.x&&q.y===p.y))directionInput(Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y));
     else if(p&&jumpPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:isDeer(state)?'vault':'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});

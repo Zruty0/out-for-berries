@@ -105,14 +105,14 @@ for(const species of ['squirrel','fox','owl'] as const){
     const failed:string[]=[];page.on('response',r=>{if(r.status()>=400)failed.push(r.url());});
     await page.setViewportSize({width:320,height:568});
     await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
-    await expect(page.locator('.species-picker button')).toHaveCount(14);
+    await expect(page.locator('.species-picker button')).toHaveCount(15);
     for(const animal of ['Mouse','Snake','Squirrel','Fox','Owl'])await expect(page.getByRole('button',{name:animal,exact:true})).toBeVisible();
     await page.getByRole('button',{name,exact:true}).click();
     const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
     await page.screenshot({path:info.outputPath('chooser-'+species+'.png'),fullPage:true});
     await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
     let s=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
-    expect(s.species).toBe(species);expect(s.trip!.version).toBe(16);
+    expect(s.species).toBe(species);expect(s.trip!.version).toBe(17);
     expect(s.snakes).toHaveLength(0);
     if(species==='squirrel'){
       await page.getByRole('button',{name:/^Climb/}).click();await expect(page.locator('#cover')).toHaveText('↑ In the tree');

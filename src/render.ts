@@ -1,6 +1,6 @@
 import { stunned } from './game/thicket-effects';
 import { onRock } from './game/rock-rules';
-import { wolfPath, curled,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultTargets, isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
+import { isFalcon,flightChoices, wolfPath, curled,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultTargets, isRaccoon, distractTargets, boundTargets, isRabbit, canMove, visibleAnimal, rustles, isSnake, isSquirrel, isOwl, isFox, sightRadius, key, levelOf, planPrey, planSnakes, strikeTargets, tileAt, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
 import { drawSprite } from './sprites';
 import { rockSprite } from './sprite-art';
@@ -95,6 +95,9 @@ export function drawBobcat(ctx:CanvasRenderingContext2D,x:number,y:number,s:numb
 }
 export function drawPlayerRaccoon(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void {
   if(!drawSprite('raccoon',ctx,x,y,s,hidden,facing))drawMouse(ctx,x,y,s,hidden,facing);
+}
+export function drawFalcon(ctx:CanvasRenderingContext2D,x:number,y:number,s:number,hidden=false,facing:Facing='left'):void{
+  if(!drawSprite('falcon',ctx,x,y,s,hidden,facing))drawOwl(ctx,x,y,s,hidden,facing);
 }
 export function drawOwl(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, hidden=false, facing:Facing='left'): void {
   if (!drawSprite('owl',ctx,x,y,s,hidden,facing)) { ellipse(ctx,x,y,s*.25,s*.38,'#a8b1a6'); ellipse(ctx,x-s*.1,y-s*.15,s*.04,s*.05,'#ecc86e'); ellipse(ctx,x+s*.1,y-s*.15,s*.04,s*.05,'#ecc86e'); }
@@ -255,7 +258,7 @@ function drawBeetle(ctx: CanvasRenderingContext2D, x: number, y: number, s: numb
   ctx.strokeStyle = '#334d3b'; ctx.beginPath(); ctx.moveTo(x, y - s * .13); ctx.lineTo(x, y + s * .13); ctx.stroke();
   ellipse(ctx, x, y - s * .18, s * .07, s * .06, '#d7c591');
 }
-export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { distractSelected?:boolean; boundSelected?:boolean; zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
+export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: { selectedFlight?:{dx:number;dy:number}; distractSelected?:boolean; boundSelected?:boolean; zoom?: number; time?: number; reducedMotion?: boolean; plans?: SnakePlan[]; preyPlans?: PreyPlan[] } = {}): BoardView {
   const rect = canvas.getBoundingClientRect();
   const w = rect.width, h = rect.height;
   const ratio = Math.min(window.devicePixelRatio || 1, 3);
@@ -273,6 +276,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   const plans = options.plans ?? planSnakes(state);
   const preyPlans = options.preyPlans ?? planPrey(state, plans);
   const landings = new Set([...strikeTargets(state),...(state.species==='badger'?dazeTargets(state):state.species==='moose'?chargeTargets(state):options.distractSelected?distractTargets(state):[])].map(key));
+  const flights=flightChoices(state),selected=options.selectedFlight&&flights.find(p=>p.dx===options.selectedFlight!.dx&&p.dy===options.selectedFlight!.dy);
   const bounds = new Set((isDeer(state)?vaultTargets(state):boundTargets(state)).map(key));
   const seen = new Set(state.seen), visible = visibleTiles(state);
   for (let row = 0; row < rows; row++) {
@@ -339,6 +343,23 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
       ctx.restore();
     }
   }
+  if(isFalcon(state)){
+    for(const p of flights){
+      const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
+      ctx.strokeStyle=p.captures.length?'#dbe799':'#c0ddf5';ctx.lineWidth=1.5;ctx.strokeRect(x+3,y+3,tile-6,tile-6);
+      drawArrow(ctx,x+tile*.5,y+tile*.5,tile,p.heading.x,p.heading.y,ctx.strokeStyle,.3);
+      ctx.fillStyle='#172c27';ctx.fillRect(x+tile*.7,y+tile*.02,tile*.28,tile*.32);ctx.fillStyle='#f5e8c7';ctx.font='bold '+tile*.26+'px sans-serif';ctx.textAlign='center';ctx.fillText(String(p.path.length),x+tile*.84,y+tile*.28);
+    }
+    if(selected){
+      let from=state.mouse;for(const p of selected.path){
+        ctx.fillStyle='rgba(219,231,153,.24)';ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
+        drawArrow(ctx,left+(from.x-cameraX+.5+(p.x-from.x)*.6)*tile,top+(from.y-cameraY+.5+(p.y-from.y)*.6)*tile,tile*.8,p.x-from.x,p.y-from.y,'#dbe799',.3);from=p;
+      }
+      ctx.strokeStyle='#dbe799';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+      for(const p of selected.arc)ctx.strokeRect(left+(p.x-cameraX)*tile+3,top+(p.y-cameraY)*tile+3,tile-6,tile-6);
+      ctx.setLineDash([]);
+    }
+  }
   // Visible animals advertise planned movement; prey may brake for a new blockage. Never reveal fogged animals.
   ctx.save(); ctx.beginPath(); ctx.rect(left, top, cols * tile, rows * tile); ctx.clip();
   for (const plan of plans) {
@@ -370,7 +391,8 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     const cx = left + (plan.from.x - cameraX + .5) * tile, cy = top + (plan.from.y - cameraY + .5) * tile;
     if (plan.kind === 'beetle') { if(['hedgehog','badger'].includes(state.species??'')&&drawSprite('hedgehog-beetle',ctx,cx,cy,tile*.6,false,state.beetles.find(b=>b.id===plan.id)?.facing))continue; drawBeetle(ctx, cx, cy, tile, state.beetles.find(b => b.id === plan.id)?.facing); continue; }
     if (plan.to) { const dx = plan.to.x - plan.from.x, dy = plan.to.y - plan.from.y; drawArrow(ctx, cx + dx * tile * .66, cy + dy * tile * .66, tile * .95, dx, dy, '#8fc8fa', .27); }
-    if(plan.kind==='fox')drawFox(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    if(plan.kind==='owl')drawOwl(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
+    else if(plan.kind==='fox')drawFox(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if(plan.kind==='bobcat')drawBobcat(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if(plan.kind==='raccoon')drawPlayerRaccoon(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
     else if(plan.kind==='deer')drawDeer(ctx,cx,cy,tile*.75,false,state.prey?.find(p=>p.id===plan.id)?.facing);
@@ -440,14 +462,15 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     if(state.climbed)drawClimbedIndicator(ctx,mx,my,tile);
   }
   else if (isFox(state)) drawFox(ctx,mx,my,tile,state.hidden,state.facing);
+  else if (isFalcon(state)) drawFalcon(ctx,mx,my,tile,false,state.facing);
   else if (isOwl(state)) drawOwl(ctx,mx,my,tile,false,state.facing);
   else if (isSnake(state)) drawPlayerSnake(ctx, mx, my, tile * CREATURE_SCALE.snakePlayer, state.hidden, state.facing);
   else drawMouse(ctx, mx, my, tile * CREATURE_SCALE.mousePlayer, state.hidden, state.facing);
   return view;
 }
 export function drawNest(canvas: HTMLCanvasElement, complete: boolean, species: Species = 'mouse'): void {
-  const animal = species==='wolf'?drawWolf:species==='bear'?drawBear:species==='hedgehog'?drawHedgehog:species==='badger'?drawBadger:species==='moose'?drawMoose:species==='deer'?drawDeer:species==='bobcat'?drawBobcat:species === 'raccoon' ? drawPlayerRaccoon : species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
-  const dinner = species==='wolf'?drawRabbit:species==='hedgehog'||species==='badger'?drawThicketBeetle:species==='moose'?(ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s,'leaves'):species==='deer'?(ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s,'leaves'):species==='bobcat'?drawMouse:species === 'rabbit' ? (ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s) : species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
+  const animal = species==='falcon'?drawFalcon:species==='wolf'?drawWolf:species==='bear'?drawBear:species==='hedgehog'?drawHedgehog:species==='badger'?drawBadger:species==='moose'?drawMoose:species==='deer'?drawDeer:species==='bobcat'?drawBobcat:species === 'raccoon' ? drawPlayerRaccoon : species === 'rabbit' ? drawRabbit : species === 'fox' ? drawFox : species === 'owl' ? drawOwl : species === 'squirrel' ? drawSquirrel : species === 'snake' ? drawPlayerSnake : drawMouse;
+  const dinner = species==='falcon'?drawMouse:species==='wolf'?drawRabbit:species==='hedgehog'||species==='badger'?drawThicketBeetle:species==='moose'?(ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s,'leaves'):species==='deer'?(ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s,'leaves'):species==='bobcat'?drawMouse:species === 'rabbit' ? (ctx:CanvasRenderingContext2D,x:number,y:number,s:number)=>drawForage(ctx,x,y,s) : species === 'owl' ? drawMouse : species === 'squirrel' ? drawAcorn : species === 'snake' ? drawEgg : drawBerry;
   const ctx = canvas.getContext('2d')!;
   canvas.width = 900; canvas.height = 390;
   ctx.clearRect(0, 0, 900, 390);

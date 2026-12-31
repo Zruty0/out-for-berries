@@ -1,0 +1,54 @@
+import { expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { test } from './fixtures';
+import { playerFalconScene } from '../player-falcon-scenes';
+import { act,newGame,flightChoices } from '../../src/game/engine';
+import { decodeSave,SAVE_KEY } from '../../src/game/storage';
+import { generateFalconTrip } from '../../src/game/falcon-generator';
+import { certifyFalcon } from '../../src/game/falcon-certificate';
+import type { Action,GameState } from '../../src/game/types';
+const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
+async function resume(page:Page,state:GameState){expect(decodeSave(JSON.stringify(state))).toEqual(state);await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});await page.goto('./');await page.locator('[data-action="resume"]').click();}
+const target=(page:Page,dx:number,dy:number)=>page.locator(`[data-action="fly-target"][data-dx="${dx}"][data-dy="${dy}"]`);
+async function input(page:Page,action:Action,touch=false){const button=action.type==='fly'?target(page,action.dx,action.dy):page.locator(`[data-action="${action.type}"]`);if(touch)await button.tap();else await button.click();}
+
+test('Falcon native worker, fifteen animals, supplied art, no hunger and accessible 320px controls',async({page},info)=>{
+ await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
+ await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Falcon',exact:true}).click();const go=page.getByRole('button',{name:'Go',exact:true}),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);
+ await page.screenshot({path:info.outputPath('falcon-chooser-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:60000});
+ const s=await saved(page);expect(s.species).toBe('falcon');expect(s.trip!.version).toBe(17);expect(s.flight).toEqual({heading:null,steps:0});expect(s.hunger).toBeUndefined();expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ await expect(page.getByRole('meter',{name:'Hunger'})).toHaveCount(0);await expect(page.locator('#cover')).toHaveText('Stopped');await expect(page.locator('.flight-target:visible')).toHaveCount(flightChoices(s).length);
+ expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:info.outputPath('falcon-native-320.png'),fullPage:true});await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);
+});
+for(const mode of ['double','arc'] as const)test('Falcon '+mode+' capture previews cost zero turns and committed pointer flight reloads exactly',async({page},info)=>{
+ const {state,choice}=playerFalconScene(mode);await page.setViewportSize({width:320,height:568});await resume(page,state);
+ await page.getByRole('button',{name:/^Preview Inspect/}).click();await input(page,{type:'fly',dx:choice.dx,dy:choice.dy},!!info.project.use.hasTouch);
+ expect(await saved(page)).toEqual(state);await expect(page.locator('#observations')).toContainText('Selected flight');await expect(page.locator('#observations')).toContainText(mode==='double'?'path capture; no arc':'direct then left then right');
+ await page.screenshot({path:info.outputPath('falcon-'+mode+'-preview.png'),fullPage:true});await page.keyboard.press('Escape');expect(await saved(page)).toEqual(state);
+ await page.getByRole('button',{name:/^Preview Inspect/}).click();await input(page,{type:'fly',dx:choice.dx,dy:choice.dy},!!info.project.use.hasTouch);await page.locator('[data-action="fly-selected"]').click();
+ const next=act(state,{type:'fly',dx:choice.dx,dy:choice.dy}).state;expect(next.turn).toBe(state.turn+1);expect(next.tally.mouse).toBe(1);expect(next.tally.rabbit??0).toBe(mode==='double'?1:0);expect(await saved(page)).toEqual(next);expect(decodeSave(JSON.stringify(next))).toEqual(next);
+ if(mode==='double')await expect(page.locator('#wait')).toBeDisabled();else await expect(page.getByRole('button',{name:/^Stop/})).toBeEnabled();
+ await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(next);
+});
+test('Falcon keyboard bend, slow, stop and reversal match explicit map flight controls',async({page})=>{
+ let {state}=playerFalconScene('bend');await resume(page,state);await page.locator('#board').focus();
+ await page.keyboard.press('Shift+ArrowRight');state=act(state,{type:'fly',dx:2,dy:-1}).state;expect(await saved(page)).toEqual(state);expect(state.flight).toEqual({heading:{x:1,y:0},steps:2});
+ await page.keyboard.press('Space');await page.keyboard.press('ArrowLeft');expect(await saved(page)).toEqual(state);
+ await page.keyboard.press('ArrowRight');state=act(state,{type:'fly',dx:1,dy:0}).state;expect(await saved(page)).toEqual(state);
+ await page.keyboard.press('Space');state=act(state,{type:'stop'}).state;expect(await saved(page)).toEqual(state);expect(state.flight).toEqual({heading:null,steps:0});
+ await page.keyboard.press('ArrowLeft');state=act(state,{type:'fly',dx:-1,dy:0}).state;expect(await saved(page)).toEqual(state);expect(state.flight!.heading).toEqual({x:-1,y:0});
+});
+test('Falcon complete real-input three-trail homecoming, family art and independent progression',async({page},info)=>{
+ test.setTimeout(120000);const trip={version:17 as const,difficulty:1,seeds:[835111,835222,835333]},proof=certifyFalcon(generateFalconTrip('falcon',1,trip.seeds),trip);expect(proof.status).toBe('survived');let state=newGame('falcon',trip);await resume(page,state);
+ for(const action of proof.actions){await input(page,action,!!info.project.use.hasTouch);state=act(state,action).state;expect(await saved(page)).toEqual(state);expect(decodeSave(JSON.stringify(state))).toEqual(state);}
+ expect(state.status).toBe('won');await expect(page.getByRole('heading',{name:/Home/})).toBeVisible();await page.screenshot({path:info.outputPath('falcon-family.png'),fullPage:true});
+ await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Falcon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
+});
+test('Falcon replacement cancellation and cross-tab pause preserve the active momentum save',async({page,context})=>{
+ const {state,choice}=playerFalconScene();await resume(page,state);await page.locator('[data-action="home"]').click();await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.getByRole('button',{name:'Go',exact:true}).click();await page.getByRole('button',{name:'Keep this trip'}).click();expect(await saved(page)).toEqual(state);
+ await page.getByRole('button',{name:'Back',exact:true}).click();await page.locator('[data-action="resume"]').click();const other=await context.newPage();await other.goto('./');await other.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify({...state,message:'Another tab owns this trip.'})});
+ await expect(page.locator('.storage-warning')).toContainText('Another tab changed this trip');const raw=await saved(page);await input(page,{type:'fly',dx:choice.dx,dy:choice.dy});expect(await saved(page)).toEqual(raw);await other.close();
+});

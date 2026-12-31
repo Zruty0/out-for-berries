@@ -61,7 +61,7 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   const boxes = [];
   for (const animal of animals) {
     const box = (await page.getByRole('button', { name: animal, exact: true }).boundingBox())!;
-    // The v13 fourteen-choice grid has five columns, with comfortably tappable 48px+ targets.
+    // The v17 fifteen-choice grid has five columns, with comfortably tappable 48px+ targets.
     expect(box.width).toBeGreaterThanOrEqual(48); expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(320);
     expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(568);
