@@ -31,6 +31,6 @@ for(const proof of routes.results)it('v14 fixed '+proof.species+' level '+proof.
  expect(hungry).toBe(proof.hungryTurns);expect(refills).toBe(proof.refills);expect(min).toBe(proof.minReserve);expect(hungerLabel(s)).toBe('Sated');expect(proof.status).toBe('survived');
 },60000);
 for(const species of ['wolf','bear']as const)for(const hungry of [false,true])it(species+' v14 real '+(hungry?'Hungry':'Sated')+' exit preserves ending/carry and strict receipt ledger',()=>{
- const {state:s}=playtestEnding(species,hungry);expect(s.status).toBe(species==='bear'&&hungry?'home-hungry':'won');expect(hungerLabel(s)).toBe(hungry?'Hungry':'Sated');expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const {state:s}=playtestEnding(species,hungry);expect(s.status).toBe(hungry?'home-hungry':'won');expect(hungerLabel(s)).toBe(hungry?'Hungry':'Sated');expect(decodeSave(JSON.stringify(s))).toEqual(s);
  const corrupt=structuredClone(s);corrupt.completed[0].hunger!.reserve++;expect(decodeSave(JSON.stringify(corrupt))).toBeNull();
 });

@@ -3,7 +3,8 @@ import type { Species } from './game/types';
 import { TRAIL_PRESETS } from './game/trail-presets';
 import type { GenerationReply, GenerationRequest } from './generation.worker';
 
-export const POOL_KEY = 'out-for-berries:trails:v1';
+import { DATA_PREFIX } from './game/progress-epoch';
+export const POOL_KEY = DATA_PREFIX+'trails:v1';
 interface Stock { ready: number[]; used: number[] }
 type Pool = Record<string, Stock>;
 export interface TrailWorker {

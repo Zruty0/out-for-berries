@@ -1,3 +1,4 @@
+import { DATA_PREFIX } from '../../src/game/progress-epoch';
 import { generateEncounterTrip } from '../../src/game/encounter-generator';
 import { describe, expect, it } from 'vitest';
 import { act, newGame, levelOf, levelsFor, totalScore, tallyScore } from '../../src/game/engine';
@@ -83,13 +84,13 @@ describe('ascending levels and per-animal progression', () => {
   });
   it('retains old stars/completion while isolating incomparable new scores', () => {
     const store=memory();
-    store.setItem('out-for-berries:best:mouse:d5:v1:star','gold');
+    store.setItem(DATA_PREFIX+'best:mouse:d5:v1:star','gold');
     store.setItem(difficultyBestKey('mouse',5),'530');
     expect(unlockedLevel(store,'mouse')).toBe(6); expect(loadBest(store,'mouse',5,2)).toBe(0);
     const state=finish('mouse',5); recordBest(store,state);
     expect(loadStar(store,'mouse',5)).toBe('gold'); expect(loadBest(store,'mouse',5)).toBe(530);
     expect(loadBest(store,'mouse',5,2)).toBe(Math.max(0,totalScore(state)));
-    store.setItem('out-for-berries:best:snake:v1:star','silver');
+    store.setItem(DATA_PREFIX+'best:snake:v1:star','silver');
     expect(unlockedLevel(store,'snake')).toBe(2); expect(loadStar(store,'snake',1)).toBe('silver');
   });
   it('retains session completion when persistence is blocked', () => {
@@ -107,7 +108,7 @@ describe('ascending levels and per-animal progression', () => {
     expect(state.levelScore).toBeGreaterThan(MAX_SCORE);
     state.seen=level.tiles.flatMap((row,y)=>row.map((_,x)=>x+','+y));
     expect(decodeSave(JSON.stringify(state))).toEqual(state);
-    const store=memory(); store.setItem('out-for-berries:best:snake:d98:v1:star','bronze');
+    const store=memory(); store.setItem(DATA_PREFIX+'best:snake:d98:v1:star','bronze');
     expect(unlockedLevel(store,'snake')).toBe(98);
   });
 });

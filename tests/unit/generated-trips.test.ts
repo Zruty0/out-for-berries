@@ -1,3 +1,4 @@
+import { DATA_PREFIX } from '../../src/game/progress-epoch';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createEngine, act, newGame, totalScore, levelOf } from '../../src/game/engine';
@@ -105,13 +106,13 @@ describe('generated three-trail progression and awards', () => {
   });
   it('does not mix obsolete steep-curve records with new scores, but retains earned stars', () => {
     const storage = memoryStore();
-    storage.setItem('out-for-berries:best:snake:d3:v1', '300');
-    storage.setItem('out-for-berries:best:snake:d3:v1:star', 'silver');
+    storage.setItem(DATA_PREFIX+'best:snake:d3:v1', '300');
+    storage.setItem(DATA_PREFIX+'best:snake:d3:v1:star', 'silver');
     expect(loadBest(storage, 'snake', 3)).toBe(0);
     expect(loadStar(storage, 'snake', 3)).toBe('silver');
     recordBest(storage, won('snake', 3));
     expect(loadBest(storage, 'snake', 3)).toBe(504);
-    expect(storage.getItem('out-for-berries:best:snake:d3:v1')).toBe('300');
+    expect(storage.getItem(DATA_PREFIX+'best:snake:d3:v1')).toBe('300');
   });
   it('steadily increases the attainable maximum without forcing average rewards upward', () => {
     expect(SCORE_RATE).toBe(1.025);

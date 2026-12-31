@@ -3,7 +3,8 @@ import type { Species } from './game/types';
 import type { DirectReply, DirectRequest } from './game/prepare-trip';
 import { MAX_TRIP_LEVEL } from './game/generated';
 
-export const DIRECT_HISTORY_KEY = 'out-for-berries:direct-history:v2';
+import { DATA_PREFIX } from './game/progress-epoch';
+export const DIRECT_HISTORY_KEY = DATA_PREFIX+'direct-history:v2';
 export interface DirectWorker {
   onmessage: ((event: MessageEvent<DirectReply>) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;

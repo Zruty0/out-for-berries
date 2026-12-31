@@ -1,3 +1,4 @@
+import { DATA_PREFIX } from './progress-epoch';
 import { treeCornerPeek } from './geometry';
 import { validHunger } from './hunger';
 import { actor, curled } from './thicket-effects';
@@ -14,9 +15,9 @@ import { foodValue } from '../calibration/generator';
 import { directScoreCeiling, scoreMultiplier } from './scoring';
 import { completionStar, isVictory, starRank } from './awards';
 
-export const SAVE_KEY = 'out-for-berries:run:v1';
-export const BEST_KEY = 'out-for-berries:best:v1';
-export const bestKey = (species: Species = 'mouse'): string => species === 'mouse' ? BEST_KEY : 'out-for-berries:best:' + species + ':v1';
+export const SAVE_KEY = DATA_PREFIX+'run:v1';
+export const BEST_KEY = DATA_PREFIX+'best:v1';
+export const bestKey = (species: Species = 'mouse'): string => species === 'mouse' ? BEST_KEY : DATA_PREFIX+'best:' + species + ':v1';
 export interface Store { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const integer = (v: unknown, max = 1_000_000_000): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max;
@@ -180,7 +181,7 @@ export function saveRun(storage: Store, state: GameState): boolean {
   try { storage.setItem(SAVE_KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
 // Keep obsolete steep-curve records untouched; they cannot be converted without their death counts.
-export const difficultyBestKey = (species: Species, difficulty?: number, version = 1): string => difficulty === undefined ? bestKey(species) : 'out-for-berries:best:' + species + ':d' + difficulty + (version >= 2 ? ':v3' : ':v2');
+export const difficultyBestKey = (species: Species, difficulty?: number, version = 1): string => difficulty === undefined ? bestKey(species) : DATA_PREFIX+'best:' + species + ':d' + difficulty + (version >= 2 ? ':v3' : ':v2');
 export function loadBest(storage: Store, species: Species = 'mouse', difficulty?: number, version = 1): number {
   try {
     const raw = storage.getItem(difficultyBestKey(species, difficulty, version));
@@ -207,7 +208,7 @@ export function recordBest(storage: Store, state: GameState): number {
 }
 // Earned completion awards remain valid across score-curve revisions.
 const starKey = (species: Species, difficulty?: number): string => (difficulty === undefined ? bestKey(species)
-  : 'out-for-berries:best:' + species + ':d' + difficulty + ':v1') + ':star';
+  : DATA_PREFIX+'best:' + species + ':d' + difficulty + ':v1') + ':star';
 const sessionStars = new WeakMap<Store, Map<string, Star>>();
 export function loadStar(storage: Store, species: Species, difficulty?: number): Star | null {
   const key = starKey(species, difficulty), memory = sessionStars.get(storage)?.get(key) ?? null;
@@ -226,7 +227,7 @@ function rememberStar(storage: Store, species: Species, difficulty: number | und
   try { storage.setItem(starKey(species, difficulty), best); } catch { /* Keep this session's completion even without storage. */ }
 }
 const completions=new WeakMap<Store,Set<string>>();
-const completionKey=(species:Species,level:number)=>'out-for-berries:complete:'+species+':'+level;
+const completionKey=(species:Species,level:number)=>DATA_PREFIX+'complete:'+species+':'+level;
 function rememberCompletion(storage:Store,species:Species,level:number):void {
   const key=completionKey(species,level);let memory=completions.get(storage);
   if(!memory){memory=new Set();completions.set(storage,memory);}memory.add(key);
