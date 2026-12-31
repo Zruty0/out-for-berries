@@ -20,7 +20,7 @@ export function animalChart(p:UnlockProfile,inspected:Species|null):string{
 export function rewardMarkup(p:UnlockProfile,state?:GameState):string{
  if(state&&state.status!=='won')return '';
  const pending=pendingRewards(p).find(r=>!state||r.species===(state.species??'mouse'));
- if(pending)return `<section class="unlock-reward" aria-label="Animal unlock"><h2>Choose a new animal</h2><p>A victory with ${name(pending.species)}.</p><div class="reward-choices">${pending.choices.map(s=>`<button data-action="claim-animal" data-receipt="${pending.id}" data-child="${s}" aria-label="Unlock ${name(s)}">${portrait(s)}<strong>${name(s)}</strong></button>`).join('')}</div></section>`;
+ if(pending)return `<section class="unlock-reward" aria-label="Animal unlock"><h2>Choose a new animal</h2><div class="reward-choices">${pending.choices.map(s=>`<button data-action="claim-animal" data-receipt="${pending.id}" data-child="${s}" aria-label="Unlock ${name(s)}">${portrait(s)}<strong>${name(s)}</strong></button>`).join('')}</div></section>`;
  const receipt=state&&p.wins[victoryKey(state)];
  return receipt&&receipt.run===runKey(state!)&&receipt.choice?`<section class="unlock-reward unlocked-announcement" aria-label="Animal unlocked"><h2>${name(receipt.choice)} unlocked</h2>${portrait(receipt.choice)}</section>`:'';
 }

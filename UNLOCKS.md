@@ -22,7 +22,7 @@ One receipt per animal/selectable level (the complete three-map trip). Replay ma
 `unlocks.ts` holds pure graph, eligibility, reconciliation and strongest-six medal rules. Profile `animals:v1` stores validated access and species/level receipts with first-run identity, best medal and chosen child. Per-animal levels extend through highest victory + 1, capped at 98.
 
 ## Interface and durability
-`animal-chart.ts` uses supplied animal sprites, accessible real buttons and quiet curved paths. Locked nodes explain either-parent requirements. Animal → level screen; Back returns to animals. In this unlock release, tapping a level prepares/starts it, retaining unfinished-trip replacement confirmation. The separately planned map-name preview/Start flow is not implemented here.
+`animal-chart.ts` uses supplied sprites without visible labels, accessible real buttons and quiet curved paths. Unlocked animals and immediately reachable locked children retain normal art; other locked animals are silhouettes. Inspecting a locked node shows only its name and highlights only links to unlocked parents. Animal → level screen; outlined Back returns to animals. Level selection previews three names; Start launches that exact game without a replacement confirmation. `NAMING.md` specifies pinned previews, counter accounting and recoverable Start. This follow-up preserves current-epoch progress.
 
 Halos display the strongest six earned per-level medals, Gold > Silver > Bronze. No empty slots; replay upgrades replace the same level's medal. Display never changes exact records or gates access.
 
