@@ -1,3 +1,4 @@
+import { falconInventory,falconProfile } from './falcon-generator';
 import { buffetInventory } from './buffet-generator';
 import { followupInventory } from './followup-generator';
 import { browseInventory,BROWSE_VALUES } from './playtest-generator';
@@ -22,8 +23,8 @@ export const mapMultiplier = (trip: GeneratedTrip | undefined, index: number): n
 export function directScoreCeiling(species: Species, level: number, version=10): number {
   const prices=(species==='deer'||species==='moose')?{...VALUES,...DEER_VALUES,...(version>=14?BROWSE_VALUES:{})}:species==='rabbit'&&version>=7?{...VALUES,...RABBIT_FORAGE_VALUES}:VALUES;
   return [0, 1, 2].reduce((sum, i) => {
-    const p = hungrySpecies(species)?apexProfile(species,level+i):thicketSpecies(species)?thicketProfile(species,level+i):species==='deer'||species==='bobcat'?rocklandProfile(species,level+i):species==='raccoon' ? raccoonProfile(level+i) : species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);
-    const inventory:Partial<Record<FoodKind,number>> = version>=14&&(species==='deer'||species==='moose')?browseInventory(species,p.width,p.height):hungrySpecies(species)?(version>=16?buffetInventory:version>=15?followupInventory:apexInventory)(species,p.width,p.height):thicketSpecies(species)?thicketInventory(species,p.width,p.height):species==='deer'||species==='bobcat'?rocklandInventory(species,p.width,p.height):species==='raccoon' ? raccoonInventory(p.width,p.height) : species==='rabbit' ? (version>=7?currentRabbitInventory:rabbitInventory)(p.width,p.height) : woodlandInventory(species,p.width,p.height);
+    const p = species==='falcon'?falconProfile(level+i):hungrySpecies(species)?apexProfile(species,level+i):thicketSpecies(species)?thicketProfile(species,level+i):species==='deer'||species==='bobcat'?rocklandProfile(species,level+i):species==='raccoon' ? raccoonProfile(level+i) : species==='rabbit' ? rabbitProfile(level+i) : woodlandProfile(species, level + i);
+    const inventory:Partial<Record<FoodKind,number>> = species==='falcon'?falconInventory(p.width,p.height):version>=14&&(species==='deer'||species==='moose')?browseInventory(species,p.width,p.height):hungrySpecies(species)?(version>=16?buffetInventory:version>=15?followupInventory:apexInventory)(species,p.width,p.height):thicketSpecies(species)?thicketInventory(species,p.width,p.height):species==='deer'||species==='bobcat'?rocklandInventory(species,p.width,p.height):species==='raccoon' ? raccoonInventory(p.width,p.height) : species==='rabbit' ? (version>=7?currentRabbitInventory:rabbitInventory)(p.width,p.height) : woodlandInventory(species,p.width,p.height);
     return sum + FOOD_KINDS.reduce((n, kind) => n + (inventory[kind] ?? 0) * prices[kind], 0) * scoreMultiplier(level + i);
   }, 0);
 }

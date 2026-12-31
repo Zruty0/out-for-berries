@@ -1,3 +1,5 @@
+import { playerFlights,resolvePlayerFlight,canStop } from './player-falcon';
+export { canStop } from './player-falcon';
 import { npcTurn } from './npc-cadence';
 import { bearGrabbable } from './encounter-rules';
 import { freshHunger, hungerProfile, nutrition, hungrySpecies, hungerLabel, refill, metabolize } from './hunger';
@@ -24,6 +26,7 @@ export { VALUES, FOOD_KINDS } from './food';
 export { squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
 
 export const SIGHT = 3;
+export const isFalcon=(state:GameState):boolean=>state.species==='falcon';
 export const isSnake = (state: GameState): boolean => state.species === 'snake';
 export const isSquirrel = (state: GameState): boolean => state.species === 'squirrel';
 export const isOwl = (state: GameState): boolean => state.species === 'owl';
@@ -32,7 +35,7 @@ export const isRaccoon = (state:GameState):boolean => state.species==='raccoon';
 export const isDeer=(state:GameState):boolean=>state.species==='deer';
 export const isBobcat=(state:GameState):boolean=>state.species==='bobcat';
 export const isFox = (state: GameState): boolean => state.species === 'fox';
-export const sightRadius = (state: GameState): number => isOwl(state) || (isSquirrel(state) && state.climbed) ? 5 : SIGHT;
+export const sightRadius = (state: GameState): number => isFalcon(state)?4:isOwl(state) || (isSquirrel(state) && state.climbed) ? 5 : SIGHT;
 export const predatorName = (state: GameState, animal?: Snake): string => animal ? npcKind(state,levelOf(state),animal.id) : isSquirrel(state)||isRabbit(state)?'fox':isFox(state)||isRaccoon(state)||isDeer(state)||isBobcat(state)?'wolf':isOwl(state)?'falcon':isSnake(state)?'raccoon':'snake';
 export interface SnakePlan {
   unrollTarget?: { id:string; actor:'player'|'prey'|'competitor' };
@@ -98,7 +101,9 @@ function squeezePeek(state: GameState, p: Point): boolean {
   const level=levelOf(state);
   return tileAt(level,{x:p.x,y:state.mouse.y})==='rock' && tileAt(level,{x:state.mouse.x,y:p.y})==='rock';
 }
+const flightChoices=(state:GameState)=>isFalcon(state)?playerFlights(state,levelOf(state),visibleTiles(state)):[];
 function canMove(state:GameState,dx:number,dy:number):boolean {
+  if(isFalcon(state))return false; // Falcon routes are explicit fly actions, never ordinary movement.
   if(state.species==='wolf')return !!wolfPath(state,dx,dy);
   const p={x:state.mouse.x+dx,y:state.mouse.y+dy};
   return !state.climbed && !playerCurled(state) && Number.isInteger(dx)&&Number.isInteger(dy)
@@ -124,7 +129,7 @@ function visibleTiles(state: GameState): Set<string> {
   for (let y = Math.max(0, state.mouse.y - radius); y <= Math.min(level.height - 1, state.mouse.y + radius); y++) {
     for (let x = Math.max(0, state.mouse.x - radius); x <= Math.min(level.width - 1, state.mouse.x + radius); x++) {
       const p = { x, y };
-      if (isOwl(state) || (isSquirrel(state) && state.climbed) || squeezePeek(state,p) || lineOfSight(level, state.mouse, p,tall(state,level))) result.add(key(p));
+      if (isFalcon(state) || isOwl(state) || (isSquirrel(state) && state.climbed) || squeezePeek(state,p) || lineOfSight(level, state.mouse, p,tall(state,level))) result.add(key(p));
     }
   }
   // Only the player detects a concealed snake in any of the eight neighboring cells.
@@ -148,6 +153,7 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
     message: level.intro,
     ...(trip ? { trip: structuredClone(trip) } : {}),
   };
+  if(species==='falcon'){state.species=species;state.prey=structuredClone(level.prey??[]);state.flight={heading:null,steps:0};}
   if(species==='wolf'&&!legacyWolf)state.npcTurn=0;
   if(hungrySpecies(species))state.hunger=freshHunger(reserve??hungerProfile({...state,species}).initial);
   if (['hedgehog','badger','moose','wolf','bear'].includes(species)) {state.species=species;state.prey=structuredClone(level.prey??[]);}
@@ -162,7 +168,7 @@ function beginLevel(index: number, completed: Receipt[], retries: number, specie
   return state;
 }
 const newGame = (species: Species = 'mouse', trip?: GeneratedTrip): GameState => beginLevel(0, [], 0, species,
-  trip ?? (['squirrel','fox','owl','rabbit','raccoon','deer','bobcat','hedgehog','badger','moose','wolf','bear'].includes(species) && !catalog[species] ? { version:CURRENT_TRIP_VERSION, difficulty:1, seeds:[101,202,303] } : undefined));
+  trip ?? (['squirrel','fox','owl','rabbit','raccoon','deer','bobcat','hedgehog','badger','moose','wolf','bear','falcon'].includes(species) && !catalog[species] ? { version:CURRENT_TRIP_VERSION, difficulty:1, seeds:[101,202,303] } : undefined));
 const totalScore = (state: GameState): number => {
   const result = settlement(state);
   return state.status === 'won'||state.status==='home-hungry' ? result.score : result.raw - result.expense - result.penalties;
@@ -383,7 +389,7 @@ function mouseRoam(state: GameState, prey: Prey, blocked: Set<string>): { to: Po
   return { to: choice.first, target: choice.p };
 }
 function preySeesPlayer(state: GameState, prey: Point & { kind?: string; climbed?: boolean }): boolean {
-  if (hungrySpecies(state.species) || isFox(state) || isOwl(state) || isRaccoon(state) || isBobcat(state) || state.species==='badger') return huntPreySees(state,prey as Prey,levelOf(state),lineOfSight);
+  if (isFalcon(state) || hungrySpecies(state.species) || isFox(state) || isOwl(state) || isRaccoon(state) || isBobcat(state) || state.species==='badger') return huntPreySees(state,prey as Prey,levelOf(state),lineOfSight);
   if (prey.kind === 'beetle' || state.hidden || !lineOfSight(levelOf(state), prey, state.mouse)) return false;
   return prey.kind === 'mouse' ? squareDistance(prey, state.mouse) <= 2
     : prey.kind === 'lizard' ? squareDistance(prey, state.mouse) <= 1 : false;
@@ -391,7 +397,7 @@ function preySeesPlayer(state: GameState, prey: Point & { kind?: string; climbed
 /** Prey commit before input, but stop if the player's new position blocks that step. */
 function basePlanPrey(state: GameState, predators = basePlanSnakes(state),ignorePlayerId?:string): PreyPlan[] {
   if (state.status !== 'playing') return [];
-  if (hungrySpecies(state.species) || isFox(state) || isOwl(state) || isRaccoon(state) || isBobcat(state) || state.species==='badger') return planHuntingPrey(state,levelOf(state),lineOfSight,predators,ignorePlayerId,legacyWolf);
+  if (isFalcon(state) || hungrySpecies(state.species) || isFox(state) || isOwl(state) || isRaccoon(state) || isBobcat(state) || state.species==='badger') return planHuntingPrey(state,levelOf(state),lineOfSight,predators,ignorePlayerId,legacyWolf);
   const level = levelOf(state);
   const animals = [...state.beetles.map(b => ({ ...b, kind: 'beetle' as const })), ...(state.prey ?? []).map(p => ({ ...p }))];
   const plans: PreyPlan[] = [];
@@ -699,11 +705,14 @@ function act(original: GameState, action: Action): Transition {
   const charge=action.type==='charge'?chargeTargets(original).find(p=>p.id===action.id&&p.actor===action.actor):undefined;
   if(action.type==='charge'&&!charge)return {state:original,accepted:false};
   const level = levelOf(original);
+  const flight=action.type==='fly'?flightChoices(original).find(p=>p.dx===action.dx&&p.dy===action.dy):undefined;
+  if(action.type==='fly'&&!flight||action.type==='stop'&&!canStop(original))return {state:original,accepted:false};
+  if(isFalcon(original)&&action.type==='wait'&&original.flight!.steps>0&&flightChoices(original).length)return {state:original,accepted:false};
   if (original.climbed && (action.type === 'move' || action.type === 'pounce' || action.type === 'swoop')) return { state:original, accepted:false };
   if (action.type === 'climb' && !canClimb(original)) return { state:original, accepted:false };
   if (action.type === 'descend' && (!(isSquirrel(original)||isRaccoon(original)) || !original.climbed)) return { state:original, accepted:false };
   if (action.type === 'listen') return {state:original,accepted:false};
-  let path: Point[] = [];
+  let path: Point[] = flight?.path??[];
   if (action.type === 'move') {
     if (!canMove(original,action.dx,action.dy)) return { state: original, accepted: false };
     path = original.species==='wolf'?wolfPath(original,action.dx,action.dy)!:[{ x: original.mouse.x + action.dx, y: original.mouse.y + action.dy }];
@@ -747,7 +756,11 @@ function act(original: GameState, action: Action): Transition {
   if(isDeer(state))state.vaultRest=action.type==='vault'?3:Math.max(0,(state.vaultRest??0)-1);
   if (state.heard) delete state.heard;
   if (isSnake(state)) state.stillTurns = path.length ? 0 : Math.min(2, (state.stillTurns ?? 0) + 1);
-  if (path.length) {
+  if(action.type==='stop'){state.flight={heading:null,steps:0};state.message='Stopped. Choose a new direction.';}
+  if(flight){
+    const before=state.levelScore;path=resolvePlayerFlight(state,level,flight,visible,seenPredators);
+    if(state.levelScore>before)noises.push({...state.mouse});
+  }else if (path.length) {
     state.hidden = false;
     state.message = action.type === 'vault' ? 'Over the rock, toward home.' : action.type === 'bound' ? 'A quick bound across the meadow.' : action.type === 'swoop' ? 'A silent swoop through the woodland.' : action.type === 'pounce' ? 'A quick pounce through the woodland.' : 'A small step closer to home.';
     for (const p of path) {
@@ -769,7 +782,8 @@ function act(original: GameState, action: Action): Transition {
         break; // Settle only after pickup and this turn's hunger drain.
       }
     }
-  } else if(action.type==='curl')state.message='Curled safely. Wait or unroll.';
+  } else if(action.type==='stop'){ /* Heading reset above; stopping still advances NPCs. */ }
+  else if(action.type==='curl')state.message='Curled safely. Wait or unroll.';
   else if(action.type==='unroll')state.message='Unrolled. Ready to move.';
   else if(action.type==='charge')state.message='A charge. The animal skips its next turn.';
   else if (action.type === 'climb') {
@@ -819,8 +833,8 @@ function tallyScore(tally: Tally, level?: Level): number {
   return FOOD_KINDS.reduce((sum, kind) => sum + (tally[kind] ?? 0) * foodPoints(kind,level), 0);
 }
 
-return { grabPlanner, wolfPath, canDaze,dazeTargets,chargeTargets, planCompetitors, vaultPath,vaultTargets, canDistract, distractTargets, grabTargets, boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
+return { flightChoices, grabPlanner, wolfPath, canDaze,dazeTargets,chargeTargets, planCompetitors, vaultPath,vaultTargets, canDistract, distractTargets, grabTargets, boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore };
 }
 
 export type GameEngine = ReturnType<typeof createEngine>;
-export const { wolfPath, canDaze,dazeTargets,chargeTargets, planCompetitors, vaultPath,vaultTargets, canDistract, distractTargets, grabTargets, boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore } = createEngine();
+export const { flightChoices, wolfPath, canDaze,dazeTargets,chargeTargets, planCompetitors, vaultPath,vaultTargets, canDistract, distractTargets, grabTargets, boundPath, boundTargets, canMove, squeezePeek, visibleAnimal, rustles, levelsFor, levelOf, lineOfSight, visibleTiles, newGame, totalScore, canHide, canClimb, playerPassable, strikePath, strikeTargets, swoopPath, pathStep, snakeSeesMouse, planSnakes, preySeesPlayer, planPrey, canPounce, pouncePath, pounceTargets, act, exitHint, nearbyThreat, tallyScore } = createEngine();

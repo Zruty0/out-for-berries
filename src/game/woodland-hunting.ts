@@ -1,3 +1,4 @@
+import { owlPassable } from './squirrel-predators';
 import { npcTurn } from './npc-cadence';
 import { foodThreat } from './competitors';
 import { interiorRock, onRock } from './rock-rules';
@@ -9,8 +10,9 @@ export { falconSees, planFalcons, moveFalcons } from './falcon';
 type Sight=(level:Level,from:Point,to:Point,throughRocks?:boolean)=>boolean;
 export function huntPreySees(state:GameState,prey:Prey,level:Level,sight:Sight):boolean {
   if(onRock(state,level)&&['mouse','squirrel','rabbit'].includes(prey.kind))return false;
-  if(state.species==='owl' && squareDistance(prey,state.mouse)<=1)return true;
+  if((state.species==='owl'||state.species==='falcon') && squareDistance(prey,state.mouse)<=1)return true;
   if(state.hidden)return false;
+  if(prey.kind==='owl')return squareDistance(prey,state.mouse)<=4;
   if(prey.kind==='squirrel'&&prey.climbed)return squareDistance(prey,state.mouse)<=5;
   return squareDistance(prey,state.mouse)<=(prey.kind==='deer'||prey.kind==='moose'?3:2) && sight(level,prey,state.mouse,prey.kind==='deer'||prey.kind==='moose');
 }
@@ -26,6 +28,16 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
     const pursuitRest=legacyWolf&&state.species==='wolf'&&(npcTurn(state)+1)%6===0;
     if(state.species==='wolf'&&(pursuitRest||p.kind==='rabbit'&&p.boundRest||p.kind==='deer'&&p.vaultRest===3)){
       plans.push({id:p.id,kind:p.kind,from,to:null,path:[],seesPlayer,resting:true,...(p.kind==='rabbit'?{boundRest:pursuitRest&&!!p.boundRest}:p.kind==='deer'?{vaultRest:pursuitRest&&p.vaultRest===3?3:Math.max(0,(p.vaultRest??0)-1)}:{})});continue;
+    }
+    if(p.kind==='owl'){
+      const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
+      const options=neighbors(p).filter(q=>owlPassable(level,q)&&!blocked.has(key(q)));
+      if((npcTurn(state)+1)%4!==0&&!(fleeTarget&&tileAt(level,p)==='tree')){
+        if(fleeTarget)options.sort((a,b)=>Number(tileAt(level,b)==='tree')-Number(tileAt(level,a)==='tree')||distance(b,fleeTarget)-distance(a,fleeTarget));
+        const to=fleeTarget?options[0]:options[(npcTurn(state)+i)%options.length];
+        if(to&&(!fleeTarget||tileAt(level,to)==='tree'||distance(to,fleeTarget)>distance(p,fleeTarget)))path.push(to);
+      }
+      plans.push({id:p.id,kind:p.kind,from,to:path[0]??null,path,seesPlayer,resting:!path.length});if(path.length)Object.assign(p,path[0]);continue;
     }
     if(p.kind==='deer'){
       const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
@@ -83,7 +95,7 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
     let climbed=p.climbed;
     if(p.kind==='squirrel'&&p.climbed){
       if(onRock(state,level)&&!otherThreat || p.id===ignorePlayerId || otherThreat?.kind==='owl' || state.species==='owl'&&seesPlayer || squareDistance(p,state.mouse)>5&&!otherThreat)climbed=false;
-    }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&((['fox','bobcat','wolf','bear'].includes(state.species??''))&&seesPlayer || otherThreat&&otherThreat.kind!=='owl' || !seesPlayer&&(npcTurn(state)+i)%7===0))climbed=true;
+    }else if(p.kind==='squirrel'&&tileAt(level,p)==='tree'&&((['fox','bobcat','wolf','bear','falcon'].includes(state.species??''))&&seesPlayer || otherThreat&&otherThreat.kind!=='owl' || !seesPlayer&&(npcTurn(state)+i)%7===0))climbed=true;
     else{
       const blocked=new Set([...animals.filter(a=>a.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(a=>a.to?[a.to]:[]),...level.exits,state.mouse].map(key));
       const moves=p.kind==='beetle'?((npcTurn(state)+1)%2===0?0:1):p.kind==='lizard'?((npcTurn(state)+1)%3===0?0:1):state.species==='owl'&&(npcTurn(state)+1)%4===0?2:1;

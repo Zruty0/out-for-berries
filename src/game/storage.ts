@@ -52,7 +52,7 @@ export function decodeSave(raw: string): GameState | null {
   try {
     if (raw.length > 100_000) return null;
     const v: unknown = JSON.parse(raw);
-    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit' && v.species !== 'raccoon' && v.species !== 'deer' && v.species !== 'bobcat' && v.species !== 'hedgehog' && v.species !== 'badger' && v.species !== 'moose' && v.species !== 'wolf' && v.species !== 'bear')) return null;
+    if (!object(v) || v.version !== 1 || !facing(v.facing) || (v.species !== undefined && v.species !== 'mouse' && v.species !== 'snake' && v.species !== 'squirrel' && v.species !== 'fox' && v.species !== 'owl' && v.species !== 'rabbit' && v.species !== 'raccoon' && v.species !== 'deer' && v.species !== 'bobcat' && v.species !== 'hedgehog' && v.species !== 'badger' && v.species !== 'moose' && v.species !== 'wolf' && v.species !== 'bear' && v.species !== 'falcon')) return null;
     if (v.trip !== undefined && !validTrip(v.trip)) return null;
     if (['squirrel','fox','owl'].includes(String(v.species)) && (!v.trip || v.trip.version < 3)) return null;
     if (v.species === 'rabbit' ? !v.trip || v.trip.version<6 || typeof v.boundRest!=='boolean' || v.hidden!==false || (v.turn===0&&v.boundRest) : v.boundRest!==undefined) return null;
@@ -63,17 +63,24 @@ export function decodeSave(raw: string): GameState | null {
     if(['deer','bobcat'].includes(String(v.species))&&(!v.trip||v.trip.version<10||v.hidden!==false))return null;
     if(['hedgehog','badger','moose'].includes(String(v.species))&&(!v.trip||v.trip.version<12||v.hidden!==false))return null;
     if(v.species==='deer' ? !integer(v.vaultRest,3)||(v.turn===0&&v.vaultRest!==0)||(Number(v.vaultRest)>0&&Number(v.turn)+Number(v.vaultRest)<4) : v.vaultRest!==undefined)return null;
+    if(v.species==='falcon'){
+      const f=v.flight;
+      if(!v.trip||v.trip.version<17||v.hidden!==false||!object(f)||!integer(f.steps,2)||!integer(v.turn)||Number(f.steps)>0&&v.turn===0)return null;
+      if(f.steps===0?f.heading!==null:!object(f.heading)||!Number.isInteger(f.heading.x)||!Number.isInteger(f.heading.y)||Math.max(Math.abs(Number(f.heading.x)),Math.abs(Number(f.heading.y)))!==1)return null;
+      if(f.steps===2&&(Number(v.turn)<2||object(f.heading)&&f.heading.x!==0&&f.heading.y!==0))return null;
+      if(v.turn===1&&object(f.heading)&&f.heading.x!==0&&f.heading.y!==0)return null;
+    }else if(v.flight!==undefined)return null;
     const levels = levelsFor(v.species as Species | undefined, v.trip);
     if (!integer(v.levelIndex, levels.length - 1)) return null;
     const level = levels[v.levelIndex];
     if (v.species === 'snake') {
       if (!integer(v.stillTurns, 2) || !Array.isArray(v.prey)) return null;
-    } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || (!['fox','owl','raccoon','bobcat','hedgehog','badger','moose','wolf','bear'].includes(String(v.species)) && v.prey.length !== 0)))) return null;
-    if (['fox','owl','raccoon','bobcat','hedgehog','badger','moose','wolf','bear'].includes(String(v.species)) && !Array.isArray(v.prey)) return null;
+    } else if ((v.stillTurns !== undefined && v.stillTurns !== 0) || (v.prey !== undefined && (!Array.isArray(v.prey) || (!['fox','owl','raccoon','bobcat','hedgehog','badger','moose','wolf','bear','falcon'].includes(String(v.species)) && v.prey.length !== 0)))) return null;
+    if (['fox','owl','raccoon','bobcat','hedgehog','badger','moose','wolf','bear','falcon'].includes(String(v.species)) && !Array.isArray(v.prey)) return null;
     if (v.heard !== undefined && (v.species !== 'fox' || !Array.isArray(v.heard) || v.heard.length>(level.prey??[]).length || !v.heard.every(p=>point(p,level)) || v.status !== 'playing')) return null;
-    if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && point(p, level) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
+    if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && (p.kind==='owl'?flightPoint(p,level):point(p, level)) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
-      if(!validAmbush(p,p.kind==='snake'&&['owl','fox','raccoon','bobcat'].includes(String(v.species)),level,v.turn))return false;
+      if(!validAmbush(p,p.kind==='snake'&&['owl','fox','raccoon','bobcat','falcon'].includes(String(v.species)),level,v.turn))return false;
       if(p.kind==='deer' ? !integer(p.vaultRest,3)||(v.turn===0&&p.vaultRest!==0) : p.vaultRest!==undefined)return false;
       if(p.kind==='rabbit' ? typeof p.boundRest!=='boolean'||(v.turn===0&&p.boundRest) : p.boundRest!==undefined)return false;
       if (p.kind === 'squirrel') return (p.climbed === undefined || typeof p.climbed === 'boolean') && (!p.climbed || tileAt(level,p)==='tree') && p.roamTarget===undefined && p.roamRecent===undefined;
@@ -84,7 +91,8 @@ export function decodeSave(raw: string): GameState | null {
         && (p.roamRecent === undefined || (Array.isArray(p.roamRecent) && p.roamRecent.length <= 12 && p.roamRecent.every(ground)));
     })) return null;
     if (!['playing', 'caught', 'between', 'won', 'home-hungry'].includes(String(v.status))) return null;
-    if (!(v.species === 'owl' ? flightPoint(v.mouse,level) : point(v.mouse, level)||v.species==='bobcat'&&object(v.mouse)&&integer(v.mouse.x,level.width-1)&&integer(v.mouse.y,level.height-1)&&interiorRock(level,v.mouse as unknown as Point)) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
+    if (!(v.species === 'owl'||v.species==='falcon' ? flightPoint(v.mouse,level) : point(v.mouse, level)||v.species==='bobcat'&&object(v.mouse)&&integer(v.mouse.x,level.width-1)&&integer(v.mouse.y,level.height-1)&&interiorRock(level,v.mouse as unknown as Point)) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
+    if(v.species==='falcon'&&v.status!=='caught'&&tileAt(level,v.mouse as Point)==='tree')return null;
     if (!tally(v.tally, level) || tallyScore(v.tally,level) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
     if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && (level.competitors ? point(f,level) : same(initial, f as unknown as Point))))) return null;
@@ -123,7 +131,7 @@ export function decodeSave(raw: string): GameState | null {
       || state.food.filter(f => f.kind === 'seed').length + state.tally.seed !== level.food.filter(f => f.kind === 'seed').length
       || state.beetles.length + state.tally.beetle !== level.beetles.length)) return null;
     if (FOOD_KINDS.some(kind => state.food.filter(f => f.kind === kind).length + (kind === 'beetle' ? state.beetles.length : (state.prey ?? []).filter(p => p.kind === kind).length) + (state.preyReturns ?? []).filter(p => p.kind === kind).length + (state.foodReturns??[]).filter(p=>p.kind===kind).length + (state.tally[kind] ?? 0) !== count(level, kind))) return null;
-    if (['fox','owl','raccoon','bobcat'].includes(String(state.species)) && (state.prey??[]).some(p=>same(p,state.mouse))) return null;
+    if (['fox','owl','raccoon','bobcat','falcon'].includes(String(state.species)) && (state.prey??[]).some(p=>same(p,state.mouse))) return null;
     if (state.species === 'snake' && (state.stillTurns! > state.turn || (state.status === 'playing' && (state.prey ?? []).some(p => same(p, state.mouse))))) return null;
     const ended = state.status === 'between' || state.status === 'won' || state.status==='home-hungry';
     if (state.completed.length !== state.levelIndex + (ended ? 1 : 0)) return null;
