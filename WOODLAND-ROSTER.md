@@ -2,9 +2,14 @@
 
 Updated: 2026-12-30
 
-All fourteen animals are selectable immediately; animal-unlock mechanics remain deferred. Falcon remains NPC-only. PLAYTEST-V14.md defines current playtest rules; APEX.md retains the historical v13 hunger ledger and completion exceptions; older per-animal levels/stars, three ascending maps, scoring and retry receipts remain unchanged.
+All fourteen animals are selectable immediately; animal-unlock mechanics remain deferred. Falcon remains NPC-only. PLAYTEST-V16.md / PLAYTEST-V15.md define current playtest rules; APEX.md retains the historical v13 hunger ledger and completion exceptions; older per-animal levels/stars, three ascending maps, scoring and retry receipts remain unchanged.
 
-## Playtest / current v14 — 2026-12-30
+## Current v16 / retained v15 — 2026-12-30
+- Bear replaces half the smaller fleeing prey with forage, retaining food count and all Deer; other thirteen modes delegate v15. Fresh trips required for the new mix; v1–v15 inventories frozen.
+- Adjacent diagonal sight works between two trees or one tree and ground/grass, never a tree/rock pair or farther through the corner. Narrow old-fog migration preserves saves.
+- Retain v15 Curl charge/countdown, cardinal Daze and adjacent keyboard parity, one-cell Wolf/shared NPC cadence, apex-only rivals, matching targeting, distinct hunting/fleeing marks and Snake Hide3+.
+
+## Playtest / historical v14 — 2026-12-30
 - Curl6; non-counter predators patrol instead of camping. Fresh Hedgehog pool Wolf60/Fox20/Badger20, explicit NPC Wolf→Hedgehog hunting, unchanged playable Wolf diet. Old pools/maps stay frozen.
 - Daze unroll permits immediate capture; Charge suppresses impact plus next action, then normal recovery. Visible stunned animals have separate pause bars; competitors still have no ?/! or role badge. Daze/Charge default yellow-outlined cell controls need no activation.
 - Wolf paths use only fixed pre-action visibility. All species/NPCs see exactly one diagonal between two trees. Bear adjacent Grab is small-only (including a plant under a Deer); Deer requires actual landing, Moose is not food.

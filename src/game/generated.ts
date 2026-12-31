@@ -1,3 +1,4 @@
+import { generateBuffetTrip } from './buffet-generator';
 import { generateFollowupTrip } from './followup-generator';
 import { generatePlaytestTrip } from './playtest-generator';
 import { generateApexTrip } from './apex-generator';
@@ -17,13 +18,13 @@ import { generateDirectTrip } from '../calibration/direct-generator';
 
 // The frozen direct generator supports map difficulties through 100: a trip needs N, N+1, N+2.
 export const MAX_TRIP_LEVEL = 98;
-export const CURRENT_TRIP_VERSION = 15;
+export const CURRENT_TRIP_VERSION = 16;
 import type { GeneratedTrip, Level, Species } from './types';
 
 export function validTrip(value: unknown): value is GeneratedTrip {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as GeneratedTrip;
-  return (v.version === 1 || v.version === 2 || v.version === 3 || v.version === 4 || v.version === 5 || v.version === 6 || v.version === 7 || v.version === 8 || v.version === 9 || v.version === 10 || v.version === 11 || v.version === 12 || v.version === 13 || v.version === 14 || v.version === 15) && Number.isInteger(v.difficulty) && v.difficulty >= 1 && v.difficulty <= (v.version === 1 ? 5 : MAX_TRIP_LEVEL)
+  return (v.version === 1 || v.version === 2 || v.version === 3 || v.version === 4 || v.version === 5 || v.version === 6 || v.version === 7 || v.version === 8 || v.version === 9 || v.version === 10 || v.version === 11 || v.version === 12 || v.version === 13 || v.version === 14 || v.version === 15 || v.version === 16) && Number.isInteger(v.difficulty) && v.difficulty >= 1 && v.difficulty <= (v.version === 1 ? 5 : MAX_TRIP_LEVEL)
     && Array.isArray(v.seeds) && v.seeds.length === 3 && new Set(v.seeds).size === 3
     && v.seeds.every(s => Number.isInteger(s) && s >= 0 && s <= 0xffffffff);
 }
@@ -33,7 +34,8 @@ export function generatedLevels(species: Species, trip: GeneratedTrip): readonly
   const id = species + ':' + trip.version + ':' + trip.difficulty + ':' + trip.seeds.join(',');
   let levels = cache.get(id);
   if (!levels) {
-    levels = trip.version === 15 ? generateFollowupTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)
+    levels = trip.version === 16 ? generateBuffetTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)
+      : trip.version === 15 ? generateFollowupTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)
       : trip.version === 14 ? generatePlaytestTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)
       : trip.version === 13 ? generateApexTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)
       : trip.version === 12 ? generateThicketTrip(species,trip.difficulty,trip.seeds).map(m=>m.level)

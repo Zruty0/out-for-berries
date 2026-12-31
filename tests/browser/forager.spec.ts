@@ -76,7 +76,7 @@ test('nine explicit choices, native Raccoon worker, independent level and small-
   await expect(page.locator('.species-picker button')).toHaveCount(14);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Raccoon',exact:true}).click();
   const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
   await page.screenshot({path:info.outputPath('raccoon-chooser-320.png'),fullPage:true});await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const s=await saved(page);expect(s.species).toBe('raccoon');expect(s.trip!.version).toBe(15);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const s=await saved(page);expect(s.species).toBe('raccoon');expect(s.trip!.version).toBe(16);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   await expect.poll(()=>page.evaluate(()=>window.foragerArt.board.some(p=>p.kind==='raccoon'))).toBe(true);expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('supplied food sheet is intact and the egg crop renders on the board',async({page,request},info)=>{

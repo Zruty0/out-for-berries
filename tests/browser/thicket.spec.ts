@@ -29,7 +29,7 @@ for(const species of ['hedgehog','badger','moose']as const)test(species+' native
  const go=page.getByRole('button',{name:'Go',exact:true}),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);expect(box.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('chooser-'+species+'-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:45000});
- const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(15);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(16);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(k=>window.thicketArt[k]??0,species)).toBeGreaterThan(0);await page.screenshot({path:info.outputPath('native-'+species+'-320.png'),fullPage:true});
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);
 });

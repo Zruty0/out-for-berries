@@ -9,7 +9,11 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Optional risky foraging for high scores in older modes; Wolf/Bear hunger is the explicit survival-feeding exception.
 
-## Current v15 playtest corrections
+## Current v16 follow-up
+
+Bear swaps half the smaller fleeing-prey slots for forage: same item count/positions, all Deer retained, roughly64% stationary food. Per-item scores/nutrition unchanged; Gold still needs big game. Other animals and historical inventories remain frozen. Adjacent diagonal sight also works beside one tree plus ground/grass, never farther or through a tree/rock corner. Save migration reveals only these new peeks. See PLAYTEST-V16.md.
+
+## Retained v15 playtest corrections
 
 PLAYTEST-V15.md is authoritative for current controls, Curl charge/countdown, adjacent Daze, Wolf NPC cadence, apex food/rival roles, intent highlights and Snake hiding. V1–v14 generated inventories/receipts remain frozen; current compatible mechanics apply to resumed trips. PLAYTEST-V14.md records the preceding hunger/browse and safety corrections.
 

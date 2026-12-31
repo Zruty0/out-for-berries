@@ -21,7 +21,7 @@ export function certifyPlaytestApex(maps:readonly DirectMap[],trip:GeneratedTrip
    const occupied=new Set([...state.competitors??[],...state.snakes].map(key));
    const foods=new Map<string,number>(),small=new Map<string,number>(),grab=engine.grabPlanner(state);
    // Landing can collect a plant AND a large prey, but adjacent Grab only takes the small item.
-   for(const f of [...state.food,...state.prey??[]]){
+   for(const f of [...state.food,...(state.prey??[]).filter(p=>!p.climbed)]){
     const value=nutrition(state,f.kind,foodPoints(f.kind,level)),k=key(f);foods.set(k,(foods.get(k)??0)+value);
     if(bearGrabbable(f.kind))small.set(k,(small.get(k)??0)+value);
    }
@@ -51,7 +51,9 @@ export function certifyPlaytestApex(maps:readonly DirectMap[],trip:GeneratedTrip
    const headingHome=!!exit&&!wantsFraction&&reserve>=exitNeed;
    // Prefer nutrition per travel cost, not high SCORE values. All failures remain uncertified.
    meals.sort((a,b)=>b.amount/(b.steps+2)-a.amount/(a.steps+2)||a.steps-b.steps);
-   const food=meals.find(m=>m.steps*profile.drain<reserve+m.amount);
+   // A reachable meal this turn is certain; a moving animal farther away is only an estimate.
+   const food=meals.find(m=>m.steps===1&&m.steps*profile.drain<reserve+m.amount)
+     ??meals.find(m=>m.steps*profile.drain<reserve+m.amount);
    const action=headingHome?exit!.action:food?.action??exit?.action??{type:'wait'};
    if(hungerLabel(state)==='Hungry')hungryTurns++;
    const before=state.levelScore,next=engine.act(state,action);actions.push(action);state=next.state;

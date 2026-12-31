@@ -63,7 +63,7 @@ for(const species of ['fox','owl']as const)test(species+' new prey accounting ap
 for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v11 worker samples the approved weighted roster without changing food or predator counts',async({page})=>{
   await page.addInitScript(s=>localStorage.setItem('out-for-berries:best:'+s+':d9:v1:star','bronze'),species);
   await page.goto('./');await page.getByRole('button',{name:'New trail',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="10"]').click();await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
-  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(15);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(16);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   const kinds=new Set(level.snakes.map(p=>p.kind));
   expect([...kinds].every(k=>PREDATOR_POOLS[species].some(([kind])=>kind===k))).toBe(true);
   expect(level.snakes).toEqual(generateEncounterTrip(species,10,s.trip!.seeds)[0].level.snakes);
