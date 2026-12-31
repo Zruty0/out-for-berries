@@ -72,6 +72,15 @@ describe('committed Falcon capture and refuge',()=>{
   expect(engine.act(state,{type:'fly',dx:1,dy:0}).accepted).toBe(false);
   const next=engine.act(state,{type:'fly',dx:2,dy:0}).state;expect(next.tally.mouse).toBe(1);expect(next.tally[kind]??0).toBe(0);expect(next.prey!.some(p=>p.id==='safe')).toBe(true);
  });
+ for(const kind of ['owl','squirrel'] as const)it('omits protected '+kind+' cells from grab previews but keeps empty trees and exposed prey',()=>{
+  const safe={...prey('safe',10,8,kind),...(kind==='squirrel'?{climbed:true}:{})};
+  const {engine,state,level}=fixture([safe]);moving(state);level.tiles[8][10]='tree';
+  const choice=()=>engine.flightChoices(state).find(p=>p.dx===1&&p.dy===0)!;
+  expect(choice().arc).toEqual([{x:10,y:7},{x:10,y:9}]);expect(choice().captures).toEqual([]);
+  if(kind==='squirrel')state.prey![0].climbed=false;else level.tiles[8][10]='ground';
+  expect(choice().arc).toContainEqual({x:10,y:8});expect(choice().captures).toEqual(['safe']);
+  state.prey=[];level.tiles[8][10]='tree';expect(choice().arc).toContainEqual({x:10,y:8});
+ });
  it('collects an exposed Owl and grounded Squirrel using existing prey prices',()=>{
   const {engine,state}=fixture([prey('o',9,8,'owl'),prey('s',10,8,'squirrel')]);moving(state);const next=engine.act(state,{type:'fly',dx:2,dy:0}).state;expect(next.levelScore).toBe(90);expect(next.prey).toEqual([]);
  });

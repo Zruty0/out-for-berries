@@ -15,6 +15,7 @@ const route=(from:Point,steps:readonly Point[])=>{let at=from;return steps.map(d
 export function playerFlights(state:GameState,level:Level,visible:ReadonlySet<string>):PlayerFlight[]{
  if(state.species!=='falcon'||state.status!=='playing')return [];
  const prey=(state.prey??[]).filter(p=>visible.has(key(p))&&falconEdible(state,level,p)).map(p=>({...p,species:p.kind}));
+ const sheltered=new Set((state.prey??[]).filter(p=>visible.has(key(p))&&falconSheltered(level,{...p,species:p.kind})).map(key));
  const blocked=(p:Point)=>state.competitors?.some(a=>same(a,p))??false;
  const landing=(p:Point)=>falconLanding(level,p)&&!blocked(p)&&!(state.prey??[]).some(a=>same(a,p)&&!a.ambush&&!falconEdible(state,level,a));
  return falconMoves(state.flight?.heading??undefined,state.flight?.steps??0).filter(s=>s.length).flatMap(steps=>{
@@ -22,7 +23,7 @@ export function playerFlights(state:GameState,level:Level,visible:ReadonlySet<st
   if(!path.every(p=>falconAir(level,p)&&visible.has(key(p))&&!blocked(p))||!landing(end)||path.slice(0,-1).some(p=>tileAt(level,p)==='exit'))return [];
   if(path.length===2&&tileAt(level,end)!=='exit'&&!falconMoves(heading,2).filter(s=>s.length===1).some(s=>falconLanding(level,route(end,s)[0])))return [];
   const captures=falconCaptures(level,path,heading,prey),pathCapture=prey.some(p=>captures.includes(p.id)&&path.some(q=>same(p,q)));
-  return [{...end,dx:end.x-state.mouse.x,dy:end.y-state.mouse.y,path,heading,captures,arc:pathCapture?[]:falconArc(end,heading).filter(p=>owlPassable(level,p)&&visible.has(key(p)))}];
+  return [{...end,dx:end.x-state.mouse.x,dy:end.y-state.mouse.y,path,heading,captures,arc:pathCapture?[]:falconArc(end,heading).filter(p=>owlPassable(level,p)&&visible.has(key(p))&&!sheltered.has(key(p)))}];
  });
 }
 /** Commit captures before NPCs move; an interrupted path cannot retarget its arc. */

@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { test } from './fixtures';
-import { playerFalconScene,playerFalconTreeScene,playerFalconOwlScene } from '../player-falcon-scenes';
+import { playerFalconScene,playerFalconTreeScene,playerFalconOwlScene,playerFalconShelteredScene } from '../player-falcon-scenes';
 import { act,newGame,flightChoices } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import { generateFalconTrip } from '../../src/game/falcon-generator';
@@ -82,6 +82,18 @@ test('Falcon two-tap preview cancels instead of switching targets, persists its 
  const following=flightChoices(next)[0];await input(page,{type:'fly',dx:following.dx,dy:following.dy},!!info.project.use.hasTouch);expect(await saved(page)).toEqual(next);
  await page.reload();await page.locator('[data-action="resume"]').click();await expect(page.getByRole('button',{name:'Preview On',exact:true})).toBeVisible();await expect(page.locator('#observations')).not.toContainText('Selected flight');
  await page.getByRole('button',{name:'Preview On',exact:true}).click();await input(page,{type:'fly',dx:following.dx,dy:following.dy},!!info.project.use.hasTouch);expect(await saved(page)).toEqual(act(next,{type:'fly',dx:following.dx,dy:following.dy}).state);
+});
+for(const kind of ['owl','squirrel'] as const)test('Falcon grab preview excludes sheltered '+kind,async({page},info)=>{
+ await page.addInitScript(()=>{
+  const w=window as unknown as {grabOutlines:string[]};w.grabOutlines=[];const stroke=CanvasRenderingContext2D.prototype.strokeRect;
+  CanvasRenderingContext2D.prototype.strokeRect=function(...args){if(this.canvas.id==='board'&&this.strokeStyle==='#dbe799'&&this.getLineDash().join(',')==='3,3')w.grabOutlines.push(args.join(','));return Reflect.apply(stroke,this,args);};
+ });
+ const {state,choice}=playerFalconShelteredScene(kind);await resume(page,state);await page.getByRole('button',{name:'Preview Off',exact:true}).click();await input(page,{type:'fly',dx:1,dy:0},!!info.project.use.hasTouch);
+ const outlines=await page.evaluate(()=>(window as unknown as {grabOutlines:string[]}).grabOutlines);expect(new Set(outlines).size).toBe(choice.arc.length);
+ const landing=(await target(page,1,0).boundingBox())!,board=(await page.locator('#board').boundingBox())!;
+ const protectedX=landing.x+landing.width-board.x+3,protectedY=landing.y-board.y+3;
+ expect(outlines.some(s=>{const [x,y]=s.split(',').map(Number);return Math.abs(x-protectedX)<.1&&Math.abs(y-protectedY)<.1;})).toBe(false);
+ expect(await saved(page)).toEqual(state);await page.screenshot({path:info.outputPath('falcon-protected-'+kind+'-preview.png'),fullPage:true});
 });
 test('Falcon lands and Stops above a real tree with exact saved heading',async({page},info)=>{
  const {state,choice}=playerFalconTreeScene();await resume(page,state);const action:Action={type:'fly',dx:choice.dx,dy:choice.dy};await input(page,action,!!info.project.use.hasTouch);

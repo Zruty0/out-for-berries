@@ -36,3 +36,12 @@ export function playerFalconOwlScene(){
  }
  throw Error('No generated Owl observation scene');
 }
+export function playerFalconShelteredScene(kind:'owl'|'squirrel'){
+ const state=newGame('falcon',{version:17,difficulty:1,seeds:[835111,835222,835333]}),level=levelOf(state),safe=state.prey!.find(p=>p.kind===kind)!,occupied=new Set(state.prey!.filter(p=>p!==safe).map(key));
+ for(let y=2;y<level.height-2;y++)for(let x=3;x<level.width-2;x++){
+  if(level.tiles[y][x]!=='tree'||[0,-1,-2].some(dx=>occupied.has((x+dx)+','+y)))continue;
+  state.mouse={x:x-2,y};Object.assign(safe,{x,y},kind==='squirrel'?{climbed:true}:{});state.turn=2;state.flight={heading:null,steps:0};state.seen=[...new Set([...state.seen,...visibleTiles(state)])].sort();
+  const choice=flightChoices(state).find(p=>p.dx===1&&p.dy===0);if(choice&&decodeSave(JSON.stringify(state)))return {state,choice};
+ }
+ throw Error('No generated sheltered '+kind+' scene');
+}
