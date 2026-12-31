@@ -11,7 +11,7 @@ async function probe(page:Page){await page.addInitScript(()=>{
   p.setTransform=function(...args:unknown[]):void{if(this.canvas.id==='board')window.climbedPreyProbe={squirrels:0,bars:0,aware:0};Reflect.apply(transform,this,args);};
   p.drawImage=function(...args:unknown[]):void{const source=args[0];if(this.canvas.id==='board'&&source instanceof HTMLCanvasElement&&source.dataset.sprite==='squirrel')window.climbedPreyProbe.squirrels++;Reflect.apply(draw,this,args);};
   p.stroke=function(...args:unknown[]):void{if(this.canvas.id==='board'&&this.strokeStyle==='#f5df9f')window.climbedPreyProbe.bars++;Reflect.apply(stroke,this,args);};
-  p.fillText=function(...args:unknown[]):void{if(this.canvas.id==='board'&&args[0]==='!'&&this.fillStyle==='#c0ddf5')window.climbedPreyProbe.aware++;Reflect.apply(fillText,this,args);};
+  p.fillText=function(...args:unknown[]):void{if(this.canvas.id==='board'&&args[0]==='»'&&this.fillStyle==='#c0ddf5')window.climbedPreyProbe.aware++;Reflect.apply(fillText,this,args);};
 });}
 const refreshFog=(s:GameState)=>{s.seen=[...new Set([...s.seen,...visibleTiles(s)])].sort();};
 function scene(version:7|8){

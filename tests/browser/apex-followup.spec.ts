@@ -1,10 +1,20 @@
 import { expect,type Page } from '@playwright/test';
 import { test } from './fixtures';
 import { apexFoodScene,hiddenSnakeScene } from '../followup-scenes';
-import { act,canMove,snakeSeesMouse } from '../../src/game/engine';
+import { newGame,act,canMove,snakeSeesMouse } from '../../src/game/engine';
 import { decodeSave,SAVE_KEY } from '../../src/game/storage';
 import type { GameState } from '../../src/game/types';
 const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!) as GameState,SAVE_KEY);
+test('v15 Hungry Wolf skips the shared NPC phase, including apex rivals, without extra player movement',async({page})=>{
+ const s=newGame('wolf',{version:15,difficulty:3,seeds:[835111,835222,835333]});
+ expect(s.competitors!.length).toBeGreaterThan(0);expect(s.competitors!.every(p=>p.kind==='wolf'||p.kind==='bear')).toBe(true);
+ await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(s)});
+ await page.goto('./');await page.locator('[data-action="resume"]').click();await page.getByRole('button',{name:/^Wait/}).click();
+ const first=act(s,{type:'wait'}).state;expect(await saved(page)).toEqual(first);await page.getByRole('button',{name:/^Wait/}).click();
+ const second=act(first,{type:'wait'}).state;expect(await saved(page)).toEqual(second);expect(second.npcTurn).toBe(1);expect(second.hunger!.reserve).toBe(69);
+ for(const field of ['prey','competitors','beetles','snakes'] as const)expect(second[field]).toEqual(first[field]);
+ await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(second);
+});
 test('v15 Snake Hide breaks already-observed sight at distance three and survives reload',async({page},info)=>{
  const {state:s,name,hunter}=hiddenSnakeScene();expect(snakeSeesMouse(s,hunter)).toBe(false);expect(snakeSeesMouse({...s,hidden:false},hunter)).toBe(true);
  await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(s)});

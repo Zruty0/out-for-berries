@@ -46,7 +46,7 @@ for (const diagonal of [false, true]) test('sniff detects hidden player ' + (dia
   expect(next.snakes[0]).toMatchObject({ x: 4, y: diagonal ? 16 : 17, lastSeen: s.mouse, alert: true });
   expect(next.hidden).toBe(true); expect(next.status).toBe('playing');
   await expect(page.locator('#message')).toContainText('sniffs out your hiding place');
-  await expect(page.locator('#observations')).toContainText('raccoon: sees you, next step');
+  await expect(page.locator('#observations')).toContainText('raccoon: sees you; hunting !, next step');
   await page.screenshot({ path: info.outputPath('raccoon-sniff-detection.png'), fullPage: true });
 });
 

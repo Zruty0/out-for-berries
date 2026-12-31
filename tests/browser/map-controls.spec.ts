@@ -103,7 +103,7 @@ function hunting(): GameState {
 }
 test('visible snake advertises a committed move and the mouse can dodge it', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, hunting());
-  await expect(page.locator('#observations')).toContainText('snake: sees you, next step column 8 row 5');
+  await expect(page.locator('#observations')).toContainText('snake: sees you; hunting !, next step column 8 row 5');
   await page.screenshot({ path: info.outputPath('snake-tracking.png'), fullPage: true });
   await page.getByRole('button', { name: 'Move west', exact: true }).click();
   const s = await saved(page);
@@ -119,7 +119,7 @@ test('visible lost-sight snake uses ? and still advertises its next step', async
 test('fourth-turn pause removes the arrow but preserves sight information', async ({ page }, info) => {
   const s = hunting(); s.turn = 3;
   await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, s);
-  await expect(page.locator('#observations')).toContainText('snake: sees you, pausing next turn');
+  await expect(page.locator('#observations')).toContainText('snake: sees you; hunting !, pausing next turn');
   await expect(page.locator('#observations')).not.toContainText('next step');
   await page.screenshot({ path: info.outputPath('snake-pausing.png'), fullPage: true });
   await page.getByRole('button', { name: 'Wait', exact: false }).click();
