@@ -11,7 +11,7 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 
 ## Current v17 Falcon
 
-FALCON.md defines the fifteenth playable animal: momentum-constrained one/two-segment flights, legal slowing/stopping, path capture precedence and destination-only conditional arc, protected prey, above-tree hovering, persistent optional two-tap previews and strict saved heading. Arrow/brightened-cell controls, bottom Stop/Preview On–Off, and saved Owl observation (flee only observed approaches; resume patrol after retreat). Existing movement/pickup audio stays enabled. No hunger; five prey foods, Bobcat competitors, no invented predators. Existing14 animals delegate exact v16 generation; no historical changes or starter/unlock implementation.
+FALCON.md defines the fifteenth playable animal: momentum-constrained one/two-segment flights, legal slowing/stopping, path capture precedence and destination-only conditional arc, protected prey, above-tree hovering, persistent optional two-tap previews and strict saved heading. Arrow/brightened-cell controls, bottom Stop/Preview On–Off, and saved Owl observation (always flee visible Falcons within two grid squares; farther away flee observed approaches and resume patrol after retreat). Preview grab arcs have dashed yellow outlines distinct from movement fills. Existing movement/pickup audio stays enabled. No hunger; five prey foods, Bobcat competitors, no invented predators. Existing14 animals delegate exact v16 generation; no historical changes or starter/unlock implementation.
 
 ## Retained v16 follow-up
 

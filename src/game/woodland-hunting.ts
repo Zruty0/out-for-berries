@@ -33,7 +33,7 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
       // Compare Falcon positions at the SAME Owl location: the Owl's own flight is not an approach.
       const range2=(q:Point)=>(q.x-p.x)**2+(q.y-p.y)**2;
       const watching=state.species==='falcon',change=seesPlayer&&p.falconWatch?range2(state.mouse)-range2(p.falconWatch):0;
-      const threat=otherThreat??(watching?(seesPlayer&&change<0?state.mouse:undefined):fleeTarget);
+      const threat=otherThreat??(watching?(seesPlayer&&(squareDistance(p,state.mouse)<=2||change<0)?state.mouse:undefined):fleeTarget);
       const observing=watching&&seesPlayer&&!threat&&change===0;
       const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
       const options=neighbors(p).filter(q=>owlPassable(level,q)&&!blocked.has(key(q)));

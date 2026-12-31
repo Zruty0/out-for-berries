@@ -354,8 +354,9 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
         ctx.fillStyle='rgba(219,231,153,.24)';ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
         drawArrow(ctx,left+(from.x-cameraX+.5+(p.x-from.x)*.6)*tile,top+(from.y-cameraY+.5+(p.y-from.y)*.6)*tile,tile*.8,p.x-from.x,p.y-from.y,'#dbe799',.3);from=p;
       }
-      ctx.fillStyle='rgba(219,231,153,.24)';
-      for(const p of selected.arc)ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
+      ctx.save();ctx.strokeStyle='#dbe799';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+      for(const p of selected.arc)ctx.strokeRect(left+(p.x-cameraX)*tile+3,top+(p.y-cameraY)*tile+3,tile-6,tile-6);
+      ctx.restore();
     }
   }
   // Visible animals advertise planned movement; prey may brake for a new blockage. Never reveal fogged animals.

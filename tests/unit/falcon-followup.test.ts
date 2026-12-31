@@ -21,6 +21,20 @@ describe('Falcon tree hover and Owl observation',()=>{
   const {engine,state}=scene();if(watch)state.prey![0].falconWatch=watch;const before=structuredClone(state),plan=engine.planPrey(state)[0];
   expect(plan.seesPlayer).toBe(true);expect(plan.fleeing).toBe(flee);expect(plan.observing).toBe(observe);expect(!!plan.to).toBe(!observe);expect(engine.planPrey(state)[0]).toEqual(plan);expect(state).toEqual(before);
  });
+ for(const range of [1,2])for(const diagonal of [false,true])for(const mode of ['first sight','still','retreat'])it(`Owl flees at range ${range}, diagonal ${diagonal}, Falcon ${mode}`,()=>{
+  const {engine,state}=scene([{id:'owl',kind:'owl',x:8+range,y:8+(diagonal?range:0)}]);
+  if(mode!=='first sight')state.prey![0].falconWatch={x:mode==='retreat'?9:8,y:8};
+  const before=structuredClone(state),plan=engine.planPrey(state)[0];expect(plan.fleeing).toBe(true);expect(plan.observing).toBe(false);expect(plan.to).not.toBeNull();
+  expect(Math.abs(plan.to!.x-8)+Math.abs(plan.to!.y-8)).toBeGreaterThan(range*(diagonal?2:1));expect(state).toEqual(before);
+ });
+ it('at range three a stationary Falcon is watched and a retreat permits patrol',()=>{
+  const {engine,state}=scene([{id:'owl',kind:'owl',x:11,y:8,falconWatch:{x:8,y:8}}]);expect(engine.planPrey(state)[0].observing).toBe(true);
+  state.prey![0].falconWatch={x:9,y:8};const plan=engine.planPrey(state)[0];expect(plan.fleeing).toBe(false);expect(plan.observing).toBe(false);expect(plan.to).not.toBeNull();
+ });
+ it('nearby flight preserves the existing rest cadence and tree refuge',()=>{
+  const {engine,state,level}=scene([{id:'owl',kind:'owl',x:10,y:8}]);state.turn=3;
+  expect(engine.planPrey(state)[0]).toMatchObject({fleeing:true,to:null});state.turn=2;level.tiles[8][10]='tree';expect(engine.planPrey(state)[0]).toMatchObject({fleeing:true,to:null});
+ });
  it('observes the first approach without retroactive replanning, then advertises flight away',()=>{
   const {engine,state}=scene();const before=engine.planPrey(state)[0];expect(before.to).toBeNull();
   const next=engine.act(state,{type:'fly',dx:1,dy:0}).state;expect(next.prey![0]).toMatchObject({x:12,y:8,falconWatch:{x:8,y:8}});
