@@ -1,3 +1,6 @@
+import { DATA_PREFIX } from '../../src/game/progress-epoch';
+import { PROFILE_KEY } from '../../src/game/unlocks';
+import { allAnimalsProfile } from '../unlock-scenes';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -19,7 +22,7 @@ async function seed(page: Page, state: GameState): Promise<void> {
   await page.addInitScript(({ key, raw }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, raw); }, { key: SAVE_KEY, raw: JSON.stringify(state) });
 }
 async function credit(page: Page, species: Species, level: number): Promise<void> {
-  await page.addInitScript(key => localStorage.setItem(key, 'bronze'), 'out-for-berries:best:' + species + ':d' + level + ':v1:star');
+  await page.addInitScript(({key,initial,species,level})=>{const p=JSON.parse(localStorage.getItem(key)??initial);p.wins[species+':'+level]??={run:'fixture',star:'bronze',choice:null};localStorage.setItem(key,JSON.stringify(p));},{key:PROFILE_KEY,initial:JSON.stringify(allAnimalsProfile()),species,level});
 }
 function completed(species: Species, difficulty: number): GameState {
   // Restore historical v1 awards without pretending their old foraging scripts describe the new AI.
@@ -34,23 +37,20 @@ function completed(species: Species, difficulty: number): GameState {
 }
 for (const species of ['mouse', 'snake'] as const) {
   test(species + ' level selection creates an ascending trip and reload/cancel preserve it', async ({ page }, info) => {
-    await credit(page,species,4); // Existing completion migrates: levels through five are selectable.
+    await credit(page,species,4); // Explicit current-epoch completion: levels through five are selectable.
     await page.goto('./'); await page.getByRole('button', { name: 'New trail' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
-    for (let d = 1; d <= 5; d++) {
-      await page.locator('[data-level="' + d + '"]').click();
-      await expect(page.locator('[data-level="' + d + '"]')).toHaveAttribute('aria-pressed', 'true');
-      expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
-    }
+    for (let d = 1; d <= 5; d++) await expect(page.locator('[data-level="' + d + '"]')).toBeEnabled();
+    expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
     await expect(page.locator('[data-level="6"]')).toBeDisabled();
-    await expect(page.locator('.animal-choice')).not.toContainText(/fresh trails|Ready to go|Choose an icon|%|multiplier/i);
+    await expect(page.locator('.level-choice')).not.toContainText(/fresh trails|Ready to go|Choose an icon|%|multiplier/i);
     await expect(page.locator('.choice-summary, .difficulty-summary')).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 568 });
-    const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
+    const go = (await page.locator('[data-level="5"]').boundingBox())!;
     expect(go.y + go.height).toBeLessThanOrEqual(568);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
     await page.screenshot({ path: info.outputPath(species + '-level-selector.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Go', exact: true }).click();
+    await page.locator('[data-level="5"]').click();
     await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
     expect(before.trip?.version).toBe(17); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
@@ -65,7 +65,6 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button', { name: 'New trail' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
     await page.locator('[data-level="2"]').click();
-    await page.getByRole('button', { name: 'Go', exact: true }).click();
     await page.getByRole('button', { name: 'Keep this trip' }).click();
     expect(await saved(page)).toEqual(after);
   });
@@ -123,7 +122,7 @@ for (const species of ['mouse', 'snake'] as const) {
       if (action.type === 'continue') {
         await expect(page.getByRole('heading',{name:'A little closer.'})).toBeVisible();
         await expect(page.getByRole('img',{name:/stars?$/})).toHaveCount(0);
-        expect(await page.evaluate(k=>localStorage.getItem(k),'out-for-berries:best:'+species+':d2:v1:star')).toBeNull();
+        expect(await page.evaluate(k=>localStorage.getItem(k),DATA_PREFIX+'best:'+species+':d2:v1:star')).toBeNull();
         await page.getByRole('button',{name:'On to the next trail'}).click();
       } else if (action.type === 'move') await page.keyboard.press(action.dy < 0 ? 'ArrowUp' : action.dy > 0 ? 'ArrowDown' : action.dx < 0 ? 'ArrowLeft' : 'ArrowRight');
       else throw Error('Escape proof should only walk and continue');
@@ -140,21 +139,22 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.getByRole('button',{name:species === 'mouse' ? 'Mouse' : 'Snake',exact:true}).click();
     await expect(page.locator('[data-level="2"] .level-star')).toHaveText(starGlyphs(completionStar(expected)));
     await expect(page.locator('[data-level="3"]')).toBeEnabled();
-    await expect(page.locator('[data-level="3"]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('[data-level="3"]')).toHaveAccessibleName('Level 3');
     await expect(page.locator('[data-level="4"]')).toBeDisabled();
-    await page.getByRole('button',{name:species === 'mouse' ? 'Snake' : 'Mouse',exact:true}).click();
+    await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:species === 'mouse' ? 'Snake' : 'Mouse',exact:true}).click();
     await expect(page.locator('[data-level="1"]')).toBeEnabled();
     await expect(page.locator('[data-level="2"]')).toBeDisabled();
   });
 }
-test('a new player starts each animal at level one and cannot activate locked levels', async ({page})=>{
+test('each explicitly unlocked animal starts at level one and cannot activate locked levels', async ({page})=>{
   await page.goto('./'); await page.getByRole('button',{name:'New trail'}).click();
-  await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
+  await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   for(const name of ['Mouse','Snake','Squirrel','Fox','Owl']) {
     await page.getByRole('button',{name,exact:true}).click();
-    await expect(page.locator('[data-level="1"]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('[data-level="1"]')).toBeEnabled();
     await expect(page.locator('[data-level="2"]')).toBeDisabled();
     await expect(page.locator('[data-level="2"]')).toHaveAccessibleName('Level 2, locked');
+    await page.locator('[data-action="animals"]').click();
   }
 });
 test('many earned levels stay reachable without overflowing the small-screen chooser',async({page})=>{
@@ -162,11 +162,10 @@ test('many earned levels stay reachable without overflowing the small-screen cho
   await page.getByRole('button',{name:'Mouse',exact:true}).click();
   await page.setViewportSize({width:320,height:568});
   await expect(page.locator('[data-level="98"]')).toBeEnabled();
-  await expect(page.locator('[data-level="98"]')).toHaveAttribute('aria-pressed','true');
-  const go = (await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;
-  expect(go.y+go.height).toBeLessThanOrEqual(568);
-  await page.locator('[data-level="1"]').click();
-  await expect(page.locator('[data-level="1"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-level="98"]').evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+  await expect.poll(async()=>{const b=(await page.locator('[data-level="98"]').boundingBox())!;return b.y+b.height;}).toBeLessThanOrEqual(568);
+  await page.locator('[data-level="1"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-level="1"]')).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
 });
@@ -186,6 +185,7 @@ test('pending generation can fail or be cancelled without replacing a saved trip
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
   expect(await saved(page)).toEqual(old);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('.level-choice')).toBeVisible();await page.locator('[data-action="animals"]').click();
   await expect(page.getByRole('heading', { name: 'Choose your animal' })).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Continue trip' }).click();

@@ -1,3 +1,4 @@
+import { DATA_PREFIX } from '../../src/game/progress-epoch';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { test, startNewTrip } from './fixtures';
@@ -19,7 +20,7 @@ async function start(page: Page, state: GameState = newGame()): Promise<void> {
 }
 async function tapSquare(page: Page, p: Point, touch: boolean): Promise<void> {
   const s = await saved(page), box = (await page.locator('#board').boundingBox())!;
-  const zoom = await page.evaluate(() => Number(localStorage.getItem('out-for-berries:zoom:v1') ?? 1));
+  const zoom = await page.evaluate(prefix => Number(localStorage.getItem(prefix+'zoom:v1') ?? 1),DATA_PREFIX);
   const v = boardLayout(box.width, box.height, LEVELS[s.levelIndex], s.mouse, zoom);
   const x = box.x + v.left + (p.x - v.cameraX + .5) * v.tile, y = box.y + v.top + (p.y - v.cameraY + .5) * v.tile;
   expect(x).toBeGreaterThanOrEqual(box.x); expect(x).toBeLessThan(box.x + box.width);

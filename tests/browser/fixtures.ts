@@ -1,10 +1,12 @@
 import { test as base, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { newGame } from '../../src/game/engine';
+import { PROFILE_KEY } from '../../src/game/unlocks';
+import { allAnimalsProfile } from '../unlock-scenes';
 import { SAVE_KEY } from '../../src/game/storage';
 
-// Legacy saves remain a supported public path. Use their known geometry for control/audio regressions;
-// generated-trips.spec.ts covers the actual new-game generation flow separately.
+// Mechanics fixtures retain authored geometry in the NEW progress epoch; public old progress is wiped.
+// generated-trips.spec.ts and unlocks.spec.ts cover actual new-game generation/access separately.
 export async function resumeLegacyTrip(page: Page, animal: 'Mouse' | 'Snake' = 'Mouse'): Promise<void> {
   await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(newGame(animal === 'Snake' ? 'snake' : 'mouse')) });
   await page.reload();
@@ -16,15 +18,19 @@ export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' | 'Squi
     if (test.info().project.use.hasTouch) await selector.tap(); else await selector.click();
   };
   await press(page.getByRole('button', { name: 'New trail', exact: false }));
-  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+  await expect(page.locator('.animal-chart')).toBeVisible();
   await press(page.getByRole('button', { name: animal, exact: true }).locator('canvas'));
-  await press(page.getByRole('button', { name: 'Go', exact: true }));
+  await press(page.locator('.difficulty-picker button:not([disabled])').last());
   await expect(page.locator('#board, #confirm[open], [data-action="retry-generation"]:not([hidden])')).toBeVisible();
 }
 
 
-export const test = base.extend({
-  context: async ({ context }, use) => {
+export const test = base.extend<{allAnimals:boolean}>({
+  allAnimals:[true,{option:true}],
+  context: async ({ context,allAnimals }, use) => {
+    // Existing mechanics suites isolate their subject with an explicit all-animal profile.
+    // Unlock/reset acceptance uses allAnimals:false and tests the genuine Mouse-only start.
+    if(allAnimals)await context.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:PROFILE_KEY,raw:JSON.stringify(allAnimalsProfile())});
     // Test-only output mute, installed before application code in EVERY tab/frame.
     // Keep native decoding, context startup and source scheduling real, but never send audible samples to Pete's speakers.
     await context.addInitScript(() => {

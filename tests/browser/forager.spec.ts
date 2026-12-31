@@ -73,9 +73,9 @@ for(const input of ['pointer','keyboard']as const)test('Raccoon '+input+' collec
 });
 test('nine explicit choices, native Raccoon worker, independent level and small-screen accessibility',async({page},info)=>{
   await probe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
-  await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();await page.getByRole('button',{name:'Raccoon',exact:true}).click();
-  const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
-  await page.screenshot({path:info.outputPath('raccoon-chooser-320.png'),fullPage:true});await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
+  await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('[data-level="1"]')).toHaveCount(0);await page.getByRole('button',{name:'Raccoon',exact:true}).click();
+  const go=(await page.locator('[data-level="1"]').boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
+  await page.screenshot({path:info.outputPath('raccoon-chooser-320.png'),fullPage:true});await page.locator('[data-level="1"]').click();await expect(page.locator('#board')).toBeVisible();
   const s=await saved(page);expect(s.species).toBe('raccoon');expect(s.trip!.version).toBe(17);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   await expect.poll(()=>page.evaluate(()=>window.foragerArt.board.some(p=>p.kind==='raccoon'))).toBe(true);expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -95,5 +95,5 @@ test('Raccoon completes three ascending maps through real controls, family, rece
     expected=act(expected,action).state;expect(await saved(page)).toEqual(expected);
   }
   expect(expected.status).toBe('won');await expect(page.locator('.food-receipt')).toContainText('snakes');await expect.poll(()=>page.evaluate(()=>window.foragerArt.story.filter(p=>p.kind==='raccoon').map(p=>p.face))).toEqual([1,1,1,-1]);
-  await page.screenshot({path:info.outputPath('raccoon-family.png'),fullPage:true});await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Raccoon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.getByRole('button',{name:'Fox',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
+  await page.screenshot({path:info.outputPath('raccoon-family.png'),fullPage:true});await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Raccoon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Fox',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
 });

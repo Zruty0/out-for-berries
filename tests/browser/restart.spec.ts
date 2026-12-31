@@ -36,7 +36,7 @@ for (const species of ['mouse', 'snake'] as const) {
     await expect(page.getByRole('heading', { name: 'Choose your animal' })).toHaveCount(0);
     // A separate deliberate press must still work immediately.
     await press(page.getByRole('button', { name: 'Start from the beginning', exact: true }));
-    await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+    await expect(page.locator('[data-level="1"]')).toHaveCount(0);
     await press(page.getByRole('button', { name: 'Back', exact: true }));
     await press(page.getByRole('button', { name: 'Try this trail again', exact: false }));
     expect((await saved(page)).retries).toBe(1);
@@ -53,20 +53,20 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.screenshot({ path: info.outputPath('death-restart-320.png'), fullPage: true });
     await press(restart);
     await expect(page.getByRole('heading', { name: 'Choose your animal' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+    await expect(page.locator('[data-level="1"]')).toHaveCount(0);
     await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
     await press(page.getByRole('button', { name: animal, exact: true }).locator('canvas'));
     expect(await saved(page)).toEqual(before);
-    await press(page.getByRole('button', { name: 'Back', exact: true }));
+    await press(page.locator('[data-action="animals"]'));await press(page.getByRole('button', { name: 'Back', exact: true }));
     await expect(page.getByRole('heading', { name: 'Caught in the open.' })).toBeVisible();
     expect(await saved(page)).toEqual(before);
     await press(restart);
-    await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+    await expect(page.locator('[data-level="1"]')).toHaveCount(0);
     await press(page.getByRole('button', { name: animal, exact: true }).locator('canvas'));
-    await press(page.getByRole('button', { name: 'Go', exact: true }));
+    await press(page.locator('[data-level="1"]'));
     await press(page.getByRole('button', { name: 'Keep this trip', exact: true }));
     expect(await saved(page)).toEqual(before);
-    await press(page.getByRole('button', { name: 'Go', exact: true }));
+    await press(page.locator('[data-level="1"]'));
     await press(page.getByRole('button', { name: 'Start fresh', exact: true }));
     await expect(page.locator('#board')).toBeVisible();
     const fresh = await saved(page);

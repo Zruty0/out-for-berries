@@ -100,7 +100,7 @@ test('new-trip confirmation remains modal and keyboard input cannot advance the 
   expect((await saved(page)).turn).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('[data-action="animals"]').click();await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Continue trip' }).click();
   await page.keyboard.press('ArrowUp');
   expect((await saved(page)).turn).toBe(1);
@@ -172,7 +172,7 @@ test('new-trip confirmation protects progress, and cancel preserves it', async (
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Keep this trip' }).click();
   expect((await saved(page)).turn).toBe(2);
-  await page.getByRole('button', { name: 'Go', exact: true }).click();
+  await page.locator('[data-level="1"]').click();
   await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).turn).toBe(0);

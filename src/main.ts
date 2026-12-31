@@ -1,17 +1,20 @@
 import './style.css';
+import { animalChart,rewardMarkup } from './animal-chart';
+import { DATA_PREFIX,initializeProgress } from './game/progress-epoch';
+import { emptyProfile,loadProfile,reconcile,recordVictory,claimReward,unlockedAnimals,availableLevel,PROFILE_KEY } from './game/unlocks';
 import { curlCharge, playerCurled } from './game/thicket-effects';
 import { GameSounds, soundForAction } from './sounds';
 import { onRock } from './game/rock-rules';
 import { isFalcon,flightChoices,canStop, canCurl,curled,canDaze,dazeTargets,chargeTargets, planCompetitors, isDeer,isBobcat,vaultPath,vaultTargets, canDistract, distractTargets, isRaccoon, boundTargets, boundPath, isRabbit, canMove, visibleAnimal, rustles, act, canHide, canClimb, canPounce, exitHint, FOOD_KINDS, isSnake, isSquirrel, isFox, isOwl, key, levelOf, levelsFor, nearbyThreat, newGame, planPrey, planSnakes, strikePath, strikeTargets, predatorName, totalScore, visibleTiles } from './game/engine';
 import type { PreyPlan, SnakePlan } from './game/engine';
-import { loadBest, loadRun, loadStar, recordBest, SAVE_KEY, saveRun, unlockedLevel } from './game/storage';
+import { loadBest, loadRun, recordBest, SAVE_KEY, saveRun } from './game/storage';
 import type { Store } from './game/storage';
 import type { Action, AnimalEffects, GameState, Species } from './game/types';
 import { spritesReady } from './sprites';
 import { drawBoard, drawNest, drawMouse, drawPlayerSnake, drawSquirrel, drawFox, drawOwl, drawRabbit, drawPlayerRaccoon, drawDeer, drawBobcat, drawHedgehog, drawBadger, drawMoose,drawFalcon } from './render';
 import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } from './view';
 import type { BoardView } from './view';
-import { completionStar, formatScore, starGlyphs, starLabel } from './game/awards';
+import { completionStar, isVictory, formatScore, starGlyphs, starLabel } from './game/awards';
 import { FreshTrips } from './fresh-trips';
 import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './game/generated';
 
@@ -30,22 +33,25 @@ const abilityTargets=(s:GameState)=>s.species==='badger'?dazeTargets(s):s.specie
 const jumpPath=(s:GameState,dx:number,dy:number)=>isDeer(s)?vaultPath(s,dx,dy):boundPath(s,dx,dy);
 const jumpTargets=(s:GameState)=>isDeer(s)?vaultTargets(s):boundTargets(s);
 const app = document.querySelector<HTMLDivElement>('#app')!;
-const unavailableStore: Store = { getItem() { throw new Error('Storage blocked'); }, setItem() { throw new Error('Storage blocked'); }, removeItem() { throw new Error('Storage blocked'); } };
-let storage: Store;
-try { storage = window.localStorage; } catch { storage = unavailableStore; }
+let rawStorage:Storage|null=null;try{rawStorage=window.localStorage;}catch{/* Session-only play. */}
+const boot=initializeProgress(rawStorage),storage:Store=boot.store;
+let progress=emptyProfile(),progressError='',progressBusy=0;
+try{progress=loadProfile(storage);}catch(error){progressError=String(error);}
+let inspectedAnimal:Species|null=null;
 const sounds = new GameSounds(import.meta.env.BASE_URL);
 function prepareSounds(): void { sounds.unlock(); }
 function stopSounds(): void { sounds.stop(); }
 const loaded = loadRun(storage);
 let state: GameState | null = loaded.state;
-let warning = loaded.warning;
+let warning = boot.warning||progressError||loaded.warning;
+if(state&&!unlockedAnimals(progress).has(state.species??'mouse')){state=null;warning='This trip is not available in the current animal progress.';}
 let saveConflict = false;
 let selectedSpecies: Species | null = null;
 let selectedDifficulty = 1;
 let selectedLevels: Partial<Record<Species, number>> = {};
 if (state?.status === 'won') recordBest(storage, state); // Recover completion after a save/award-write interruption.
 let best = loadBest(storage, state?.species, state?.trip?.difficulty, state?.trip?.version);
-let screen: 'title' | 'choose' | 'generating' | 'run' = 'title';
+let screen: 'title' | 'choose' | 'levels' | 'generating' | 'run' = 'title';
 const trails = new FreshTrips(storage, () => new Worker(new URL('./direct.worker.ts', import.meta.url), { type: 'module' }));
 let generationSave: string | null | undefined;
 let choiceReturn: 'title' | 'run' = 'title';
@@ -56,7 +62,7 @@ let mapClickPending = false;
 let boundSelected = false;
 let distractSelected = false;
 let flightInspect=false,selectedFlight:{dx:number;dy:number}|null=null;
-try{flightInspect=storage.getItem('out-for-berries:falcon-preview:v1')==='on';}catch{/* Optional view preference. */}
+try{flightInspect=storage.getItem(DATA_PREFIX+'falcon-preview:v1')==='on';}catch{/* Optional view preference. */}
 const flightDescription=(p:ReturnType<typeof flightChoices>[number])=>p.path.length+' square'+(p.path.length>1?'s':'')+' via '+p.path.map(q=>'column '+(q.x+1)+', row '+(q.y+1)).join(' then ')+(p.captures.length?'; catches '+p.captures.map(id=>state!.prey!.find(a=>a.id===id)!.kind).join(' and '):'; no capture')+'; '+(p.path.some(q=>state!.prey?.some(a=>p.captures.includes(a.id)&&a.x===q.x&&a.y===q.y))?'path capture; no arc':'otherwise one destination arc capture, direct then left then right');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame: number | null = null;
@@ -64,14 +70,32 @@ let lastFrame = 0;
 let plans: SnakePlan[] = [];
 let preyPlans: PreyPlan[] = [];
 let zoom = 1;
-try { const saved = storage.getItem('out-for-berries:zoom:v1'); if (saved !== null) zoom = clampZoom(Number(saved)); } catch { /* View settings are optional. */ }
+try { const saved = storage.getItem(DATA_PREFIX+'zoom:v1'); if (saved !== null) zoom = clampZoom(Number(saved)); } catch { /* View settings are optional. */ }
 const $ = <T extends HTMLElement>(selector: string): T => app.querySelector<T>(selector)!;
 const escape = (text: string): string => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 
+let runSaveWarning='';
 function persist(): void {
   if (!state || saveConflict) return;
-  if (!saveRun(storage, state)) warning = 'Saving is unavailable. Keep this tab open to preserve your trip.';
-  if (state.status === 'won') best = recordBest(storage, state);
+  runSaveWarning=saveRun(storage,state)?'':'Saving is unavailable. Keep this tab open to preserve your trip.';
+  warning=progressError||runSaveWarning||boot.warning;
+  if (state.status === 'won') {best = recordBest(storage, state);void syncProgress(state);}
+}
+async function syncProgress(victory:GameState|null,claim?:{id:string;child:Species}):Promise<void>{
+  progressBusy++;
+  try{
+    const update=()=>{try{
+      let next=loadProfile(storage);
+      if(victory&&isVictory(victory))next=recordVictory(next,victory);
+      next=claim?claimReward(next,claim.id,claim.child):reconcile(next);
+      const raw=JSON.stringify(next);if(storage.getItem(PROFILE_KEY)!==raw)storage.setItem(PROFILE_KEY,raw);
+      progress=next;progressError='';if(!saveConflict)warning=boot.warning||runSaveWarning||loaded.warning;
+      return '';
+    }catch(error){return String(error);}};
+    const failure=boot.sessionOnly?update():navigator.locks?await navigator.locks.request('out-for-berries:progress-v2',update):'This browser cannot safely save animal unlocks. Use a browser with Web Locks support.';
+    if(failure)throw Error(failure);
+  }catch(error){progressError='Animal progress was not saved. '+String(error);warning=progressError;}
+  finally{progressBusy--;if(screen==='choose'||screen==='levels'||screen==='run'&&state?.status!=='playing')render();}
 }
 function confirmationMarkup(): string {
   return `<dialog id="confirm" aria-labelledby="confirm-title"><div class="dialog-inner">
@@ -91,30 +115,28 @@ function shell(body: string, playing = false): void {
     ${confirmationMarkup()}
   </div>`;
 }
+function drawAnimalPortraits():void{
+  for(const canvas of app.querySelectorAll<HTMLCanvasElement>('canvas[data-animal]'))animalDraw[canvas.dataset.animal as Species](canvas.getContext('2d')!,120,108,190);
+}
+function progressRetry():string{return progressError?'<button class="wide" data-action="retry-progress">Retry saving progress</button>':'';}
 function renderChoice(): void {
-  const available = selectedSpecies ? unlockedLevel(storage, selectedSpecies) : 1;
-  shell(`<section class="animal-choice">
-    <span class="eyebrow">A new woodland walk</span><h1>Choose your animal</h1>
-    <div class="species-picker" role="group" aria-label="Animal for new trip">
-      ${ANIMALS.map(species => `<button data-action="choose-${species}" aria-label="${animalName(species)}" aria-pressed="${selectedSpecies === species}">
-        <canvas width="240" height="240" data-animal="${species}" aria-hidden="true"></canvas>
-        <strong>${animalName(species)}</strong>
-      </button>`).join('')}
-    </div>
-    ${selectedSpecies ? `<h2 class="level-heading">Level</h2><div class="difficulty-picker" role="group" aria-label="Levels for ${animalName(selectedSpecies)}">${Array.from({ length: Math.min(MAX_TRIP_LEVEL, Math.max(5, available + 1)) }, (_, i) => i + 1).map(d => {
-      const star = loadStar(storage, selectedSpecies!, d), locked = d > available;
-      return `<button data-action="difficulty" data-level="${d}" aria-label="Level ${d}${locked ? ', locked' : star ? ', ' + starLabel(star) : ''}" aria-pressed="${selectedDifficulty === d}" ${locked ? 'disabled' : ''}>${d}<span class="level-star ${star ?? 'unearned'}" aria-hidden="true">${locked ? '🔒' : starGlyphs(star)}</span></button>`;
-    }).join('')}</div>` : ''}
-    <div class="button-row"><button class="quiet" data-action="cancel-choice">Back</button>
-    <button class="primary" data-action="go" ${selectedSpecies ? '' : 'disabled'}>Go <span aria-hidden="true">→</span></button></div>
-  </section>`);
-  const selected = app.querySelector<HTMLElement>('.difficulty-picker [aria-pressed="true"]');
-  if (selected) selected.parentElement!.scrollTop = Math.max(0, selected.offsetTop - selected.parentElement!.clientHeight / 2);
-  for (const species of ANIMALS) {
-    const canvas = $<HTMLCanvasElement>('canvas[data-animal="' + species + '"]');
-    const ctx = canvas.getContext('2d')!;
-    animalDraw[species](ctx, 120, 108, 190);
-  }
+  shell(`<section class="animal-choice"><span class="eyebrow">Woodland paths</span><h1>Choose your animal</h1>
+    ${animalChart(progress,inspectedAnimal)}${rewardMarkup(progress)}${progressRetry()}
+    <button class="quiet wide" data-action="cancel-choice">Back</button></section>`);
+  drawAnimalPortraits();
+}
+function renderLevels():void{
+  if(!selectedSpecies||!unlockedAnimals(progress).has(selectedSpecies)){screen='choose';renderChoice();return;}
+  const available=availableLevel(progress,selectedSpecies);
+  shell(`<section class="level-choice"><button class="quiet" data-action="animals">Back</button>
+    <canvas class="level-animal" width="240" height="240" data-animal="${selectedSpecies}" aria-hidden="true"></canvas>
+    <h1>${animalName(selectedSpecies)}</h1><p class="eyebrow">Choose a level</p>
+    <div class="difficulty-picker" role="group" aria-label="Levels for ${animalName(selectedSpecies)}">${Array.from({length:Math.min(MAX_TRIP_LEVEL,Math.max(5,available+1))},(_,i)=>i+1).map(d=>{
+      const star=progress.wins[selectedSpecies+':'+d]?.star??null,locked=d>available;
+      return `<button data-action="difficulty" data-level="${d}" aria-label="Level ${d}${locked?', locked':star?', '+starLabel(star):''}" ${locked?'disabled':''}>${d}<span class="level-star ${star??'unearned'}" aria-hidden="true">${locked?'🔒':starGlyphs(star)}</span></button>`;
+    }).join('')}</div>${progressRetry()}</section>`);
+  drawAnimalPortraits();
+  const selected=app.querySelector<HTMLElement>('[data-level="'+available+'"]');if(selected)selected.parentElement!.scrollTop=Math.max(0,selected.offsetTop-selected.parentElement!.clientHeight/2);
 }
 function renderTitle(): void {
   const titleSpecies = state?.species ?? 'mouse';
@@ -324,7 +346,7 @@ function syncAnimation(): void {
 }
 function setZoom(next: number): void {
   zoom = clampZoom(next);
-  try { storage.setItem('out-for-berries:zoom:v1', String(zoom)); } catch { /* A view preference must never block play. */ }
+  try { storage.setItem(DATA_PREFIX+'zoom:v1', String(zoom)); } catch { /* A view preference must never block play. */ }
   redrawBoard();
 }
 function renderBetween(): void {
@@ -357,16 +379,17 @@ function renderWon(): void {
   const food = Object.fromEntries(FOOD_KINDS.map(kind => [kind, s.completed.reduce((sum, r) => sum + (r.food[kind] ?? 0), 0)]));
   shell(`<section class="homecoming">
     <span class="eyebrow">The end of a very small adventure</span>
-    <h1>${s.status==='home-hungry'?'Home, but hungry.':'Home, at last.'}</h1><p class="tagline">${s.status==='home-hungry'?'No victory this time. Come back Sated.':s.hunger?hungerLabel(s)+' · They heard you coming.':'They heard you coming.'}</p>
+    <h1>${s.status==='home-hungry'?'Home, but hungry.':'Home, at last.'}</h1><p class="tagline">${s.status==='home-hungry'?(s.species==='wolf'?'No victory this time. Bring home more food.':'No victory this time. Come back Sated.'):s.hunger?hungerLabel(s)+' · They heard you coming.':'They heard you coming.'}</p>
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${s.species ?? 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
     <div class="completion-award ${star}" role="img" aria-label="${star?starLabel(star):starName}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
     <div class="final-score"><span>${s.status==='home-hungry'?'Homecoming':'Dinner is served'}${s.trip ? ' · Level ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
     <div class="food-receipt">${isFalcon(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span><span>${food.snake} snakes</span><span>${food.owl} owls</span>`:s.species==='wolf'?`<span>${food.rabbit} rabbits</span><span>${food.deer} deer</span><span>${food.moose} moose</span>${food.fox?`<span>${food.fox} foxes</span>`:''}${food.bobcat?`<span>${food.bobcat} bobcats</span>`:''}`:s.species==='bear'?`<span>${food.berry} berries</span><span>${food.acorn} acorns</span><span>${food.mushroom} mushrooms</span><span>${food.rabbit} rabbits</span><span>${food.deer} deer</span>${food.squirrel?`<span>${food.squirrel} squirrels</span>`:''}${food.raccoon?`<span>${food.raccoon} raccoons</span>`:''}`:s.species==='hedgehog'?`<span>${food.beetle} beetles</span><span>${food.earthworm} earthworms</span><span>${food.caterpillar} caterpillars</span>`:s.species==='badger'?`<span>${food.earthworm} earthworms</span><span>${food.beetle} beetles</span><span>${food.berry} berries</span><span>${food.mouse} mice</span><span>${food.hedgehog} hedgehogs</span>`:s.species==='moose'?`<span>${food.shoots} shoots</span><span>${food.leaves} leaves</span><span>${food.twigs} budding twigs</span>`:isDeer(s)?`<span>${food.shoots} shoots</span><span>${food.clover} clover</span><span>${food.leaves} leaves</span>`:isBobcat(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span>`:isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
     <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
+    ${rewardMarkup(progress,s)}${progressRetry()}
     <button class="primary wide" data-action="new">New trail →</button>
     <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
   </section>`);
-  drawNest($('#story-art'), true, s.species);
+  drawNest($('#story-art'), true, s.species);drawAnimalPortraits();
 }
 function renderGenerating(): void {
   shell(`<section class="chapter-card"><span class="eyebrow">Level ${selectedDifficulty}</span><h1>Finding fresh trails…</h1>
@@ -383,6 +406,7 @@ function render(): void {
   if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;selectedFlight=null;}
   if (screen === 'generating') renderGenerating();
   else if (screen === 'choose') renderChoice();
+  else if (screen === 'levels') renderLevels();
   else if (screen === 'title' || !state) renderTitle();
   else if (state.status === 'playing') renderPlaying();
   else if (state.status === 'between') renderBetween();
@@ -407,6 +431,8 @@ function focusHeading(): void {
 function savedRaw(): string | null | undefined { try { return storage.getItem(SAVE_KEY); } catch { return undefined; } }
 function finishFresh(): boolean {
   if (screen !== 'generating' || !selectedSpecies || saveConflict) return false;
+  try{progress=loadProfile(storage);}catch{warning='Animal progress could not be read.';screen='choose';render();return false;}
+  if(!unlockedAnimals(progress).has(selectedSpecies)||selectedDifficulty>availableLevel(progress,selectedSpecies)){trails.stop();screen='choose';render();return false;}
   if (savedRaw() !== generationSave) {
     saveConflict = true; trails.stop(); warning = 'Another tab changed this trip. Reload its saved progress.'; render(); return false;
   }
@@ -418,12 +444,12 @@ function finishFresh(): boolean {
     saveConflict = true; warning = 'Another tab changed this trip. Reload its saved progress.'; render(); return false;
   }
   state = next;
-  best = loadBest(storage, selectedSpecies, selectedDifficulty, 3); screen = 'run'; warning = '';
+  best = loadBest(storage, selectedSpecies, selectedDifficulty, 3); screen = 'run'; warning = boot.warning;
   persist(); render(); focusHeading();
   return true;
 }
 function startFresh(): void {
-  if (screen !== 'choose' || !selectedSpecies || selectedDifficulty > unlockedLevel(storage, selectedSpecies)) return;
+  if (screen !== 'levels' || !selectedSpecies || progressBusy || progressError || !unlockedAnimals(progress).has(selectedSpecies) || selectedDifficulty > availableLevel(progress, selectedSpecies)) return;
   if (saveConflict) { window.location.reload(); return; }
   stopSounds(); generationSave = savedRaw(); screen = 'generating';
   if (!finishFresh()) { render(); focusHeading(); trails.start(selectedSpecies, selectedDifficulty); }
@@ -470,18 +496,20 @@ app.addEventListener('click', event => {
   }
   else if (ANIMALS.some(s=>action==='choose-'+s)) {
     if (screen !== 'choose') return;
-    selectedSpecies = action.slice(7) as Species;
-    selectedDifficulty = Math.min(selectedLevels[selectedSpecies] ?? unlockedLevel(storage, selectedSpecies), unlockedLevel(storage, selectedSpecies));
-    renderChoice();
-    app.querySelector<HTMLButtonElement>('[data-action="' + action + '"]')?.focus({ preventScroll: true });
+    const species=action.slice(7) as Species;inspectedAnimal=species;
+    if(!unlockedAnimals(progress).has(species)){renderChoice();app.querySelector<HTMLButtonElement>('[data-action="'+action+'"]')?.focus({preventScroll:true});return;}
+    selectedSpecies=species;selectedDifficulty=selectedLevels[species]??availableLevel(progress,species);screen='levels';render();focusHeading();
   }
-  else if (action === 'difficulty' && screen === 'choose') {
+  else if (action === 'difficulty' && screen === 'levels') {
     const level = Number(button.dataset.level);
-    if (!selectedSpecies || !Number.isInteger(level) || level < 1 || level > unlockedLevel(storage, selectedSpecies)) return;
-    selectedDifficulty = level; selectedLevels[selectedSpecies] = level; renderChoice();
-    app.querySelector<HTMLButtonElement>('[data-level="' + selectedDifficulty + '"]')?.focus({ preventScroll: true });
+    if (!selectedSpecies || progressBusy || progressError || !Number.isInteger(level) || level < 1 || level > availableLevel(progress, selectedSpecies)) return;
+    selectedDifficulty = level; selectedLevels[selectedSpecies] = level;
+    if(state&&!['won','home-hungry'].includes(state.status)){stopSounds();$<HTMLDialogElement>('#confirm').showModal();}else startFresh();
   }
-  else if (action === 'cancel-generation') { trails.stop(); screen = 'choose'; render(); focusHeading(); }
+  else if(action==='animals'){screen='choose';render();app.querySelector<HTMLButtonElement>('[data-action="choose-'+selectedSpecies+'"]')?.focus({preventScroll:true});}
+  else if(action==='claim-animal'){void syncProgress(null,{id:button.dataset.receipt!,child:button.dataset.child as Species});}
+  else if(action==='retry-progress'){void syncProgress(state);}
+  else if (action === 'cancel-generation') { trails.stop(); screen = 'levels'; render(); focusHeading(); }
   else if (action === 'retry-generation' && selectedSpecies && !saveConflict) { trails.start(selectedSpecies, selectedDifficulty); updateGeneration(); }
   else if ((action === 'pounce' || action === 'swoop') && state && (action === 'pounce' ? isSnake(state) : isOwl(state))) {
     const target = strikeTargets(state)[0];
@@ -489,7 +517,7 @@ app.addEventListener('click', event => {
   }
   else if(action==='flight-preview'){
     flightInspect=!flightInspect;selectedFlight=null;
-    try{storage.setItem('out-for-berries:falcon-preview:v1',flightInspect?'on':'off');}catch{/* Optional preference. */}
+    try{storage.setItem(DATA_PREFIX+'falcon-preview:v1',flightInspect?'on':'off');}catch{/* Optional preference. */}
     updatePlaying();
   }
   else if(action==='fly-target'&&event.detail===0)flightInput(Number(button.dataset.dx),Number(button.dataset.dy));
@@ -508,12 +536,9 @@ app.addEventListener('click', event => {
   else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies, state?.trip?.difficulty, state?.trip?.version); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
   else if (action === 'new') {
     stopSounds(); trails.stop(); choiceReturn = screen === 'run' ? 'run' : 'title';
-    selectedSpecies = null; selectedLevels = {}; screen = 'choose'; render(); focusHeading();
+    selectedSpecies = null; inspectedAnimal=null;selectedLevels = {}; screen = 'choose'; render(); focusHeading();
   } else if (action === 'cancel-choice') { screen = choiceReturn; render(); focusHeading(); }
-  else if (action === 'go' && screen === 'choose' && selectedSpecies) {
-    if (state && state.status !== 'won') { stopSounds(); $<HTMLDialogElement>('#confirm').showModal(); }
-    else startFresh();
-  } else if (action === 'cancel-new') $<HTMLDialogElement>('#confirm').close();
+  else if (action === 'cancel-new') $<HTMLDialogElement>('#confirm').close();
   else if (action === 'confirm-new') startFresh();
   else if (action === 'reload') window.location.reload();
 });
@@ -593,6 +618,7 @@ document.addEventListener('visibilitychange', () => {
 motion.addEventListener('change', () => { redrawBoard(); syncAnimation(); });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
+  if(event.key===PROFILE_KEY){void syncProgress(null);return;}
   if (event.key === SAVE_KEY || event.key === null) {
     saveConflict = true; stopSounds(); trails.stop();
     warning = 'Another tab changed this trip. Play is paused to protect its progress.';
@@ -604,4 +630,4 @@ window.addEventListener('storage', event => {
     }
   }
 });
-void spritesReady.then(render);
+void spritesReady.then(async()=>{await syncProgress(state);render();});

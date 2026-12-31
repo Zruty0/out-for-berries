@@ -1,3 +1,4 @@
+import { DATA_PREFIX } from '../../src/game/progress-epoch';
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -19,7 +20,7 @@ async function start(page: Page, state: GameState = newGame('snake')): Promise<v
 }
 async function square(page: Page, p: Point): Promise<void> {
   const s = await saved(page), box = (await page.locator('#board').boundingBox())!;
-  const zoom = await page.evaluate(() => Number(localStorage.getItem('out-for-berries:zoom:v1') ?? 1));
+  const zoom = await page.evaluate(prefix => Number(localStorage.getItem(prefix+'zoom:v1') ?? 1),DATA_PREFIX);
   const v = boardLayout(box.width, box.height, levelOf(s), s.mouse, zoom);
   const x = box.x + v.left + (p.x - v.cameraX + .5) * v.tile, y = box.y + v.top + (p.y - v.cameraY + .5) * v.tile;
   if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
@@ -33,13 +34,13 @@ test('every new walk requires a fresh icon choice; cancel and resume protect the
   const before = await saved(page);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
   await press(page.getByRole('button', { name: 'New trail', exact: true }));
-  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+  await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
   await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect(await saved(page)).toEqual(before);
-  await press(page.getByRole('button', { name: 'Go', exact: true }));
+  await press(page.locator('[data-level="1"]'));
   await page.getByRole('button', { name: 'Keep this trip' }).click(); expect(await saved(page)).toEqual(before);
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('[data-action="animals"]').click();await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Continue trip' }).click(); expect(await saved(page)).toEqual(before);
   await expect(page.locator('#pounce')).toHaveCount(0);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
@@ -53,7 +54,7 @@ test('every new walk requires a fresh icon choice; cancel and resume protect the
 test('icon chooser fits a small phone, supports keyboard selection and never starts without a choice', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 568 }); await page.goto('./');
   await press(page.getByRole('button', { name: 'New trail' }));
-  await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
+  await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   await page.keyboard.press('Enter'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Space');
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
   const animals = ['Mouse','Snake','Squirrel','Fox','Owl','Rabbit','Raccoon','Deer','Bobcat','Hedgehog','Badger','Moose','Wolf','Bear','Falcon'];
@@ -61,23 +62,23 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   const boxes = [];
   for (const animal of animals) {
     const box = (await page.getByRole('button', { name: animal, exact: true }).boundingBox())!;
-    // The v17 fifteen-choice grid has five columns, with comfortably tappable 48px+ targets.
+    // The fifteen-sprite triangle keeps five rows and comfortably tappable 48px+ targets.
     expect(box.width).toBeGreaterThanOrEqual(48); expect(box.height).toBeGreaterThanOrEqual(48);
     expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(320);
     expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(568);
     boxes.push(box);
   }
-  expect(new Set(boxes.map(box => Math.round(box.x))).size).toBe(5);
-  expect(new Set(boxes.map(box => Math.round(box.y))).size).toBe(3);
+  expect(new Set(boxes.map(box => Math.round(box.x))).size).toBe(9);
+  // Capture row centers together, avoiding sequential measurements during the entrance animation.
+  expect(await page.locator('.animal-node').evaluateAll(nodes=>new Set(nodes.map(n=>{const b=n.getBoundingClientRect();return Math.round(b.y+b.height/2);})).size)).toBe(5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  const go = (await page.getByRole('button', { name: 'Go', exact: true }).boundingBox())!;
-  expect(go.y + go.height).toBeLessThanOrEqual(568);
+  await expect(page.locator('.difficulty-picker')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Snake', exact: true }).focus(); await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Snake', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Snake', exact: true })).toBeVisible();
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
   await page.screenshot({ path: info.outputPath('animal-choice-320.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Go', exact: true }).focus(); await page.keyboard.press('Enter');
+  await page.locator('[data-level="1"]').focus(); await page.keyboard.press('Enter');
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).species).toBe('snake');
 });
@@ -216,7 +217,7 @@ test('snake mode fits small phones and its choice, pounce and confirmation pass 
   await page.goto('./'); await press(page.getByRole('button', { name: 'New trail' }));
   await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
-  await press(page.getByRole('button', { name: 'Go', exact: true }));
+  await press(page.locator('[data-level="1"]'));
   for (let i = 0; i < 2; i++) await press(page.locator('[data-action="wait"]'));
   for (const [width, height] of [[320,568],[390,844],[412,915]]) {
     await page.setViewportSize({ width, height });

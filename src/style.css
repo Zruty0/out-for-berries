@@ -149,6 +149,38 @@ dialog::backdrop { background: #071812d9; }
 .gold { color: #f0d07c; }
 .completion-award { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 4px 0; }
 .completion-award > span { font-size: 2rem; }
+
+/* Fixed woodland triangle: genuine sprite buttons, quiet trails, earned-only medal halos. */
+.animal-chart.species-picker { display:block; position:relative; width:100%; aspect-ratio:1 / 1.16; margin:8px auto 0; background:radial-gradient(ellipse at 50% 46%,#48674628,transparent 72%); }
+.animal-chart svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.animal-chart path { fill:none; stroke:#738568; stroke-width:1.8; opacity:.3; vector-effect:non-scaling-stroke; }
+.animal-chart path.locked { stroke-dasharray:3 5; }
+.animal-chart path.reachable { stroke:#c4bf82; opacity:.55; }
+.animal-chart path.open { stroke:#c1cf9b; opacity:.65; }
+.animal-chart path.highlight { stroke:#f4d58e; opacity:1; }
+.animal-chart button.animal-node { position:absolute; width:17%; min-width:48px; min-height:48px; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0; border:0; background:transparent; }
+.animal-chart button.animal-node:active { transform:translate(-50%,-50%); }
+.animal-chart .node-art { position:relative; display:block; width:100%; aspect-ratio:1; border-radius:50%; border:1px solid #94a576; background:radial-gradient(circle at 35% 25%,#496344,#21392e 80%); box-shadow:0 3px 9px #081b1866; margin:0; }
+.animal-chart .node-art canvas { position:absolute; width:90%; height:90%; left:5%; top:5%; max-width:none; }
+.animal-chart .locked .node-art { background:#21362c; border-color:#65765d; }
+.animal-chart .locked canvas { opacity:.55; }
+.animal-chart .node-lock { position:absolute; bottom:-2px; right:-1px; font-size:9px; margin:0; background:#1b3026; border-radius:50%; padding:1px; }
+.animal-chart .animal-node strong { display:block; font-size:clamp(9px,2.7vw,12px); line-height:1.5; margin-top:3px; color:#ede8d0; }
+.animal-chart [data-inspected="true"] .node-art,.animal-chart button:hover .node-art { border-color:#f4d58e; }
+.animal-chart .halo-star { position:absolute; font-size:12px; line-height:1; transform:translate(-50%,-50%); margin:0; text-shadow:0 1px 3px #10271e,0 -1px 3px #10271e; }
+.chart-detail { min-height:34px; font-size:12px; line-height:1.4; margin:2px 0 8px; color:#d1d8bd; }
+.level-choice { text-align:center; }
+.level-choice > button { display:block; }
+.level-animal { display:block; width:112px; height:112px; margin:0 auto; }
+.level-choice h1 { margin-bottom:12px; }
+.level-choice .difficulty-picker { max-height:min(48dvh,420px); margin:16px 0; }
+.unlock-reward { margin:20px 0; padding:16px 10px; border:1px solid #869768; border-radius:18px; background:#2a4534; text-align:center; }
+.unlock-reward h2 { font-size:1.4rem; margin-bottom:6px; }
+.unlock-reward p { font-size:12px; color:#cdd5bd; margin-bottom:12px; }
+.reward-choices { display:flex; gap:16px; justify-content:center; }
+.reward-choices button { display:flex; flex-direction:column; align-items:center; width:110px; max-width:42%; padding:8px; }
+.reward-choices canvas,.unlocked-announcement canvas { display:block; width:76px; height:76px; margin:0 auto; }
+.animal-chart .halo-star.gold { color:#f0d07c; }.animal-chart .halo-star.silver { color:#d2dbe1; }.animal-chart .halo-star.bronze { color:#e3ae7e; }
 @media (max-height: 650px) {
   .difficulty-picker { margin-top: 8px; }
 }

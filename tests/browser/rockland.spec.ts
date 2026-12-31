@@ -67,9 +67,9 @@ test('Bobcat descent into a visible Wolf remains fatal without triggering a ghos
 });
 for(const species of ['deer','bobcat']as const)test(species+' native worker, nine explicit choices, art and small-screen accessibility',async({page},info)=>{
  await probe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
- await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
- await page.getByRole('button',{name:species==='deer'?'Deer':'Bobcat',exact:true}).click();const go=(await page.getByRole('button',{name:'Go',exact:true}).boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
- await page.screenshot({path:info.outputPath(species+'-chooser-320.png'),fullPage:true});await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.locator('#board')).toBeVisible();
+ await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('[data-level="1"]')).toHaveCount(0);
+ await page.getByRole('button',{name:species==='deer'?'Deer':'Bobcat',exact:true}).click();const go=(await page.locator('[data-level="1"]').boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
+ await page.screenshot({path:info.outputPath(species+'-chooser-320.png'),fullPage:true});await page.locator('[data-level="1"]').click();await expect(page.locator('#board')).toBeVisible();
  const s=await saved(page);expect(s.trip!.version).toBe(17);expect(s.species).toBe(species);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(kind=>window.rocklandArt.board.some(p=>p.kind===kind),species)).toBe(true);
  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -94,9 +94,9 @@ for(const species of ['deer','bobcat']as const)test(species+' real-input three-m
  expect(expected.status).toBe('won');expect(expected.completed).toHaveLength(3);await expect(page.locator('.food-receipt')).toContainText(species==='deer'?'leaves':'rabbits');
  await expect.poll(()=>page.evaluate(kind=>window.rocklandArt.story.filter(p=>p.kind===kind).map(p=>p.face),species)).toEqual([1,1,1,-1]);await page.screenshot({path:info.outputPath(species+'-family.png'),fullPage:true});
  await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:species==='deer'?'Deer':'Bobcat',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();
- await page.getByRole('button',{name:'Fox',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
+ await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Fox',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
 });
 test('cancelling either new animal selection leaves an existing trip untouched',async({page})=>{
  const {state}=deerVaultScene();await resume(page,state);await page.getByRole('button',{name:'Out for Berries home'}).click();
- for(const name of ['Bobcat','Deer']){await page.getByRole('button',{name:'New trail'}).click();await page.getByRole('button',{name,exact:true}).click();await page.getByRole('button',{name:'Go',exact:true}).click();await page.getByRole('button',{name:'Keep this trip'}).click();expect(await saved(page)).toEqual(state);await page.locator('[data-action="cancel-choice"]').click();}
+ for(const name of ['Bobcat','Deer']){await page.getByRole('button',{name:'New trail'}).click();await page.getByRole('button',{name,exact:true}).click();await page.locator('[data-level="1"]').click();await page.getByRole('button',{name:'Keep this trip'}).click();expect(await saved(page)).toEqual(state);await page.locator('[data-action="animals"]').click();await page.locator('[data-action="cancel-choice"]').click();}
 });

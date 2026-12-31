@@ -24,9 +24,9 @@ async function artProbe(page:Page){await page.addInitScript(()=>{
 });}
 for(const species of ['hedgehog','badger','moose']as const)test(species+' native worker, fifteen supplied-art choices and independent level at 320px',async({page},info)=>{
  await artProbe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail',exact:true}).click();
- await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);await expect(page.getByRole('button',{name:'Go',exact:true})).toBeDisabled();
+ await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);await expect(page.locator('[data-level="1"]')).toHaveCount(0);
  await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await expect(page.getByRole('button',{name:'Level 2, locked',exact:true})).toBeDisabled();
- const go=page.getByRole('button',{name:'Go',exact:true}),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);expect(box.height).toBeGreaterThanOrEqual(44);
+ const go=page.locator('[data-level="1"]'),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);expect(box.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('chooser-'+species+'-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:45000});
  const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(17);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
@@ -80,7 +80,7 @@ for(const species of ['hedgehog','badger','moose']as const)test(species+' suppli
  for(const kind of foods){const total=won.completed.reduce((n,r)=>n+(r.food[kind]??0),0),name=kind==='berry'?'berries':kind==='mouse'?'mice':kind==='twigs'?'budding twigs':kind==='shoots'||kind==='leaves'?kind:kind+'s';await expect(page.locator('.food-receipt')).toContainText(total+' '+name);}
  await expect(page.locator('.food-receipt')).not.toContainText('seed piles');
  await page.screenshot({path:info.outputPath(species+'-family.png'),fullPage:true});await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(won);
- await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await expect(page.getByRole('button',{name:'Level 2',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.getByRole('button',{name:'Level 2, locked',exact:true})).toBeDisabled();
+ await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await expect(page.getByRole('button',{name:'Level 2',exact:true})).toBeEnabled();await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.getByRole('button',{name:'Level 2, locked',exact:true})).toBeDisabled();
 });
 for(const species of ['badger','moose']as const)test(species+' targeted ability obeys concurrent-tab save protection',async({page})=>{
  const {state}=thicketScene(species);await resume(page,state);await page.evaluate(k=>dispatchEvent(new StorageEvent('storage',{key:k,newValue:'external'})),SAVE_KEY);await page.locator('#hide').click();expect(await saved(page)).toEqual(state);await expect(page.locator('#storage-warning-text')).toContainText('Another tab changed');

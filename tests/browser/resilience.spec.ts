@@ -14,7 +14,7 @@ test('title, board, confirmation and nest pass automated WCAG A/AA checks', asyn
   await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
   await startNewTrip(page); await check();
   await page.getByRole('button', { name: 'Keep this trip', exact: true }).click();
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.locator('[data-action="animals"]').click();await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Continue trip' }).click();
   for (let level = 0; level < 3; level++) {
     for (let step = 0; step < 14; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
