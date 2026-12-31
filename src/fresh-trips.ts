@@ -22,6 +22,8 @@ export class FreshTrips {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private ready: { id: string; seeds: number[] } | null = null;
   private token = 0;
+  private deterministic = false;
+  peek(species:Species,difficulty:number):number[]|null { return this.ready?.id===species+':'+difficulty?[...this.ready.seeds]:null; }
   error = '';
   onchange: () => void = () => {};
   constructor(private storage: Store, private makeWorker: () => DirectWorker) {}
@@ -60,12 +62,12 @@ export class FreshTrips {
     history[id] = [...used, ...seeds]; this.save();
     return seeds;
   }
-  start(species: Species, difficulty: number): void {
-    this.stop(); this.error = '';
+  start(species: Species, difficulty: number, baseSeed?:number): void {
+    this.stop(); this.error = ''; this.deterministic=baseSeed!==undefined;
     if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > MAX_TRIP_LEVEL) {
       this.error = 'This level is unavailable.'; this.onchange(); return;
     }
-    const id = species + ':' + difficulty, used = this.history()[id] ?? [];
+    const id = species + ':' + difficulty, used = this.deterministic?[]:this.history()[id] ?? [];
     if (used.length > 9997) { this.error = 'Trail history is full. Your current trip is safe.'; this.onchange(); return; }
     const token = this.token;
     const fail = (message: string): void => {
@@ -80,13 +82,13 @@ export class FreshTrips {
         if (data?.type === 'error') { fail(data.message); return; }
         if (data?.type !== 'ready' || !Array.isArray(data.seeds) || data.seeds.length !== 3
           || !data.seeds.every(uint) || new Set(data.seeds).size !== 3
-          || data.seeds.some(seed => (this.history()[id] ?? []).includes(seed))) {
+          || !this.deterministic && data.seeds.some(seed => (this.history()[id] ?? []).includes(seed))) {
           fail('Fresh trails could not be verified. Try again.'); return;
         }
         this.stop(); this.ready = { id, seeds: [...data.seeds] }; this.onchange();
       };
       this.timer = setTimeout(() => fail('Preparing this trip took too long. Try again.'), 30000);
-      worker.postMessage({ species, difficulty, baseSeed: crypto.getRandomValues(new Uint32Array(1))[0], exclude: [...used] });
+      worker.postMessage({ species, difficulty, baseSeed: baseSeed ?? crypto.getRandomValues(new Uint32Array(1))[0], exclude: [...used] });
     } catch { fail('This browser could not start trail generation. Try again.'); }
   }
 }
