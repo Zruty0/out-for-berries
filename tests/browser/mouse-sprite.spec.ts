@@ -18,8 +18,8 @@ test('supplied mouse sprite loads unchanged and renders on the chooser, map and 
     };
   });
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'New trail' })).toBeVisible();
-  await page.getByRole('button', { name: 'New trail' }).click();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await page.getByRole('button', { name: 'New game' }).click();
   await expect.poll(() => page.evaluate(() => window.suppliedMouseDraws.some(d => d.canvas === 'mouse'))).toBe(true);
   await page.screenshot({ path: info.outputPath('mouse-sprite-chooser.png'), fullPage: true });
   await page.getByRole('button', { name: 'Back', exact: true }).click();

@@ -163,9 +163,18 @@ dialog::backdrop { background: #071812d9; }
 .animal-chart .node-art { position:relative; display:block; width:100%; aspect-ratio:1; border-radius:50%; border:1px solid #94a576; background:radial-gradient(circle at 35% 25%,#496344,#21392e 80%); box-shadow:0 3px 9px #081b1866; margin:0; }
 .animal-chart .node-art canvas { position:absolute; width:90%; height:90%; left:5%; top:5%; max-width:none; }
 .animal-chart .locked .node-art { background:#21362c; border-color:#65765d; }
-.animal-chart .locked canvas { opacity:.55; }
+.animal-chart .locked canvas { opacity:1; }
+.animal-chart .silhouette canvas { filter:brightness(0); }
 .animal-chart .node-lock { position:absolute; bottom:-2px; right:-1px; font-size:9px; margin:0; background:#1b3026; border-radius:50%; padding:1px; }
-.animal-chart .animal-node strong { display:block; font-size:clamp(9px,2.7vw,12px); line-height:1.5; margin-top:3px; color:#ede8d0; }
+.animal-choice [data-action="cancel-choice"],.level-choice [data-action="animals"] { border:1px solid #94a576; background:#294536; color:#eee9d2; }
+.game-preview { text-align:left; border:1px solid var(--border); border-radius:16px; padding:12px 18px; margin:16px 0; }
+.game-preview ol { padding-left:24px; line-height:1.8; margin:0; }
+.game-preview p { margin:0; }
+.best-score strong { position:relative; display:inline-block; }
+.score-puff { position:absolute; pointer-events:none; inset:50%; }
+.score-puff i { position:absolute; width:4px; height:4px; border-radius:50%; background:#f4d58e; animation:score-puff 900ms ease-out both; }
+@keyframes score-puff { from { opacity:1; transform:translate(0,0) scale(.6); } to { opacity:0; transform:translate(var(--px),var(--py)) scale(0); } }
+@media(prefers-reduced-motion:reduce) { .score-puff { display:none; } }
 .animal-chart [data-inspected="true"] .node-art,.animal-chart button:hover .node-art { border-color:#f4d58e; }
 .animal-chart .halo-star { position:absolute; font-size:12px; line-height:1; transform:translate(-50%,-50%); margin:0; text-shadow:0 1px 3px #10271e,0 -1px 3px #10271e; }
 .chart-detail { min-height:34px; font-size:12px; line-height:1.4; margin:2px 0 8px; color:#d1d8bd; }

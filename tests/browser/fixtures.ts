@@ -10,18 +10,22 @@ import { SAVE_KEY } from '../../src/game/storage';
 export async function resumeLegacyTrip(page: Page, animal: 'Mouse' | 'Snake' = 'Mouse'): Promise<void> {
   await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(newGame(animal === 'Snake' ? 'snake' : 'mouse')) });
   await page.reload();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
 }
 
-export async function startNewTrip(page: Page, animal: 'Mouse' | 'Snake' | 'Squirrel' | 'Fox' | 'Owl' | 'Rabbit' = 'Mouse'): Promise<void> {
+export async function previewNewGame(page: Page, animal: 'Mouse' | 'Snake' | 'Squirrel' | 'Fox' | 'Owl' | 'Rabbit' = 'Mouse'): Promise<void> {
   const press = async (selector: ReturnType<Page['getByRole']>) => {
     if (test.info().project.use.hasTouch) await selector.tap(); else await selector.click();
   };
-  await press(page.getByRole('button', { name: 'New trail', exact: false }));
+  await press(page.getByRole('button', { name: 'New game', exact: false }));
   await expect(page.locator('.animal-chart')).toBeVisible();
   await press(page.getByRole('button', { name: animal, exact: true }).locator('canvas'));
   await press(page.locator('.difficulty-picker button:not([disabled])').last());
-  await expect(page.locator('#board, #confirm[open], [data-action="retry-generation"]:not([hidden])')).toBeVisible();
+  await expect(page.locator('.game-preview')).toBeVisible();
+}
+export async function startNewTrip(page:Page,animal:Parameters<typeof previewNewGame>[1]='Mouse'):Promise<void>{
+  await previewNewGame(page,animal);const start=page.locator('[data-action="start-game"]');await expect(start).toBeEnabled();
+  if(test.info().project.use.hasTouch)await start.tap();else await start.click();await expect(page.locator('#board')).toBeVisible();
 }
 
 

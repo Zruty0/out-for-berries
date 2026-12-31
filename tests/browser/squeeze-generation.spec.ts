@@ -31,7 +31,7 @@ test('the first v5 Mouse squeeze can be reached from the untouched spawn and use
   let state=newGame('mouse',prepareTrip({species:'mouse',difficulty:1,baseSeed:1,exclude:[]}));
   const route=openingRoute(state);expect(route.actions.length).toBeLessThanOrEqual(OPENING_GAP_STEPS);
   await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});
-  await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.goto('./');await page.getByRole('button',{name:'Continue game'}).click();
   for(const action of route.actions){
     if(action.type!=='move')throw Error('Expected step');
     const direction=action.dx? action.dx>0?'east':'west':action.dy>0?'south':'north';
@@ -42,5 +42,5 @@ test('the first v5 Mouse squeeze can be reached from the untouched spawn and use
   if(info.project.use.hasTouch)await squeeze.tap();else await squeeze.click();
   state=act(state,{type:'move',dx:route.dx,dy:route.dy}).state;expect(state.status).toBe('playing');
   expect(await saved(page)).toEqual(state);expect(decodeSave(JSON.stringify(state))).toEqual(state);
-  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();expect(await saved(page)).toEqual(state);
+  await page.reload();await page.getByRole('button',{name:'Continue game'}).click();expect(await saved(page)).toEqual(state);
 });

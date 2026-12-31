@@ -50,5 +50,5 @@ test('Raccoon Climb respects another-tab protection and retry restores grounded 
   await page.evaluate(key=>dispatchEvent(new StorageEvent('storage',{key,newValue:'another save'})),SAVE_KEY);
   await page.getByRole('button',{name:/^Climb/}).click();expect(await saved(page)).toEqual(state);await expect(page.locator('#storage-warning-text')).toContainText('Another tab changed');
   await page.reload();await page.locator('[data-action="resume"]').click();await page.getByRole('button',{name:/^Wait/}).click();const caught=act(state,{type:'wait'}).state;expect(caught.status).toBe('caught');expect(await saved(page)).toEqual(caught);
-  await page.getByRole('button',{name:/Try this trail again/}).click();const retry=act(caught,{type:'retry'}).state;expect(await saved(page)).toEqual(retry);expect(retry.climbed).toBeFalsy();expect(retry.trip).toEqual(state.trip);expect(levelOf(retry)).toEqual(levelOf(state));
+  await page.getByRole('button',{name:/Retry map/}).click();const retry=act(caught,{type:'retry'}).state;expect(await saved(page)).toEqual(retry);expect(retry.climbed).toBeFalsy();expect(retry.trip).toEqual(state.trip);expect(levelOf(retry)).toEqual(levelOf(state));
 });

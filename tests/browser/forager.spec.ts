@@ -47,7 +47,7 @@ test('Fox can redirect a visible Wolf without advancing it or receiving collisio
   const {state,id,actor}=foxDistractScene(9,true);await resume(page,state);await page.getByRole('button',{name:/^Distract/}).click();await page.getByRole('button',{name:/^Distract wolf at column/}).click();
   const expected=act(state,{type:'distract',id,actor}).state;expect(await saved(page)).toEqual(expected);expect(planSnakes(expected).find(p=>p.id===id)!.seesMouse).toBe(false);
   const wolf=state.snakes.find(p=>p.id===id)!,dx=wolf.x-state.mouse.x,dy=wolf.y-state.mouse.y;await page.keyboard.press(dx===1?'ArrowRight':dx===-1?'ArrowLeft':dy===1?'ArrowDown':'ArrowUp');
-  const caught=act(expected,{type:'move',dx,dy}).state;expect(await saved(page)).toEqual(caught);expect(caught.status).toBe('caught');await expect(page.getByRole('button',{name:/Try this trail again/})).toBeVisible();
+  const caught=act(expected,{type:'move',dx,dy}).state;expect(await saved(page)).toEqual(caught);expect(caught.status).toBe('caught');await expect(page.getByRole('button',{name:/Retry map/})).toBeVisible();
   await page.screenshot({path:info.outputPath('distract-no-immunity.png'),fullPage:true});
 });
 test('another-tab conflict prevents free Distract from overwriting the saved trip',async({page})=>{
@@ -72,10 +72,10 @@ for(const input of ['pointer','keyboard']as const)test('Raccoon '+input+' collec
   await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);
 });
 test('nine explicit choices, native Raccoon worker, independent level and small-screen accessibility',async({page},info)=>{
-  await probe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
+  await probe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New game'}).click();
   await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('[data-level="1"]')).toHaveCount(0);await page.getByRole('button',{name:'Raccoon',exact:true}).click();
   const go=(await page.locator('[data-level="1"]').boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
-  await page.screenshot({path:info.outputPath('raccoon-chooser-320.png'),fullPage:true});await page.locator('[data-level="1"]').click();await expect(page.locator('#board')).toBeVisible();
+  await page.screenshot({path:info.outputPath('raccoon-chooser-320.png'),fullPage:true});await page.locator('[data-level="1"]').click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
   const s=await saved(page);expect(s.species).toBe('raccoon');expect(s.trip!.version).toBe(17);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   await expect.poll(()=>page.evaluate(()=>window.foragerArt.board.some(p=>p.kind==='raccoon'))).toBe(true);expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -89,11 +89,11 @@ test('Raccoon completes three ascending maps through real controls, family, rece
   test.skip(browserName!=='chromium','Journey duplicated across engines in unit and native-worker checks.');await probe(page);
   const trip=prepareTrip({species:'raccoon',difficulty:1,baseSeed:734111,exclude:[]}),s=newGame('raccoon',trip),maps=generateEncounterTrip('raccoon',1,trip.seeds),proof=certifyTrip(maps,trip);expect(proof.status).toBe('survived');await resume(page,s);let expected=s;
   for(const action of proof.actions){
-    if(action.type==='continue')await page.getByRole('button',{name:/On to the next trail/}).click();
+    if(action.type==='continue')await page.getByRole('button',{name:/Next map/}).click();
     else if(action.type==='move')await page.keyboard.press(action.dx===1?'ArrowRight':action.dx===-1?'ArrowLeft':action.dy===1?'ArrowDown':'ArrowUp');
     else if(action.type==='wait')await page.getByRole('button',{name:/^Wait/}).click();else throw Error('Unexpected route action');
     expected=act(expected,action).state;expect(await saved(page)).toEqual(expected);
   }
   expect(expected.status).toBe('won');await expect(page.locator('.food-receipt')).toContainText('snakes');await expect.poll(()=>page.evaluate(()=>window.foragerArt.story.filter(p=>p.kind==='raccoon').map(p=>p.face))).toEqual([1,1,1,-1]);
-  await page.screenshot({path:info.outputPath('raccoon-family.png'),fullPage:true});await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Raccoon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Fox',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
+  await page.screenshot({path:info.outputPath('raccoon-family.png'),fullPage:true});await page.getByRole('button',{name:/New game/}).click();await page.getByRole('button',{name:'Raccoon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Fox',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
 });

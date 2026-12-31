@@ -14,10 +14,10 @@ const target=(page:Page,dx:number,dy:number)=>page.locator(`[data-action="fly-ta
 async function input(page:Page,action:Action,touch=false){const button=action.type==='fly'?target(page,action.dx,action.dy):page.locator(`[data-action="${action.type}"]`);if(touch)await button.tap();else await button.click();}
 
 test('Falcon native worker, fifteen animals, supplied art, no hunger and accessible 320px controls',async({page},info)=>{
- await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
+ await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New game'}).click();
  await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('[data-level="1"]')).toHaveCount(0);
  await page.getByRole('button',{name:'Falcon',exact:true}).click();const go=page.locator('[data-level="1"]'),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);
- await page.screenshot({path:info.outputPath('falcon-chooser-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:60000});
+ await page.screenshot({path:info.outputPath('falcon-chooser-320.png'),fullPage:true});await go.click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible({timeout:60000});
  const s=await saved(page);expect(s.species).toBe('falcon');expect(s.trip!.version).toBe(17);expect(s.flight).toEqual({heading:null,steps:0});expect(s.hunger).toBeUndefined();expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect(page.locator('.abilities button')).toHaveCount(2);await expect(page.locator('.abilities button').first()).toHaveText('Stop Slow down');await expect(page.locator('#wait')).toBeDisabled();await expect(page.getByRole('button',{name:'Preview Off',exact:true})).toBeVisible();
  await expect(page.getByRole('meter',{name:'Hunger'})).toHaveCount(0);await expect(page.locator('#cover')).toHaveText('Stopped');await expect(page.locator('.flight-target:visible')).toHaveCount(flightChoices(s).length);
@@ -45,13 +45,13 @@ test('Falcon keyboard bend, slow, stop and reversal match explicit map flight co
 test('Falcon complete real-input three-trail homecoming, family art and independent progression',async({page},info)=>{
  test.setTimeout(120000);const trip={version:17 as const,difficulty:1,seeds:[835111,835222,835333]},proof=certifyFalcon(generateFalconTrip('falcon',1,trip.seeds),trip);expect(proof.status).toBe('survived');let state=newGame('falcon',trip);await resume(page,state);
  for(const action of proof.actions){await input(page,action,!!info.project.use.hasTouch);state=act(state,action).state;expect(await saved(page)).toEqual(state);expect(decodeSave(JSON.stringify(state))).toEqual(state);}
- expect(state.status).toBe('won');await expect(page.getByRole('heading',{name:/Home/})).toBeVisible();await page.screenshot({path:info.outputPath('falcon-family.png'),fullPage:true});
- await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Falcon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
+ expect(state.status).toBe('won');await expect(page.getByRole('heading',{name:/Dinner is served/})).toBeVisible();await page.screenshot({path:info.outputPath('falcon-family.png'),fullPage:true});
+ await page.getByRole('button',{name:/New game/}).click();await page.getByRole('button',{name:'Falcon',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
 });
 test('Falcon replacement cancellation and cross-tab pause preserve the active momentum save',async({page,context})=>{
- const {state,choice}=playerFalconScene();await resume(page,state);await page.locator('[data-action="home"]').click();await page.getByRole('button',{name:/New trail/}).click();await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.locator('[data-level="1"]').click();await page.getByRole('button',{name:'Keep this trip'}).click();expect(await saved(page)).toEqual(state);
+ const {state,choice}=playerFalconScene();await resume(page,state);await page.locator('[data-action="home"]').click();await page.getByRole('button',{name:/New game/}).click();await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.locator('[data-level="1"]').click();await expect(page.locator('[data-action="start-game"]')).toBeEnabled();expect(await saved(page)).toEqual(state);
  await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Back',exact:true}).click();await page.locator('[data-action="resume"]').click();const other=await context.newPage();await other.goto('./');await other.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify({...state,message:'Another tab owns this trip.'})});
- await expect(page.locator('.storage-warning')).toContainText('Another tab changed this trip');const raw=await saved(page);await input(page,{type:'fly',dx:choice.dx,dy:choice.dy});expect(await saved(page)).toEqual(raw);await other.close();
+ await expect(page.locator('.storage-warning')).toContainText('Another tab changed this game');const raw=await saved(page);await input(page,{type:'fly',dx:choice.dx,dy:choice.dy});expect(await saved(page)).toEqual(raw);await other.close();
 });
 test('Falcon two-tap preview cancels instead of switching targets, persists its mode and paints no numbers or blue boxes',async({page},info)=>{
  await page.addInitScript(()=>{

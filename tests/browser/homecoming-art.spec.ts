@@ -28,13 +28,13 @@ for (const species of ['mouse', 'snake'] as const) test(species + ' homecoming p
   }, { k: SAVE_KEY, value: JSON.stringify(state) });
   for (let reload = 0; reload < 2; reload++) {
     if (reload) await page.reload(); else await page.goto('./');
-    await expect(page.getByRole('button', { name: 'View homecoming' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View results' })).toBeVisible();
     const title = await page.evaluate(() => window.familyPaints);
     expect(title).toHaveLength(1); expect(title[0].direction).toBe(1); // Title illustration unchanged.
     await page.evaluate(() => { window.familyPaints = []; });
-    const button = page.getByRole('button', { name: 'View homecoming' });
+    const button = page.getByRole('button', { name: 'View results' });
     if (info.project.use.hasTouch) await button.tap(); else await button.click();
-    await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dinner is served' })).toBeVisible();
     const family = await page.evaluate(() => window.familyPaints.sort((a, b) => b.width - a.width));
     expect(family).toHaveLength(4);
     expect(family[0]).toMatchObject({ kind: species, direction: -1 });

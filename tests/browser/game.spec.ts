@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, startNewTrip, resumeLegacyTrip } from './fixtures';
+import { test, previewNewGame, startNewTrip, resumeLegacyTrip } from './fixtures';
 import type { Page } from '@playwright/test';
 import { act, newGame, visibleTiles } from '../../src/game/engine';
 import { SAVE_KEY, BEST_KEY } from '../../src/game/storage';
@@ -31,7 +31,7 @@ test('title and a fresh trip have no asset failures or removed help panel', asyn
   await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
   await expect(page.locator('#help')).toHaveCount(0);
   await startNewTrip(page);
-  await expect(page.getByRole('heading', { name: 'Woodland 1' })).toBeVisible();
+  await expect(page.locator('#trail-name')).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
   await expect(page.locator('#hide')).toBeEnabled();
   await page.screenshot({ path: info.outputPath('first-trail.png'), fullPage: true });
 });
@@ -41,20 +41,20 @@ test('a complete real-input three-level journey ends only at the nest', async ({
     await north(page, 14);
     if (level < 2) {
       await expect(page.getByRole('heading', { name: 'A little closer.' })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Home, at last.' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Dinner is served' })).toHaveCount(0);
       const s = await saved(page);
       expect(s.status).toBe('between'); expect(s.completed).toHaveLength(level + 1);
-      await page.getByRole('button', { name: 'On to the next trail' }).click();
+      await page.getByRole('button', { name: 'Next map' }).click();
       await expect(page.locator('#trail-number')).toHaveText('Trail ' + (level + 2) + ' / 3');
     }
   }
-  await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dinner is served' })).toBeVisible();
   await expect(page.getByTestId('final-score')).toHaveText('60');
   await expect(page.getByText('12 seed piles')).toBeVisible();
   expect((await saved(page)).status).toBe('won');
   await page.screenshot({ path: info.outputPath('homecoming.png'), fullPage: true });
   await page.reload();
-  await page.getByRole('button', { name: 'View homecoming' }).click();
+  await page.getByRole('button', { name: 'View results' }).click();
   await expect(page.getByTestId('final-score')).toHaveText('60');
   await startNewTrip(page);
   expect((await saved(page)).completed).toHaveLength(0);
@@ -86,22 +86,22 @@ test('reload restores position, turn, score, enemies and cover exactly', async (
   await start(page); await north(page, 2);
   const before = await saved(page);
   await page.reload();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   expect(await saved(page)).toEqual(before);
   await expect(page.locator('#turn')).toHaveText('2');
   await expect(page.locator('#score')).toHaveText('5');
 });
-test('new-trip confirmation remains modal and keyboard input cannot advance the saved game', async ({ page }) => {
+test('new-game preview never advances the active game and Back preserves it', async ({ page }) => {
   await start(page);
   await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
-  await startNewTrip(page);
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await previewNewGame(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('h');
   expect((await saved(page)).turn).toBe(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await page.locator('[data-action="animals"]').click();await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   await page.keyboard.press('ArrowUp');
   expect((await saved(page)).turn).toBe(1);
 });
@@ -158,22 +158,22 @@ test('caught screen retries the current trail and does not bank its food', async
   s = act(s, { type: 'wait' }).state;
   expect(s.status).toBe('caught');
   await seed(page, s); await page.goto('./');
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(page.getByRole('heading', { name: 'Caught in the open.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Try this trail again' }).click();
+  await page.getByRole('button', { name: 'Retry map' }).click();
   const retried = await saved(page);
   expect(retried.levelIndex).toBe(1); expect(retried.levelScore).toBe(0); expect(retried.completed[0].score).toBe(20);
   expect(retried.retries).toBe(1);
 });
-test('new-trip confirmation protects progress, and cancel preserves it', async ({ page }) => {
+test('preview protects progress until Start replaces it without confirmation', async ({ page }) => {
   await start(page); await north(page, 2);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
-  await startNewTrip(page);
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Keep this trip' }).click();
+  await previewNewGame(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-action="start-game"]')).toBeEnabled();
   expect((await saved(page)).turn).toBe(2);
   await page.locator('[data-level="1"]').click();
-  await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await page.locator('[data-action="start-game"]').click();
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).turn).toBe(0);
 });
@@ -196,7 +196,7 @@ test('phone layouts fit sight and keep ability controls large without horizontal
   for (const size of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(size);
     await page.goto('./');
-    const resume = page.getByRole('button', { name: 'Continue trip' });
+    const resume = page.getByRole('button', { name: 'Continue game' });
     if (await resume.count()) await resume.click(); else await resumeLegacyTrip(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(page.locator('.controls .map-step, .dpad')).toHaveCount(0);

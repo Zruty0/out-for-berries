@@ -15,7 +15,7 @@ async function start(page: Page, state: GameState = newGame('snake')): Promise<v
     await page.addInitScript(({ k, s }) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, { k: SAVE_KEY, s: JSON.stringify(state) });
   }
   await page.goto('./');
-  if (state) await press(page.getByRole('button', { name: 'Continue trip' }));
+  if (state) await press(page.getByRole('button', { name: 'Continue game' }));
   else await startNewTrip(page, 'Snake');
 }
 async function square(page: Page, p: Point): Promise<void> {
@@ -33,27 +33,27 @@ test('every new walk requires a fresh icon choice; cancel and resume protect the
   await page.goto('./'); await startNewTrip(page);
   const before = await saved(page);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
-  await press(page.getByRole('button', { name: 'New trail', exact: true }));
+  await press(page.getByRole('button', { name: 'New game', exact: true }));
   await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
   await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect(await saved(page)).toEqual(before);
   await press(page.locator('[data-level="1"]'));
-  await page.getByRole('button', { name: 'Keep this trip' }).click(); expect(await saved(page)).toEqual(before);
+  await expect(page.locator('[data-action="start-game"]')).toBeEnabled(); expect(await saved(page)).toEqual(before);
   await page.locator('[data-action="animals"]').click();await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue trip' }).click(); expect(await saved(page)).toEqual(before);
+  await page.getByRole('button', { name: 'Continue game' }).click(); expect(await saved(page)).toEqual(before);
   await expect(page.locator('#pounce')).toHaveCount(0);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
   await startNewTrip(page, 'Snake');
-  await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).species).toBe('snake');
-  await expect(page.getByRole('heading', { name: 'Woodland 1' })).toBeVisible();
+  await expect(page.locator('#trail-name')).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
   await expect(page.locator('.controls button')).toHaveCount(3);
 });
 test('icon chooser fits a small phone, supports keyboard selection and never starts without a choice', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 568 }); await page.goto('./');
-  await press(page.getByRole('button', { name: 'New trail' }));
+  await press(page.getByRole('button', { name: 'New game' }));
   await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   await page.keyboard.press('Enter'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Space');
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
@@ -78,7 +78,7 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   await expect(page.getByRole('heading', { name: 'Snake', exact: true })).toBeVisible();
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
   await page.screenshot({ path: info.outputPath('animal-choice-320.png'), fullPage: true });
-  await page.locator('[data-level="1"]').focus(); await page.keyboard.press('Enter');
+  await page.locator('[data-level="1"]').focus(); await page.keyboard.press('Enter');await expect(page.locator('[data-action="start-game"]')).toBeEnabled();await page.locator('[data-action="start-game"]').focus();await page.keyboard.press('Enter');
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).species).toBe('snake');
 });
@@ -93,7 +93,7 @@ test('roaming mice leave small loops and retain exact routes through browser rel
   expect(visited.size).toBeGreaterThan(4);
   const before = await saved(page);
   expect(before.prey!.find(p => p.id === id)!.roamRecent!.length).toBeGreaterThan(0);
-  await page.reload(); await press(page.getByRole('button', { name: 'Continue trip' }));
+  await page.reload(); await press(page.getByRole('button', { name: 'Continue game' }));
   expect(await saved(page)).toEqual(before);
   await press(page.locator('[data-action="wait"]'));
   expect(await saved(page)).toEqual(act(before, { type: 'wait' }).state);
@@ -110,7 +110,7 @@ test('Pounce enables with a target and acts directly after reload without an arm
   await expect(page.locator('#pounce')).toContainText('Ready'); await expect(page.locator('#pounce')).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Pounce north', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move north', exact: true })).toBeVisible();
-  await page.reload(); await press(page.getByRole('button', { name: 'Continue trip' }));
+  await page.reload(); await press(page.getByRole('button', { name: 'Continue game' }));
   expect(await saved(page)).toEqual(before);
   await press(page.locator('#pounce')); // one tap chooses the available food target
   const after = await saved(page);
@@ -214,10 +214,10 @@ test('non-tracking predators and prey paint faint red/blue committed arrows with
   }
 });
 test('snake mode fits small phones and its choice, pounce and confirmation pass accessibility checks', async ({ page }, info) => {
-  await page.goto('./'); await press(page.getByRole('button', { name: 'New trail' }));
+  await page.goto('./'); await press(page.getByRole('button', { name: 'New game' }));
   await press(page.getByRole('button', { name: 'Snake', exact: true }).locator('canvas'));
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
-  await press(page.locator('[data-level="1"]'));
+  await press(page.locator('[data-level="1"]'));await press(page.locator('[data-action="start-game"]'));
   for (let i = 0; i < 2; i++) await press(page.locator('[data-action="wait"]'));
   for (const [width, height] of [[320,568],[390,844],[412,915]]) {
     await page.setViewportSize({ width, height });
@@ -229,7 +229,7 @@ test('snake mode fits small phones and its choice, pounce and confirmation pass 
   await expect(page.getByRole('button', { name: 'How to play' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
   await startNewTrip(page, 'Snake');
-  await expect(page.getByRole('dialog')).toContainText('Start a fresh trip?');
+  await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('#board')).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
 });
 test('three larger trails finish with food to snake babies, and a fresh trip can switch back to mouse', async ({ page }, info) => {
@@ -238,11 +238,11 @@ test('three larger trails finish with food to snake babies, and a fresh trip can
     for (let step = 0; step < 18; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
     if (level < 2) {
       await expect(page.getByRole('heading', { name: 'A little closer.' })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Home, at last.' })).toHaveCount(0);
-      await page.getByRole('button', { name: 'On to the next trail', exact: false }).click();
+      await expect(page.getByRole('heading', { name: 'Dinner is served' })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Next map', exact: false }).click();
     }
   }
-  await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dinner is served' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'A snake returns to its babies in a cozy nest with dinner' })).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);
   await page.screenshot({ path: info.outputPath('snake-family-homecoming.png'), fullPage: true });

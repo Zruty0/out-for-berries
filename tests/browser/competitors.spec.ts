@@ -50,11 +50,11 @@ test('Rabbit Wolf eats Fox permanently, saves its removed-predator ledger and re
  expect(after.removedPredators).toHaveLength(1);expect(after.levelScore).toBe(before.levelScore);expect(after.foodReturns).toBeUndefined();
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(after);
  const caught={...after,status:'caught' as const};await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(caught)});
- await page.reload();await page.locator('[data-action="resume"]').click();await page.getByRole('button',{name:/Try this trail again/}).click();
+ await page.reload();await page.locator('[data-action="resume"]').click();await page.getByRole('button',{name:/Retry map/}).click();
  const retry=await saved(page);expect(retry).toEqual(act(caught,{type:'retry'}).state);expect(retry.snakes).toHaveLength(levelOf(before).snakes.length);expect(retry.removedPredators).toBeUndefined();
 });
 for(const species of ['mouse','snake','squirrel','rabbit','fox','owl','raccoon','deer','bobcat']as Species[])test(species+' native worker uses v11, only map difficulty 1 is peaceful and reload/retry keep species draws',async({page})=>{
- await page.goto('./');await page.getByRole('button',{name:'New trail',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="1"]').click();await expect(page.locator('#board')).toBeVisible();
+ await page.goto('./');await page.getByRole('button',{name:'New game',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="1"]').click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
  const s=await saved(page);expect(s.trip!.version).toBe(17);expect(s.snakes).toHaveLength(0);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  const maps=[0,1,2].map(levelIndex=>levelOf({...s,levelIndex}));expect(maps.map(l=>l.snakes.length)).toEqual([0,1,1]);expect(maps.map(l=>l.competitors!.length)).toEqual([0,0,1]);
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);

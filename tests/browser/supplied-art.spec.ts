@@ -57,7 +57,7 @@ for (const species of ['mouse', 'snake'] as const) test(species + ' supplied ani
     };
   }, { key: SAVE_KEY, value: JSON.stringify(s) });
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('./');
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   const expected = species === 'mouse' ? ['beetle'] : ['raccoon', 'lizard'];
   for (const kind of expected)
     expect(await page.evaluate(k => window.artFrame.find(a => a.kind === k)?.direction, kind)).toBe(-1);
@@ -76,7 +76,7 @@ for (const species of ['mouse', 'snake'] as const) test(species + ' supplied ani
   expect(initial.some(a => Math.abs(a.alpha - .32) < .001)).toBe(true);
   await page.getByRole('button', { name: /^Wait/ }).click();
   expect(await rocks()).toEqual(initial);
-  await page.reload(); await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.reload(); await page.getByRole('button', { name: 'Continue game' }).click();
   expect(await rocks()).toEqual(initial);
   await page.screenshot({ path: info.outputPath(species + '-three-rock-variants.png'), fullPage: true });
   const gallery = await page.evaluate(() => {

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { test, startNewTrip } from './fixtures';
+import { test, previewNewGame, startNewTrip } from './fixtures';
 import { createEngine, act, newGame, totalScore } from '../../src/game/engine';
 import { decodeSave, SAVE_KEY, difficultyBestKey } from '../../src/game/storage';
 import { completionStar, maximumScore, formatScore, starLabel, starGlyphs } from '../../src/game/awards';
@@ -38,7 +38,7 @@ function completed(species: Species, difficulty: number): GameState {
 for (const species of ['mouse', 'snake'] as const) {
   test(species + ' level selection creates an ascending trip and reload/cancel preserve it', async ({ page }, info) => {
     await credit(page,species,4); // Explicit current-epoch completion: levels through five are selectable.
-    await page.goto('./'); await page.getByRole('button', { name: 'New trail' }).click();
+    await page.goto('./'); await page.getByRole('button', { name: 'New game' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
     for (let d = 1; d <= 5; d++) await expect(page.locator('[data-level="' + d + '"]')).toBeEnabled();
     expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
@@ -50,22 +50,22 @@ for (const species of ['mouse', 'snake'] as const) {
     expect(go.y + go.height).toBeLessThanOrEqual(568);
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
     await page.screenshot({ path: info.outputPath(species + '-level-selector.png'), fullPage: true });
-    await page.locator('[data-level="5"]').click();
+    await page.locator('[data-level="5"]').click();await page.locator('[data-action="start-game"]').click();
     await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
     expect(before.trip?.version).toBe(17); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
     expect(maximumScore(before)).toBeCloseTo(directScoreCeiling(species,5), 10);
-    await expect(page.locator('#trail-number')).toHaveText('Level 5 · Trail 1 / 3');
-    await expect(page.locator('#trail-name')).toHaveText('Woodland 5');
+    await expect(page.locator('#trail-number')).toHaveText('Level 5 · Map 1 / 3');
+    await expect(page.locator('#trail-name')).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
     await page.getByRole('button', { name: /^Wait/ }).click();
     const after = await saved(page); expect(after.turn).toBe(1);
-    await page.reload(); await page.getByRole('button', { name: 'Continue trip' }).click();
+    await page.reload(); await page.getByRole('button', { name: 'Continue game' }).click();
     expect(await saved(page)).toEqual(after);
     await page.getByRole('button', { name: 'Out for Berries home' }).click();
-    await page.getByRole('button', { name: 'New trail' }).click();
+    await page.getByRole('button', { name: 'New game' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
     await page.locator('[data-level="2"]').click();
-    await page.getByRole('button', { name: 'Keep this trip' }).click();
+    await expect(page.locator('[data-action="start-game"]')).toBeEnabled();
     expect(await saved(page)).toEqual(after);
   });
 
@@ -79,7 +79,7 @@ for (const species of ['mouse', 'snake'] as const) {
     expect(decodeSave(JSON.stringify(state))).toEqual(state);
     expect(completionStar(state)).toBe(star);
     await seed(page, state); await page.goto('./');
-    await page.getByRole('button', { name: 'View homecoming' }).click();
+    await page.getByRole('button', { name: 'View results' }).click();
     const name = starLabel(star);
     await expect(page.getByRole('img', { name, exact: true })).toBeVisible();
     await expect(page.getByTestId('final-score')).toHaveText(formatScore(totalScore(state)));
@@ -88,9 +88,9 @@ for (const species of ['mouse', 'snake'] as const) {
     await expect(page.locator('.completion-award > span')).toHaveText(starGlyphs(star));
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
     if (star === 'gold') await page.screenshot({ path: info.outputPath(species + '-gold-homecoming.png'), fullPage: true });
-    await page.reload(); await page.getByRole('button', { name: 'View homecoming' }).click();
+    await page.reload(); await page.getByRole('button', { name: 'View results' }).click();
     await expect(page.getByRole('img', { name, exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'New trail' }).click();
+    await page.getByRole('button', { name: 'New game' }).click();
     await page.getByRole('button', { name: species === 'mouse' ? 'Mouse' : 'Snake', exact: true }).click();
     await expect(page.locator('[data-level="2"] .level-star')).toHaveClass(new RegExp(star));
     await expect(page.locator('[data-level="2"] .level-star')).toHaveText(starGlyphs(star));
@@ -123,7 +123,7 @@ for (const species of ['mouse', 'snake'] as const) {
         await expect(page.getByRole('heading',{name:'A little closer.'})).toBeVisible();
         await expect(page.getByRole('img',{name:/stars?$/})).toHaveCount(0);
         expect(await page.evaluate(k=>localStorage.getItem(k),DATA_PREFIX+'best:'+species+':d2:v1:star')).toBeNull();
-        await page.getByRole('button',{name:'On to the next trail'}).click();
+        await page.getByRole('button',{name:'Next map'}).click();
       } else if (action.type === 'move') await page.keyboard.press(action.dy < 0 ? 'ArrowUp' : action.dy > 0 ? 'ArrowDown' : action.dx < 0 ? 'ArrowLeft' : 'ArrowRight');
       else throw Error('Escape proof should only walk and continue');
       expected = act(expected,action).state;
@@ -132,10 +132,10 @@ for (const species of ['mouse', 'snake'] as const) {
         await expect(page.locator('#score')).toHaveText(formatScore(totalScore(expected)));
       }
     }
-    await expect(page.getByRole('heading',{name:'Home, at last.'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Dinner is served'})).toBeVisible();
     expect(await saved(page)).toEqual(expected);
     await expect(page.getByTestId('final-score')).toHaveText(formatScore(totalScore(expected)));
-    await page.getByRole('button',{name:'New trail'}).click();
+    await page.getByRole('button',{name:'New game'}).click();
     await page.getByRole('button',{name:species === 'mouse' ? 'Mouse' : 'Snake',exact:true}).click();
     await expect(page.locator('[data-level="2"] .level-star')).toHaveText(starGlyphs(completionStar(expected)));
     await expect(page.locator('[data-level="3"]')).toBeEnabled();
@@ -147,7 +147,7 @@ for (const species of ['mouse', 'snake'] as const) {
   });
 }
 test('each explicitly unlocked animal starts at level one and cannot activate locked levels', async ({page})=>{
-  await page.goto('./'); await page.getByRole('button',{name:'New trail'}).click();
+  await page.goto('./'); await page.getByRole('button',{name:'New game'}).click();
   await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   for(const name of ['Mouse','Snake','Squirrel','Fox','Owl']) {
     await page.getByRole('button',{name,exact:true}).click();
@@ -158,7 +158,7 @@ test('each explicitly unlocked animal starts at level one and cannot activate lo
   }
 });
 test('many earned levels stay reachable without overflowing the small-screen chooser',async({page})=>{
-  await credit(page,'mouse',97); await page.goto('./'); await page.getByRole('button',{name:'New trail'}).click();
+  await credit(page,'mouse',97); await page.goto('./'); await page.getByRole('button',{name:'New game'}).click();
   await page.getByRole('button',{name:'Mouse',exact:true}).click();
   await page.setViewportSize({width:320,height:568});
   await expect(page.locator('[data-level="98"]')).toBeEnabled();
@@ -177,43 +177,32 @@ test('pending generation can fail or be cancelled without replacing a saved trip
       postMessage() { queueMicrotask(() => this.onmessage?.({ data: { type: 'error', message: 'Test generation unavailable' } })); } terminate() {}
     } as unknown as typeof Worker;
   });
-  await page.goto('./'); await startNewTrip(page);
-  await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Finding fresh trails…' })).toBeVisible();
-  await expect(page.locator('#generation-status')).toHaveText('Test generation unavailable');
+  await page.goto('./'); await previewNewGame(page);
+
+  await expect(page.locator('.game-preview')).toBeVisible();
+  await expect(page.locator('.game-preview')).toHaveText('Test generation unavailable');
   expect(await saved(page)).toEqual(old);
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
   expect(await saved(page)).toEqual(old);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.locator('.level-choice')).toBeVisible();await page.locator('[data-action="animals"]').click();
   await expect(page.getByRole('heading', { name: 'Choose your animal' })).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   expect(await saved(page)).toEqual(old);
 });
 test('fresh trips never reuse consumed seeds across starts and reloads', async ({ page }) => {
-  await page.addInitScript(() => {
-    let next = 123456789;
-    window.Worker = class {
-      onmessage: ((e: { data: unknown }) => void) | null = null; onerror = null; stopped = false;
-      postMessage(request:{exclude:number[]}) {
-        const seeds:number[]=[]; while(seeds.length<3) { const seed=next++; if(!request.exclude.includes(seed)) seeds.push(seed); }
-        queueMicrotask(() => { if (!this.stopped) this.onmessage?.({ data: { type: 'ready', seeds } }); });
-      }
-      terminate() { this.stopped = true; }
-    } as unknown as typeof Worker;
-  });
+  // Real deterministic worker: the global ended-game epoch changes each replacement.
   await page.goto('./'); await startNewTrip(page);
   const first = await saved(page);
   await page.getByRole('button', { name: 'Out for Berries home' }).click();
-  await startNewTrip(page); await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
+  await startNewTrip(page);
   await expect(page.locator('#board')).toBeVisible();
   const second = await saved(page);
   expect(second.trip!.seeds.some(s => first.trip!.seeds.includes(s))).toBe(false);
-  await page.reload(); await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.reload(); await page.getByRole('button', { name: 'Continue game' }).click();
   expect(await saved(page)).toEqual(second);
   await page.getByRole('button',{name:'Out for Berries home'}).click();
-  await startNewTrip(page); await page.getByRole('button',{name:'Start fresh',exact:true}).click();
+  await startNewTrip(page);
   await expect(page.locator('#board')).toBeVisible();
   const third=await saved(page);
   expect(third.trip!.seeds.some(s=>[...first.trip!.seeds,...second.trip!.seeds].includes(s))).toBe(false);
@@ -250,9 +239,9 @@ test('another tab cannot be overwritten by a late generation result', async ({ p
       terminate() {}
     } as unknown as typeof Worker;
   });
-  await page.goto('./'); await startNewTrip(page);
-  await page.getByRole('button', { name: 'Start fresh', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Finding fresh trails…' })).toBeVisible();
+  await page.goto('./'); await previewNewGame(page);
+
+  await expect(page.locator('.game-preview')).toBeVisible();
   expect(await saved(page)).toEqual(old);
   const other = await context.newPage(); await other.goto('./');
   const replacement = newGame('snake');
@@ -260,7 +249,7 @@ test('another tab cannot be overwritten by a late generation result', async ({ p
   await expect(page.locator('.storage-warning')).toContainText('Play is paused');
   await page.evaluate(() => (window as unknown as { lateTrail: () => void }).lateTrail());
   expect(await saved(page)).toEqual(replacement);
-  await page.getByRole('button', { name: 'Reload saved trip' }).click();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Reload saved game' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(page.locator('#pounce')).toBeVisible(); await other.close();
 });

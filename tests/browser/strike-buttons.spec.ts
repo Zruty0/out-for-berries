@@ -11,7 +11,7 @@ function initial(species:'snake'|'owl'){
 async function resume(page:Page,state:GameState){
   expect(decodeSave(JSON.stringify(state))).toEqual(state);
   await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});
-  await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.goto('./');await page.getByRole('button',{name:'Continue game'}).click();
 }
 function multipleTargets(species:'snake'|'owl'):GameState{
   const original=initial(species),level=levelOf(original);
@@ -46,7 +46,7 @@ for(const species of ['snake','owl'] as const){
     expect(expected.turn).toBe(state.turn+1);expect(expected.levelScore).toBeGreaterThan(state.levelScore);
     expect(await saved(page)).toEqual(expected);
     if(strikeTargets(expected).length)await expect(button).toBeEnabled();else await expect(button).toBeDisabled();
-    await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();expect(await saved(page)).toEqual(expected);
+    await page.reload();await page.getByRole('button',{name:'Continue game'}).click();expect(await saved(page)).toEqual(expected);
   });
   test(`${species} unavailable ${action} button cannot spend a turn without a legal target`,async({page})=>{
     let state=initial(species);await resume(page,state);const button=page.locator(selector);

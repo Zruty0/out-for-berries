@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { test, startNewTrip, resumeLegacyTrip } from './fixtures';
+import { test, previewNewGame, startNewTrip, resumeLegacyTrip } from './fixtures';
 import AxeBuilder from '@axe-core/playwright';
 import { newGame } from '../../src/game/engine';
 import { SAVE_KEY } from '../../src/game/storage';
@@ -12,13 +12,13 @@ test('title, board, confirmation and nest pass automated WCAG A/AA checks', asyn
   await page.goto('./'); await check();
   await resumeLegacyTrip(page); await check();
   await page.getByRole('button', { name: 'Out for Berries home', exact: true }).click();
-  await startNewTrip(page); await check();
-  await page.getByRole('button', { name: 'Keep this trip', exact: true }).click();
+  await previewNewGame(page); await check();
+  await expect(page.locator('[data-action="start-game"]')).toBeEnabled();
   await page.locator('[data-action="animals"]').click();await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   for (let level = 0; level < 3; level++) {
     for (let step = 0; step < 14; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
-    if (level < 2) await page.getByRole('button', { name: 'On to the next trail' }).click();
+    if (level < 2) await page.getByRole('button', { name: 'Next map' }).click();
   }
   await check();
 });
@@ -27,7 +27,7 @@ test('saved text is rendered as text, never markup or script', async ({ page }) 
   const state = newGame();
   state.message = '<img src=x onerror="window.badSave=true">';
   await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(state) });
-  await page.goto('./'); await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.goto('./'); await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(page.locator('#message')).toHaveText(state.message);
   expect(await page.evaluate(() => 'badSave' in window)).toBe(false);
   await expect(page.locator('#message img')).toHaveCount(0);
@@ -36,13 +36,13 @@ test('saved text is rendered as text, never markup or script', async ({ page }) 
 test('another tab pauses a stale trip instead of overwriting its progress', async ({ page, context }) => {
   await page.goto('./'); await resumeLegacyTrip(page);
   const other = await context.newPage(); await other.goto('./');
-  await other.getByRole('button', { name: 'Continue trip' }).click();
+  await other.getByRole('button', { name: 'Continue game' }).click();
   await other.getByRole('button', { name: 'Move north', exact: true }).click();
   await expect(page.locator('.storage-warning')).toContainText('Play is paused');
   await page.getByRole('button', { name: 'Move east', exact: true }).click();
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).mouse, SAVE_KEY)).toEqual({ x: 2, y: 13 });
-  await page.getByRole('button', { name: 'Reload saved trip' }).click();
-  await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.getByRole('button', { name: 'Reload saved game' }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(page.locator('#turn')).toHaveText('1');
   await other.close();
 });

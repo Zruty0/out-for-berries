@@ -37,16 +37,16 @@ const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!)as
 async function resume(page:Page,state:GameState){
   expect(decodeSave(JSON.stringify(state))).toEqual(state);
   await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});
-  await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.goto('./');await page.getByRole('button',{name:'Continue game'}).click();
 }
 const direction=(dx:number,dy:number)=>dx>0?'east':dx<0?'west':dy>0?'south':'north';
 
 test('nine explicit animal choices, native Rabbit worker, finite forage and 320px accessibility',async({page},info)=>{
-  await artProbe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail'}).click();
+  await artProbe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New game'}).click();
   await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);
   await expect(page.locator('[data-level="1"]')).toHaveCount(0);
   await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.screenshot({path:info.outputPath('rabbit-chooser-320.png'),fullPage:true});
-  await page.locator('[data-level="1"]').click();await expect(page.locator('#board')).toBeVisible();
+  await page.locator('[data-level="1"]').click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
   const state=await saved(page);expect(state.species).toBe('rabbit');expect(state.trip!.version).toBe(17);expect(state.boundRest).toBe(false);
   expect(state.food).toHaveLength(42);expect(state.food.every(f=>levelOf(state).tiles[f.y][f.x]==='grass')).toBe(true);
   await expect(page.getByRole('button',{name:/^(Hide|Climb|Pounce|Swoop|Graze)/})).toHaveCount(0);
@@ -57,7 +57,7 @@ test('nine explicit animal choices, native Rabbit worker, finite forage and 320p
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   await page.screenshot({path:info.outputPath('rabbit-meadow-320.png'),fullPage:true});
-  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();expect(await saved(page)).toEqual(state);
+  await page.reload();await page.getByRole('button',{name:'Continue game'}).click();expect(await saved(page)).toEqual(state);
 });
 for(const filtered of [false,true])for(const input of ['pointer','Enter','Space','shift-arrow'] as const)test('Bound via '+input+(filtered?' filtered':' default')+' collects both cells once and preserves cooldown/facing on reload',async({page},info)=>{
   await artProbe(page);const {state,action}=rabbitBoundScene();await resume(page,state);
@@ -72,7 +72,7 @@ for(const filtered of [false,true])for(const input of ['pointer','Enter','Space'
   await expect(page.locator('.bound-target:visible')).toHaveCount(0);
   expect(await page.evaluate(()=>window.rabbitFrame.filter(x=>x.kind==='rabbit').at(-1)?.direction)).toBe(-1);
   await page.keyboard.press('Shift+ArrowLeft');expect(await saved(page)).toEqual(expected);
-  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();expect(await saved(page)).toEqual(expected);
+  await page.reload();await page.getByRole('button',{name:'Continue game'}).click();expect(await saved(page)).toEqual(expected);
   await expect(page.locator('.bound-target:visible')).toHaveCount(0);
   await page.getByRole('button',{name:/^Wait/}).click();const recovered=act(expected,{type:'wait'}).state;expect(await saved(page)).toEqual(recovered);expect(recovered.boundRest).toBe(false);
   await expect(page.locator('[data-action="bound-toggle"]')).toContainText('1/1');
@@ -89,9 +89,9 @@ test('a known fox blocks the first Bound cell; fatal tap cannot auto-retry and r
   const target=page.getByRole('button',{name:'Bound east',exact:true});
   if(info.project.use.hasTouch)await target.tap();else await target.click();
   const caught=act(state,action).state;expect(caught.status).toBe('caught');expect(caught.levelScore).toBe(0);
-  expect(await saved(page)).toEqual(caught);await expect(page.getByRole('button',{name:/Try this trail again/})).toBeVisible();
-  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();expect(await saved(page)).toEqual(caught);
-  await page.getByRole('button',{name:/Try this trail again/}).click();const retry=act(caught,{type:'retry'}).state;expect(await saved(page)).toEqual(retry);expect(retry.boundRest).toBe(false);expect(retry.retries).toBe(1);
+  expect(await saved(page)).toEqual(caught);await expect(page.getByRole('button',{name:/Retry map/})).toBeVisible();
+  await page.reload();await page.getByRole('button',{name:'Continue game'}).click();expect(await saved(page)).toEqual(caught);
+  await page.getByRole('button',{name:/Retry map/}).click();const retry=act(caught,{type:'retry'}).state;expect(await saved(page)).toEqual(retry);expect(retry.boundRest).toBe(false);expect(retry.retries).toBe(1);
 });
 test('supplied Rabbit and both food sheets are served intact; all six crops are visible and clean',async({page,request},info)=>{
   const hashes={'rabbit.webp':'f60977a583cf9d86276bdb9f0dd3a3e284cf95d009446c861813d596fbd38539','rabbit-foods.webp':'eb8c13cbbdf609d774293974112331ade255245a6364564412705395a2b58453','squirrel-foods.webp':'529978ae5d3b4f27f333c2fe1e2e921203a148b1e5edc84abfcff76029e142ad'};
@@ -106,11 +106,11 @@ test('supplied Rabbit and both food sheets are served intact; all six crops are 
   };
   await check(['rabbit','shoots','clover','dandelion']);await page.screenshot({path:info.outputPath('rabbit-forage-art.png'),fullPage:true});
   const squirrel=visibleFoodScene('squirrel',['mushroom','acorn','berry']);
-  await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(squirrel)});await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(squirrel)});await page.reload();await page.getByRole('button',{name:'Continue game'}).click();
   await check(['mushroom','acorn','berry']);await page.screenshot({path:info.outputPath('squirrel-food-art.png'),fullPage:true});
   for(const species of ['mouse','fox'] as const){
     const s=visibleFoodScene(species,['berry']);await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(s)});
-    await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();await check(['berry']);
+    await page.reload();await page.getByRole('button',{name:'Continue game'}).click();await check(['berry']);
   }
 });
 test('Rabbit three-map real-input journey, homecoming artwork, receipts and independent progression',async({page},info)=>{
@@ -130,7 +130,7 @@ test('Rabbit three-map real-input journey, homecoming artwork, receipts and inde
   expect(family.filter(s=>s.direction===-1).length).toBeGreaterThan(0);expect(family.filter(s=>s.direction===1).length).toBeGreaterThanOrEqual(3);
   await page.screenshot({path:info.outputPath('rabbit-family.png'),fullPage:true});
   await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(expected);
-  await page.getByRole('button',{name:'New trail',exact:false}).click();await page.getByRole('button',{name:'Rabbit',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();
+  await page.getByRole('button',{name:'New game',exact:false}).click();await page.getByRole('button',{name:'Rabbit',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeEnabled();
   await page.locator('[data-action="animals"]').click();await page.getByRole('button',{name:'Mouse',exact:true}).click();await expect(page.locator('[data-level="2"]')).toBeDisabled();
 });
 
@@ -148,7 +148,7 @@ for(const version of [6,7]as const)for(const kind of ['fox','owl']as const)test(
     await expect.poll(()=>page.evaluate(k=>window.rabbitFrame.some(s=>s.kind===k&&s.direction===-1),kind)).toBe(true);
     expect(await page.evaluate(()=>window.rabbitFrame.some(s=>s.kind==='snake'))).toBe(false);
     await expect(page.locator('#observations')).toContainText(kind+':');expect(await saved(page)).toEqual(state);
-    if(!pass){await page.screenshot({path:info.outputPath('rabbit-v'+version+'-'+kind+'.png'),fullPage:true});await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();}
+    if(!pass){await page.screenshot({path:info.outputPath('rabbit-v'+version+'-'+kind+'.png'),fullPage:true});await page.reload();await page.getByRole('button',{name:'Continue game'}).click();}
   }
 });
 test('Bound filters to gold two-hop targets; default arrows stay clickable without target outlines or spending a turn',async({page},info)=>{
@@ -175,7 +175,7 @@ test('Bound filters to gold two-hop targets; default arrows stay clickable witho
   await expect(page.locator('.map-step:not(.bound-target):visible')).toHaveCount(walks);
   await button.focus();await page.keyboard.press('Enter');await expect(button).toHaveAttribute('aria-pressed','true');
   await page.keyboard.press('Space');await expect(button).toHaveAttribute('aria-pressed','false');expect(await saved(page)).toEqual(state);
-  await button.click();await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
+  await button.click();await page.reload();await page.getByRole('button',{name:'Continue game'}).click();
   await expect(button).toHaveAttribute('aria-pressed','false');await expect(page.locator('.bound-target:visible')).toHaveCount(bounds);
   await expect(page.locator('.map-step:not(.bound-target):visible')).toHaveCount(walks);expect(await saved(page)).toEqual(state);
 });
@@ -187,7 +187,7 @@ test('default and selected Bound targets both use legacy save prices and charge'
   });
   if(info.project.use.hasTouch)await page.touchscreen.tap(position.x,position.y);else await page.mouse.click(position.x,position.y);
   expect(await saved(page)).toEqual(act(state,action).state);
-  await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(state)});await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:JSON.stringify(state)});await page.reload();await page.getByRole('button',{name:'Continue game'}).click();
   await page.locator('[data-action="bound-toggle"]').click();await page.getByRole('button',{name:'Bound east',exact:true}).click();
   const expected=act(state,action).state;expect(await saved(page)).toEqual(expected);
   expect(expected.levelScore).toBe(state.food.filter(f=>f.y===state.mouse.y&&f.x>state.mouse.x&&f.x<=state.mouse.x+2).reduce((n,f)=>n+({shoots:2,clover:3,dandelion:5}[f.kind as 'shoots']),0));
@@ -195,8 +195,8 @@ test('default and selected Bound targets both use legacy save prices and charge'
   await expect(page.locator('[data-action="bound-toggle"]')).toHaveAttribute('aria-pressed','false');
 });
 test('choosing Rabbit can be cancelled without touching an existing save',async({page})=>{
-  const old=newGame('mouse');await resume(page,old);await page.locator('[data-action="home"]').click();await page.getByRole('button',{name:'New trail',exact:false}).click();
+  const old=newGame('mouse');await resume(page,old);await page.locator('[data-action="home"]').click();await page.getByRole('button',{name:'New game',exact:false}).click();
   await page.getByRole('button',{name:'Rabbit',exact:true}).click();await page.locator('[data-level="1"]').click();
-  await page.locator('[data-action="cancel-new"]').click();expect(await saved(page)).toEqual(old);
-  await page.locator('[data-action="animals"]').click();await page.locator('[data-action="cancel-choice"]').click();await page.getByRole('button',{name:'Continue trip'}).click();await expect(page.locator('#board')).toBeVisible();expect(await saved(page)).toEqual(old);
+  await expect(page.locator('[data-action="start-game"]')).toBeEnabled();expect(await saved(page)).toEqual(old);
+  await page.locator('[data-action="animals"]').click();await page.locator('[data-action="cancel-choice"]').click();await page.getByRole('button',{name:'Continue game'}).click();await expect(page.locator('#board')).toBeVisible();expect(await saved(page)).toEqual(old);
 });

@@ -45,7 +45,7 @@ for(const species of ['badger','moose']as const)test(species+' default outlined 
 });
 for(const species of ['wolf','bear']as const)for(const hungry of [false,true])test(species+' v14 '+(hungry?'Hungry':'Sated')+' receipts and family ending survive reload with independent advancement',async({page})=>{
  const {state:s}=playtestEnding(species,hungry);expect(s.status).toBe(hungry?'home-hungry':'won');await resume(page,s);
- await expect(page.locator('#story-art')).toBeVisible();await expect(page.getByRole('heading',{name:hungry?'Home, but hungry.':'Home, at last.',exact:true})).toBeVisible();
+ await expect(page.locator('#story-art')).toBeVisible();await expect(page.getByRole('heading',{name:hungry?'Still hungry':'Dinner is served',exact:true})).toBeVisible();
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:species==='wolf'?'Wolf':'Bear',exact:true}).click();
  await expect(page.getByRole('button',{name:hungry?'Level 2, locked':'Level 2',exact:true}))[hungry?'toBeDisabled':'toBeEnabled']();
 });

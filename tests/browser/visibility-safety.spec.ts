@@ -20,7 +20,7 @@ function forestEncounter(){
 for(const response of ['wait','climb'] as const)test(`unseen forest predator stops short; after reload the player can ${response}`,async({page},info)=>{
   const {state,dx,dy,direction}=forestEncounter();
   await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(state)});
-  await page.goto('./');await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.goto('./');await page.getByRole('button',{name:'Continue game'}).click();
   await expect(page.locator('#observations')).not.toContainText('fox:');
   const move=page.getByRole('button',{name:'Move '+direction,exact:true});
   if(info.project.use.hasTouch)await move.tap();else await move.click();
@@ -30,7 +30,7 @@ for(const response of ['wait','climb'] as const)test(`unseen forest predator sto
   await expect(page.locator('#observations')).toContainText('fox:');
   await expect(page.locator('#message')).toContainText('stops short');
   await page.screenshot({path:info.outputPath('forest-warning-turn.png'),fullPage:true});
-  await page.reload();await page.getByRole('button',{name:'Continue trip'}).click();
+  await page.reload();await page.getByRole('button',{name:'Continue game'}).click();
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY)).toEqual(expected);
   await page.getByRole('button',{name:response==='climb'?/^Climb/:/^Wait/}).click();
   expected=act(expected,{type:response}).state;

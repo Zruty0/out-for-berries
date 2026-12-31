@@ -23,12 +23,12 @@ async function artProbe(page:Page){await page.addInitScript(()=>{
  p.drawImage=function(...args:unknown[]):void{const s=args[0];if(s instanceof HTMLCanvasElement&&s.dataset.sprite){if(this.canvas.id==='board')window.thicketArt[s.dataset.sprite]=(window.thicketArt[s.dataset.sprite]??0)+1;if(this.canvas.id==='story-art')window.thicketFamily.push({sprite:s.dataset.sprite,scale:this.getTransform().a});}Reflect.apply(draw,this,args);};
 });}
 for(const species of ['hedgehog','badger','moose']as const)test(species+' native worker, fifteen supplied-art choices and independent level at 320px',async({page},info)=>{
- await artProbe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New trail',exact:true}).click();
+ await artProbe(page);await page.setViewportSize({width:320,height:568});await page.goto('./');await page.getByRole('button',{name:'New game',exact:true}).click();
  await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('.species-picker [aria-pressed="true"]')).toHaveCount(0);await expect(page.locator('[data-level="1"]')).toHaveCount(0);
  await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await expect(page.getByRole('button',{name:'Level 2, locked',exact:true})).toBeDisabled();
  const go=page.locator('[data-level="1"]'),box=(await go.boundingBox())!;expect(box.y+box.height).toBeLessThanOrEqual(568);expect(box.height).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.screenshot({path:info.outputPath('chooser-'+species+'-320.png'),fullPage:true});await go.click();await expect(page.locator('#board')).toBeVisible({timeout:45000});
+ await page.screenshot({path:info.outputPath('chooser-'+species+'-320.png'),fullPage:true});await go.click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible({timeout:45000});
  const s=await saved(page);expect(s.species).toBe(species);expect(s.trip?.version).toBe(17);expect(s.snakes).toEqual([]);expect(s.competitors).toEqual([]);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(k=>window.thicketArt[k]??0,species)).toBeGreaterThan(0);await page.screenshot({path:info.outputPath('native-'+species+'-320.png'),fullPage:true});
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);

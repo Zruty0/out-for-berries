@@ -16,7 +16,11 @@ import { boardPoint, clampZoom, MapGesture, MAX_ZOOM, MIN_ZOOM, tapDirection } f
 import type { BoardView } from './view';
 import { completionStar, isVictory, formatScore, starGlyphs, starLabel } from './game/awards';
 import { FreshTrips } from './fresh-trips';
-import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION } from './game/generated';
+import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION,generatedLevels } from './game/generated';
+import { mapNames } from './game/map-names';
+import { previewRequest,pinPreview } from './game/game-preview';
+import { SESSION_KEY,SESSION_LOCK,emptySession,readSession,recoverStart,adoptGame,settleGame,previewEpoch,startNamedGame,currentNames,gameIdentity,endedGame } from './game/game-session';
+import type { GameSession } from './game/game-session';
 
 import { hungerGauge, hungerLabel, hungrySpecies } from './game/hunger';
 import { wolfPath } from './game/engine';
@@ -41,7 +45,8 @@ let inspectedAnimal:Species|null=null;
 const sounds = new GameSounds(import.meta.env.BASE_URL);
 function prepareSounds(): void { sounds.unlock(); }
 function stopSounds(): void { sounds.stop(); }
-const loaded = loadRun(storage);
+let loaded = loadRun(storage);
+let session=emptySession();
 let state: GameState | null = loaded.state;
 let warning = boot.warning||progressError||loaded.warning;
 if(state&&!unlockedAnimals(progress).has(state.species??'mouse')){state=null;warning='This trip is not available in the current animal progress.';}
@@ -49,11 +54,23 @@ let saveConflict = false;
 let selectedSpecies: Species | null = null;
 let selectedDifficulty = 1;
 let selectedLevels: Partial<Record<Species, number>> = {};
-if (state?.status === 'won') recordBest(storage, state); // Recover completion after a save/award-write interruption.
 let best = loadBest(storage, state?.species, state?.trip?.difficulty, state?.trip?.version);
-let screen: 'title' | 'choose' | 'levels' | 'generating' | 'run' = 'title';
+let screen: 'title' | 'choose' | 'levels' | 'run' = 'title';
 const trails = new FreshTrips(storage, () => new Worker(new URL('./direct.worker.ts', import.meta.url), { type: 'module' }));
-let generationSave: string | null | undefined;
+interface PreviewContext { snapshot:GameSession;raw:string|null;species:Species;difficulty:number;epoch:number;attempt:number }
+let preparation:PreviewContext|null=null;
+let preview:(PreviewContext&{seeds:number[];names:string[]})|null=null;
+let previewError='',starting=false,preparationFailed=false;
+const puffStarted=new Map<string,number>();
+const gameCopy=(text:string)=>text.replace(/\btrip(s)?\b/gi,(_,plural)=>plural?'games':'game').replace(/\btrail(s)?\b/gi,(_,plural)=>plural?'maps':'map');
+async function locked<T>(work:()=>T):Promise<T>{
+ const run=():{value?:T;error?:string}=>{try{return {value:work()};}catch(error){return {error:String(error)};}};
+ // Firefox flushes localStorage snapshots at task boundaries. Keep the lock through that flush.
+ const shared=async()=>{await new Promise(resolve=>setTimeout(resolve,0));const result=run();await new Promise(resolve=>setTimeout(resolve,0));return result;};
+ const result=boot.sessionOnly?run():navigator.locks?await navigator.locks.request(SESSION_LOCK,shared):{error:'This browser cannot safely save progress. Use a browser with Web Locks support.'};
+ if(result.error)throw Error(result.error);return result.value as T;
+}
+function nameAt(index:number):string{return state?currentNames(session,state)[index]:'';}
 let choiceReturn: 'title' | 'run' = 'title';
 let view: BoardView | null = null;
 let resize: ResizeObserver | null = null;
@@ -79,29 +96,21 @@ function persist(): void {
   if (!state || saveConflict) return;
   runSaveWarning=saveRun(storage,state)?'':'Saving is unavailable. Keep this tab open to preserve your trip.';
   warning=progressError||runSaveWarning||boot.warning;
-  if (state.status === 'won') {best = recordBest(storage, state);void syncProgress(state);}
+  if (endedGame(state)) {if(isVictory(state))best=recordBest(storage,state);void syncProgress(state);}
 }
 async function syncProgress(victory:GameState|null,claim?:{id:string;child:Species}):Promise<void>{
   progressBusy++;
   try{
-    const update=()=>{try{
+    await locked(()=>{
       let next=loadProfile(storage);
       if(victory&&isVictory(victory))next=recordVictory(next,victory);
       next=claim?claimReward(next,claim.id,claim.child):reconcile(next);
       const raw=JSON.stringify(next);if(storage.getItem(PROFILE_KEY)!==raw)storage.setItem(PROFILE_KEY,raw);
+      session=victory&&!runSaveWarning?settleGame(storage,victory):readSession(storage);
       progress=next;progressError='';if(!saveConflict)warning=boot.warning||runSaveWarning||loaded.warning;
-      return '';
-    }catch(error){return String(error);}};
-    const failure=boot.sessionOnly?update():navigator.locks?await navigator.locks.request('out-for-berries:progress-v2',update):'This browser cannot safely save animal unlocks. Use a browser with Web Locks support.';
-    if(failure)throw Error(failure);
+    });
   }catch(error){progressError='Animal progress was not saved. '+String(error);warning=progressError;}
   finally{progressBusy--;if(screen==='choose'||screen==='levels'||screen==='run'&&state?.status!=='playing')render();}
-}
-function confirmationMarkup(): string {
-  return `<dialog id="confirm" aria-labelledby="confirm-title"><div class="dialog-inner">
-    <h2 id="confirm-title">Start a fresh trip?</h2><p>Your current trip will be replaced. Your best finished score stays.</p>
-    <div class="button-row"><button data-action="cancel-new">Keep this trip</button><button class="primary" data-action="confirm-new">Start fresh</button></div>
-  </div></dialog>`;
 }
 function shell(body: string, playing = false): void {
   resize?.disconnect(); resize = null; gesture.clear(); view = null;
@@ -111,16 +120,15 @@ function shell(body: string, playing = false): void {
       <button class="wordmark" data-action="home" aria-label="Out for Berries home"><span class="brand-berry" aria-hidden="true">●</span> Out for Berries</button>
     </header>
     <main id="main" class="${playing ? 'play-screen' : 'story-screen'}">${body}</main>
-    <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(warning)}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved trip</button></div>
-    ${confirmationMarkup()}
+    <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(gameCopy(warning))}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved game</button></div>
   </div>`;
 }
 function drawAnimalPortraits():void{
   for(const canvas of app.querySelectorAll<HTMLCanvasElement>('canvas[data-animal]'))animalDraw[canvas.dataset.animal as Species](canvas.getContext('2d')!,120,108,190);
 }
-function progressRetry():string{return progressError?'<button class="wide" data-action="retry-progress">Retry saving progress</button>':'';}
+function progressRetry():string{return progressError||runSaveWarning?'<button class="wide" data-action="retry-progress">Retry saving progress</button>':'';}
 function renderChoice(): void {
-  shell(`<section class="animal-choice"><span class="eyebrow">Woodland paths</span><h1>Choose your animal</h1>
+  shell(`<section class="animal-choice"><h1>Choose your animal</h1>
     ${animalChart(progress,inspectedAnimal)}${rewardMarkup(progress)}${progressRetry()}
     <button class="quiet wide" data-action="cancel-choice">Back</button></section>`);
   drawAnimalPortraits();
@@ -133,10 +141,12 @@ function renderLevels():void{
     <h1>${animalName(selectedSpecies)}</h1><p class="eyebrow">Choose a level</p>
     <div class="difficulty-picker" role="group" aria-label="Levels for ${animalName(selectedSpecies)}">${Array.from({length:Math.min(MAX_TRIP_LEVEL,Math.max(5,available+1))},(_,i)=>i+1).map(d=>{
       const star=progress.wins[selectedSpecies+':'+d]?.star??null,locked=d>available;
-      return `<button data-action="difficulty" data-level="${d}" aria-label="Level ${d}${locked?', locked':star?', '+starLabel(star):''}" ${locked?'disabled':''}>${d}<span class="level-star ${star??'unearned'}" aria-hidden="true">${locked?'🔒':starGlyphs(star)}</span></button>`;
-    }).join('')}</div>${progressRetry()}</section>`);
+      return `<button data-action="difficulty" data-level="${d}" aria-pressed="${preview?.difficulty===d&&preview.species===selectedSpecies||preparation?.difficulty===d&&preparation.species===selectedSpecies}" aria-label="Level ${d}${locked?', locked':star?', '+starLabel(star):''}" ${locked?'disabled':''}>${d}<span class="level-star ${star??'unearned'}" aria-hidden="true">${locked?'🔒':starGlyphs(star)}</span></button>`;
+    }).join('')}</div>
+    <div class="game-preview" aria-live="polite">${preview?`<ol aria-label="Maps in this game">${preview.names.map(n=>`<li>${escape(n)}</li>`).join('')}</ol>`:preparation?'<p>Preparing new game…</p>':previewError?`<p>${escape(gameCopy(previewError))}</p>`:'<p>Select a level</p>'}</div>
+    <button class="primary wide" data-action="start-game" ${!preview||starting||progressBusy||progressError||saveConflict?'disabled':''}>Start</button>${previewError?'<button class="wide" data-action="retry-generation">Try again</button>':''}${progressRetry()}</section>`);
   drawAnimalPortraits();
-  const selected=app.querySelector<HTMLElement>('[data-level="'+available+'"]');if(selected)selected.parentElement!.scrollTop=Math.max(0,selected.offsetTop-selected.parentElement!.clientHeight/2);
+  const selected=app.querySelector<HTMLElement>('[data-level="'+selectedDifficulty+'"]');if(selected)selected.parentElement!.scrollTop=Math.max(0,selected.offsetTop-selected.parentElement!.clientHeight/2);
 }
 function renderTitle(): void {
   const titleSpecies = state?.species ?? 'mouse';
@@ -148,12 +158,12 @@ function renderTitle(): void {
     <p class="tagline">Little mouths. Big wilderness.</p>
     <canvas class="story-art" id="story-art" role="img" aria-label="${animalName(titleSpecies)} among woodland leaves"></canvas>
     <p class="intro-copy">Take the long way home.<br>Just remember who’s waiting.</p>
-    ${resume ? `<p class="saved-animal">Saved trip: ${state!.species ?? 'mouse'}${state!.trip ? ' · Level ' + state!.trip.difficulty : ''}</p>` : ''}
+    ${resume ? `<p class="saved-animal">Saved game: ${state!.species ?? 'mouse'}${state!.trip ? ' · Level ' + state!.trip.difficulty : ''}</p>` : ''}
     <div class="title-actions">
-      ${resume ? `<button class="primary wide" data-action="resume">${state!.status === 'won' ? 'View homecoming' : 'Continue trip'} <span aria-hidden="true">→</span></button>
-      <button class="quiet wide" data-action="new">New trail</button>` : '<button class="primary wide" data-action="new">New trail <span aria-hidden="true">→</span></button>'}
+      ${resume ? `<button class="primary wide" data-action="resume">${state!.status === 'won' ? 'View results' : 'Continue game'} <span aria-hidden="true">→</span></button>
+      <button class="quiet wide" data-action="new">New game</button>` : '<button class="primary wide" data-action="new">New game <span aria-hidden="true">→</span></button>'}
     </div>
-    <div class="title-meta"><span>3 trails · turn-based · no rush</span>${best > 0 ? `<span>Best homecoming <strong>${formatScore(best)}</strong></span>` : ''}</div>
+    <div class="title-meta"><span>3 maps · turn-based · no rush</span>${best > 0 ? `<span>${animalName(titleSpecies)} best score <strong>${formatScore(best)}</strong></span>` : ''}</div>
     <span class="prototype-label">Woodland lives</span>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
@@ -199,8 +209,8 @@ function updatePlaying(): void {
   if (!state) return;
   const level = levelOf(state);
   plans = planSnakes(state); preyPlans = planPrey(state, plans);
-  $('#trail-number').textContent = (state.trip ? 'Level ' + state.trip.difficulty + ' · ' : '') + 'Trail ' + (state.levelIndex + 1) + ' / ' + levelsFor(state.species, state.trip).length;
-  $('#trail-name').textContent = level.name;
+  $('#trail-number').textContent = (state.trip ? 'Level ' + state.trip.difficulty + ' · ' : '') + 'Map ' + (state.levelIndex + 1) + ' / ' + levelsFor(state.species, state.trip).length;
+  $('#trail-name').textContent = nameAt(state.levelIndex);
   $('#score').textContent = formatScore(totalScore(state));
   $('#turn').textContent = String(state.turn);
   $('#exit-direction').textContent = exitHint(state);
@@ -212,7 +222,7 @@ function updatePlaying(): void {
     $<HTMLElement>('.hunger-fill').style.width=(value/2)+'%';
   }
   $('#cover').textContent = state.hunger?'':isFalcon(state)?state.flight?.heading?'Flying '+Object.entries(moves).find(([,d])=>d[0]===state!.flight!.heading!.x&&d[1]===state!.flight!.heading!.y)?.[0]+' · '+state.flight.steps:'Stopped':playerCurled(state)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
-  $('#message').textContent = state.message;
+  $('#message').textContent = gameCopy(state.message);
   $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {
     const charged = canPounce(state), ready = strikeTargets(state).length > 0, charge = state.stillTurns ?? 0, button = $<HTMLButtonElement>('#pounce');
@@ -296,7 +306,7 @@ function updatePlaying(): void {
   redrawBoard();
   syncAnimation();
   const warningEl = $('.storage-warning');
-  $('#storage-warning-text').textContent = warning; warningEl.hidden = !warning;
+  $('#storage-warning-text').textContent = gameCopy(warning); warningEl.hidden = !warning;
 }
 function redrawBoard(time = performance.now()): void {
   if (!state || screen !== 'run' || state.status !== 'playing') return;
@@ -350,15 +360,15 @@ function setZoom(next: number): void {
   redrawBoard();
 }
 function renderBetween(): void {
-  const level = levelOf(state!);
+
   shell(`<section class="chapter-card">
-    <span class="eyebrow">Trail ${state!.levelIndex + 1} of ${levelsFor(state!.species, state!.trip).length} crossed</span>
+    <span class="eyebrow">Map ${state!.levelIndex + 1} of ${levelsFor(state!.species, state!.trip).length} crossed</span>
     <div class="trail-glyph" aria-hidden="true">↟</div>
     <h1>A little closer.</h1>
-    <p>${escape(level.name)} is behind you.<br>Your satchel is a little heavier.</p>
-    <div class="journey-dots" aria-label="${state!.levelIndex + 1} trails completed">${levelsFor(state!.species, state!.trip).map((_, i) => `<span class="${i <= state!.levelIndex ? 'done' : ''}"></span>`).join('')}</div>
-    <p class="muted">Next: ${escape(levelsFor(state!.species, state!.trip)[state!.levelIndex + 1].name)}<br>No nest yet. There’s more woodland ahead.</p>
-    <button class="primary wide" data-action="continue">On to the next trail →</button>
+    <p>${escape(nameAt(state!.levelIndex))} is behind you.<br>Your satchel is a little heavier.</p>
+    <div class="journey-dots" aria-label="${state!.levelIndex + 1} maps completed">${levelsFor(state!.species, state!.trip).map((_, i) => `<span class="${i <= state!.levelIndex ? 'done' : ''}"></span>`).join('')}</div>
+    <p class="muted">Next: ${escape(nameAt(state!.levelIndex + 1))}<br>No nest yet. There’s more woodland ahead.</p>
+    <button class="primary wide" data-action="continue">Next map →</button>
   </section>`);
 }
 function renderCaught(): void {
@@ -366,46 +376,40 @@ function renderCaught(): void {
   shell(`<section class="chapter-card">
     <span class="eyebrow">A close encounter</span><div class="trail-glyph danger" aria-hidden="true">!</div>
     <h1>${state!.deathCause==='starvation'?'Empty.':'Caught in the open.'}</h1>
-    <p>${state!.deathCause==='starvation'?'Find food sooner. Retry from your trail-entry reserve.':'The '+predatorName(state!,caughtBy)+' found you.'}<br>Let’s try that trail another way.</p>
-    <p class="muted">Your completed trails stay safe.</p>
-    <button class="primary wide" data-action="retry">Try this trail again →</button>
-    <button class="quiet wide" data-action="new">Start from the beginning</button>
+    <p>${state!.deathCause==='starvation'?'Find food sooner. Retry from your starting reserve.':'The '+predatorName(state!,caughtBy)+' found you.'}<br>Let’s try that map another way.</p>
+    <p class="muted">Your completed maps stay safe.</p>
+    <button class="primary wide" data-action="retry">Retry map →</button>
+    <button class="quiet wide" data-action="new">New game</button>
     <div class="note-card"><strong>A little field wisdom</strong><p>${hungrySpecies(state!.species)?'Food keeps you going. Waiting uses reserve too.':state!.species==='hedgehog'?'Curl protects for six turns including activation. Uncurl to recharge; badgers can unroll you.':state!.species==='badger'?'Daze an animal one square north, south, east or west. An unrolled hedgehog can be caught on your next move.':state!.species==='moose'?'Charge pushes an animal if the square behind is free. It gets a normal action before another stun.':isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Climb a tree to escape wolves and see over rocks.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : isSnake(state!) ? 'Hide in grass to break sight from three squares away, even during pursuit. Nearby predators can still find you.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
   </section>`);
 }
 function renderWon(): void {
   const s = state!, star = completionStar(s);
-  const starName = star ? star.charAt(0).toUpperCase() + star.slice(1) : s.status==='home-hungry'?'No victory':'Trail completed';
+  const starName = star ? star.charAt(0).toUpperCase() + star.slice(1) : s.status==='home-hungry'?'No victory':'Game completed';
   const food = Object.fromEntries(FOOD_KINDS.map(kind => [kind, s.completed.reduce((sum, r) => sum + (r.food[kind] ?? 0), 0)]));
   shell(`<section class="homecoming">
-    <span class="eyebrow">The end of a very small adventure</span>
-    <h1>${s.status==='home-hungry'?'Home, but hungry.':'Home, at last.'}</h1><p class="tagline">${s.status==='home-hungry'?(s.species==='wolf'?'No victory this time. Bring home more food.':'No victory this time. Come back Sated.'):s.hunger?hungerLabel(s)+' · They heard you coming.':'They heard you coming.'}</p>
+
+    <h1>${isVictory(s)?'Dinner is served':'Still hungry'}</h1>${s.status==='home-hungry'?'<p>No victory this time.</p>':''}
     <canvas id="story-art" class="story-art" role="img" aria-label="A ${s.species ?? 'mouse'} returns to its babies in a cozy nest with dinner"></canvas>
     <div class="completion-award ${star}" role="img" aria-label="${star?starLabel(star):starName}"><span aria-hidden="true">${starGlyphs(star)}</span><strong>${starName}</strong></div>
-    <div class="final-score"><span>${s.status==='home-hungry'?'Homecoming':'Dinner is served'}${s.trip ? ' · Level ' + s.trip.difficulty : ''}</span><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
+    <div class="final-score"><strong data-testid="final-score">${formatScore(totalScore(s))}</strong></div>
     <div class="food-receipt">${isFalcon(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span><span>${food.snake} snakes</span><span>${food.owl} owls</span>`:s.species==='wolf'?`<span>${food.rabbit} rabbits</span><span>${food.deer} deer</span><span>${food.moose} moose</span>${food.fox?`<span>${food.fox} foxes</span>`:''}${food.bobcat?`<span>${food.bobcat} bobcats</span>`:''}`:s.species==='bear'?`<span>${food.berry} berries</span><span>${food.acorn} acorns</span><span>${food.mushroom} mushrooms</span><span>${food.rabbit} rabbits</span><span>${food.deer} deer</span>${food.squirrel?`<span>${food.squirrel} squirrels</span>`:''}${food.raccoon?`<span>${food.raccoon} raccoons</span>`:''}`:s.species==='hedgehog'?`<span>${food.beetle} beetles</span><span>${food.earthworm} earthworms</span><span>${food.caterpillar} caterpillars</span>`:s.species==='badger'?`<span>${food.earthworm} earthworms</span><span>${food.beetle} beetles</span><span>${food.berry} berries</span><span>${food.mouse} mice</span><span>${food.hedgehog} hedgehogs</span>`:s.species==='moose'?`<span>${food.shoots} shoots</span><span>${food.leaves} leaves</span><span>${food.twigs} budding twigs</span>`:isDeer(s)?`<span>${food.shoots} shoots</span><span>${food.clover} clover</span><span>${food.leaves} leaves</span>`:isBobcat(s)?`<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.rabbit} rabbits</span>`:isRaccoon(s) ? `<span>${food.berry} berries</span><span>${food.egg} eggs</span><span>${food.beetle} beetles</span><span>${food.mouse} mice</span><span>${food.snake} snakes</span>` : isRabbit(s) ? `<span>${food.shoots} ${food.shoots===1?'shoot':'shoots'}</span><span>${food.clover} clover</span><span>${food.dandelion} ${food.dandelion===1?'dandelion':'dandelions'}</span>` : isSquirrel(s) ? `<span>${food.acorn} acorns</span><span>${food.berry} berries</span><span>${food.mushroom} mushrooms</span>` : isFox(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.berry} berries</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.snake?`<span>${food.snake} snakes</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isOwl(s) ? `<span>${food.mouse} mice</span><span>${food.squirrel} squirrels</span><span>${food.snake} snakes</span>${food.rabbit?`<span>${food.rabbit} rabbits</span>`:''}${food.lizard?`<span>${food.lizard} lizards</span>`:''}` : isSnake(s) ? `<span>${food.egg} eggs</span><span>${food.mouse} mice</span><span>${food.lizard} lizards</span>` : `<span>${food.berry} berries</span><span>${food.seed} seed piles</span><span>${food.beetle} beetles</span>`}</div>
-    <p class="best-score">Best homecoming <strong>${formatScore(best)}</strong></p>
+    <p class="best-score">${animalName(s.species)} best score <strong>${formatScore(best)}${scorePuff(s)}</strong></p>
     ${rewardMarkup(progress,s)}${progressRetry()}
-    <button class="primary wide" data-action="new">New trail →</button>
-    <div class="credits"><p>For the little mouths waiting at home.</p><p>Out for Berries · an original woodland game<br>Inspired by Animal Quest (Alive Software, 1991).</p><p>Thanks for taking the long way home.</p></div>
+    <button class="primary wide" data-action="new">New game →</button>
+
   </section>`);
   drawNest($('#story-art'), true, s.species);drawAnimalPortraits();
 }
-function renderGenerating(): void {
-  shell(`<section class="chapter-card"><span class="eyebrow">Level ${selectedDifficulty}</span><h1>Finding fresh trails…</h1>
-    <p id="generation-status" role="status" aria-live="polite"></p>${state && state.status !== 'won' ? '<p class="muted">Your saved trip stays safe.</p>' : ''}
-    <button class="primary wide" data-action="retry-generation" hidden>Try again</button><button class="quiet wide" data-action="cancel-generation">Back</button></section>`);
-  updateGeneration();
-}
-function updateGeneration(): void {
-  if (screen !== 'generating' || !selectedSpecies) return;
-  $('#generation-status').textContent = saveConflict ? warning : trails.error || '';
-  $<HTMLButtonElement>('[data-action="retry-generation"]').hidden = !trails.error || saveConflict;
+function scorePuff(s:GameState):string{
+ const active=session.active;if(!isVictory(s)||!active||active.identity!==gameIdentity(s)||totalScore(s)<=active.bestBefore)return '';
+ const id=active.identity+':'+active.epoch;if(!puffStarted.has(id))puffStarted.set(id,performance.now());
+ const elapsed=performance.now()-puffStarted.get(id)!;
+ return '<span class="sr-only">New best score!</span>'+(elapsed<900?'<span class="score-puff" aria-hidden="true">'+Array.from({length:12},(_,i)=>{const angle=i*Math.PI/6;return '<i style="--px:'+Math.cos(angle)*42+'px;--py:'+Math.sin(angle)*32+'px;animation-delay:-'+elapsed+'ms"></i>';}).join('')+'</span>':'');
 }
 function render(): void {
   if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;selectedFlight=null;}
-  if (screen === 'generating') renderGenerating();
-  else if (screen === 'choose') renderChoice();
+  if (screen === 'choose') renderChoice();
   else if (screen === 'levels') renderLevels();
   else if (screen === 'title' || !state) renderTitle();
   else if (state.status === 'playing') renderPlaying();
@@ -429,32 +433,57 @@ function focusHeading(): void {
   if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
 }
 function savedRaw(): string | null | undefined { try { return storage.getItem(SAVE_KEY); } catch { return undefined; } }
-function finishFresh(): boolean {
-  if (screen !== 'generating' || !selectedSpecies || saveConflict) return false;
-  try{progress=loadProfile(storage);}catch{warning='Animal progress could not be read.';screen='choose';render();return false;}
-  if(!unlockedAnimals(progress).has(selectedSpecies)||selectedDifficulty>availableLevel(progress,selectedSpecies)){trails.stop();screen='choose';render();return false;}
-  if (savedRaw() !== generationSave) {
-    saveConflict = true; trails.stop(); warning = 'Another tab changed this trip. Reload its saved progress.'; render(); return false;
-  }
-  const seeds = trails.take(selectedSpecies, selectedDifficulty);
-  if (!seeds) return false;
-  stopSounds(); prepareSounds();
-  const next = newGame(selectedSpecies, { version: CURRENT_TRIP_VERSION, difficulty: selectedDifficulty, seeds });
-  if (savedRaw() !== generationSave) {
-    saveConflict = true; warning = 'Another tab changed this trip. Reload its saved progress.'; render(); return false;
-  }
-  state = next;
-  best = loadBest(storage, selectedSpecies, selectedDifficulty, 3); screen = 'run'; warning = boot.warning;
-  persist(); render(); focusHeading();
-  return true;
+function stopPreparation():void{trails.stop();preparation=null;}
+function prepareFresh(retry=false):void{
+ if(screen!=='levels'||!selectedSpecies||progressBusy||progressError||saveConflict||starting)return;
+ stopPreparation();preview=null;previewError='';preparationFailed=false;
+ try{
+  const snapshot=readSession(storage),raw=savedRaw();if(raw===undefined)throw Error('Saving is unavailable.');
+  const p:PreviewContext={snapshot,raw,species:selectedSpecies,difficulty:selectedDifficulty,epoch:previewEpoch(snapshot),attempt:0};preparation=p;renderLevels();
+  void locked(()=>previewRequest(storage,p.species,p.difficulty,p.epoch,retry)).then(request=>{
+   if(preparation!==p||screen!=='levels')return;p.attempt=request.attempt;
+   if(request.seeds)void showPreview(p,request.seeds);else trails.start(p.species,p.difficulty,request.baseSeed);
+  }).catch(error=>{if(preparation!==p)return;previewError=String(error);preparation=null;renderLevels();});
+ }catch(error){preparation=null;previewError=String(error);renderLevels();}
 }
-function startFresh(): void {
-  if (screen !== 'levels' || !selectedSpecies || progressBusy || progressError || !unlockedAnimals(progress).has(selectedSpecies) || selectedDifficulty > availableLevel(progress, selectedSpecies)) return;
-  if (saveConflict) { window.location.reload(); return; }
-  stopSounds(); generationSave = savedRaw(); screen = 'generating';
-  if (!finishFresh()) { render(); focusHeading(); trails.start(selectedSpecies, selectedDifficulty); }
+async function showPreview(p:PreviewContext,seeds:number[]):Promise<void>{
+ try{
+  // Never pin a worker result whose maps cannot actually be rendered.
+  generatedLevels(p.species,{version:CURRENT_TRIP_VERSION,difficulty:p.difficulty,seeds});
+  const pinned=await locked(()=>{
+   if(JSON.stringify(readSession(storage))!==JSON.stringify(p.snapshot)||savedRaw()!==p.raw)throw Error('The preview changed. Select the level again.');
+   return pinPreview(storage,p.species,p.difficulty,p.epoch,p.attempt,seeds);
+  });
+  if(preparation!==p||screen!=='levels')return;
+  const levels=generatedLevels(p.species,{version:CURRENT_TRIP_VERSION,difficulty:p.difficulty,seeds:pinned});
+  preview={...p,seeds:pinned,names:mapNames(p.species,p.difficulty,p.epoch,levels)};preparation=null;renderLevels();
+ }catch(error){if(preparation!==p)return;previewError=String(error);preparationFailed=true;preparation=null;renderLevels();}
 }
-trails.onchange = () => { if (screen === 'generating' && !finishFresh()) updateGeneration(); };
+function finishPreview():void{
+ if(screen!=='levels'||!preparation)return;
+ const p=preparation,seeds=trails.peek(p.species,p.difficulty);
+ if(trails.error){previewError=trails.error;preparationFailed=true;preparation=null;renderLevels();return;}
+ if(seeds)void showPreview(p,seeds);
+}
+async function startFresh():Promise<void>{
+ if(screen!=='levels'||!preview||starting||progressBusy||progressError||saveConflict)return;
+ const candidate=preview;starting=true;renderLevels();
+ try{
+  const result=await locked(()=>{
+   const access=loadProfile(storage);
+   if(!unlockedAnimals(access).has(candidate.species)||candidate.difficulty>availableLevel(access,candidate.species))throw Error('This level is locked.');
+   const next=newGame(candidate.species,{version:CURRENT_TRIP_VERSION,difficulty:candidate.difficulty,seeds:candidate.seeds});
+   return {next,session:startNamedGame(storage,candidate.snapshot,candidate.raw,next,candidate.names),access};
+  });
+  state=result.next;session=result.session;progress=result.access;best=loadBest(storage,state.species,state.trip?.difficulty,state.trip?.version);
+  stopPreparation();preview=null;warning=boot.warning;runSaveWarning='';screen='run';render();focusHeading();
+ }catch(error){
+  preview=null;previewError=String(error);warning=previewError;
+  try{readSession(storage);}catch{saveConflict=true;}
+  if(savedRaw()!==candidate.raw)saveConflict=true;
+ }finally{starting=false;if(screen==='levels')renderLevels();}
+}
+trails.onchange=finishPreview;
 function toggleDistract():void {
   if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!abilityTargets(state).length)return;
   distractSelected=!distractSelected;updatePlaying();
@@ -498,19 +527,19 @@ app.addEventListener('click', event => {
     if (screen !== 'choose') return;
     const species=action.slice(7) as Species;inspectedAnimal=species;
     if(!unlockedAnimals(progress).has(species)){renderChoice();app.querySelector<HTMLButtonElement>('[data-action="'+action+'"]')?.focus({preventScroll:true});return;}
-    selectedSpecies=species;selectedDifficulty=selectedLevels[species]??availableLevel(progress,species);screen='levels';render();focusHeading();
+    stopPreparation();preview=null;previewError='';selectedSpecies=species;selectedDifficulty=selectedLevels[species]??availableLevel(progress,species);screen='levels';render();focusHeading();
   }
   else if (action === 'difficulty' && screen === 'levels') {
     const level = Number(button.dataset.level);
     if (!selectedSpecies || progressBusy || progressError || !Number.isInteger(level) || level < 1 || level > availableLevel(progress, selectedSpecies)) return;
     selectedDifficulty = level; selectedLevels[selectedSpecies] = level;
-    if(state&&!['won','home-hungry'].includes(state.status)){stopSounds();$<HTMLDialogElement>('#confirm').showModal();}else startFresh();
+    prepareFresh();
   }
-  else if(action==='animals'){screen='choose';render();app.querySelector<HTMLButtonElement>('[data-action="choose-'+selectedSpecies+'"]')?.focus({preventScroll:true});}
+  else if(action==='animals'){if(starting)return;stopPreparation();preview=null;screen='choose';render();app.querySelector<HTMLButtonElement>('[data-action="choose-'+selectedSpecies+'"]')?.focus({preventScroll:true});}
   else if(action==='claim-animal'){void syncProgress(null,{id:button.dataset.receipt!,child:button.dataset.child as Species});}
-  else if(action==='retry-progress'){void syncProgress(state);}
-  else if (action === 'cancel-generation') { trails.stop(); screen = 'levels'; render(); focusHeading(); }
-  else if (action === 'retry-generation' && selectedSpecies && !saveConflict) { trails.start(selectedSpecies, selectedDifficulty); updateGeneration(); }
+  else if(action==='retry-progress'){if(runSaveWarning)persist();else void syncProgress(state);}
+  else if(action==='start-game'){void startFresh();}
+  else if(action==='retry-generation'){prepareFresh(preparationFailed);}
   else if ((action === 'pounce' || action === 'swoop') && state && (action === 'pounce' ? isSnake(state) : isOwl(state))) {
     const target = strikeTargets(state)[0];
     if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
@@ -532,14 +561,12 @@ app.addEventListener('click', event => {
   else if (action === 'pounce-target' && event.detail === 0) perform({ type: state && isOwl(state) ? 'swoop' : 'pounce', dx: Number(button.dataset.dx), dy: Number(button.dataset.dy) });
   else if (action === 'zoom-out' || action === 'zoom-in' || action === 'zoom-fit') setZoom(action === 'zoom-fit' ? 1 : zoom * (action === 'zoom-in' ? 1.2 : 1 / 1.2));
   else if (action === 'curl' || action === 'unroll' || action === 'hide' || action === 'climb' || action === 'descend' || action==='stop' || action === 'wait' || action === 'continue' || action === 'retry') perform({ type: action });
-  else if (action === 'home') { stopSounds(); trails.stop(); screen = 'title'; render(); focusHeading(); }
-  else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies, state?.trip?.difficulty, state?.trip?.version); screen = 'run'; if (state?.status === 'won') persist(); render(); focusHeading(); }
+  else if (action === 'home') { if(starting)return;stopSounds(); stopPreparation(); screen = 'title'; render(); focusHeading(); }
+  else if (action === 'resume') { prepareSounds(); selectedSpecies = state?.species ?? 'mouse'; best = loadBest(storage, selectedSpecies, state?.trip?.difficulty, state?.trip?.version); screen = 'run'; if (state&&endedGame(state)) persist(); render(); focusHeading(); }
   else if (action === 'new') {
-    stopSounds(); trails.stop(); choiceReturn = screen === 'run' ? 'run' : 'title';
+    if(starting)return;stopSounds(); stopPreparation();preview=null; choiceReturn = screen === 'run' ? 'run' : 'title';
     selectedSpecies = null; inspectedAnimal=null;selectedLevels = {}; screen = 'choose'; render(); focusHeading();
   } else if (action === 'cancel-choice') { screen = choiceReturn; render(); focusHeading(); }
-  else if (action === 'cancel-new') $<HTMLDialogElement>('#confirm').close();
-  else if (action === 'confirm-new') startFresh();
   else if (action === 'reload') window.location.reload();
 });
 document.addEventListener('keydown', event => {
@@ -612,22 +639,33 @@ window.addEventListener('pagehide', () => { trails.stop(); stopSounds(); });
 document.addEventListener('visibilitychange', () => {
   gesture.clear();
   if (document.hidden) { stopSounds(); trails.stop(); }
-  else if (screen === 'generating' && selectedSpecies && !saveConflict && !finishFresh()) trails.start(selectedSpecies, selectedDifficulty);
+  else if (screen === 'levels' && preparation && !saveConflict) prepareFresh();
   syncAnimation();
 });
 motion.addEventListener('change', () => { redrawBoard(); syncAnimation(); });
 // Another tab may update the save. Do not silently overwrite an active trip.
 window.addEventListener('storage', event => {
   if(event.key===PROFILE_KEY){void syncProgress(null);return;}
+  if(event.key===SESSION_KEY){if(screen==='levels'){stopPreparation();preview=null;previewError='Game progress changed. Select the level again.';renderLevels();}return;}
   if (event.key === SAVE_KEY || event.key === null) {
     saveConflict = true; stopSounds(); trails.stop();
     warning = 'Another tab changed this trip. Play is paused to protect its progress.';
     const el = app.querySelector<HTMLElement>('.storage-warning');
     if (el) {
       el.hidden = false;
-      $('#storage-warning-text').textContent = warning;
+      $('#storage-warning-text').textContent = gameCopy(warning);
       $<HTMLButtonElement>('[data-action="reload"]').hidden = false;
     }
   }
 });
-void spritesReady.then(async()=>{await syncProgress(state);render();});
+void spritesReady.then(async()=>{
+ try{
+  await locked(()=>{recoverStart(storage);loaded=loadRun(storage);state=loaded.state;
+   if(state&&!unlockedAnimals(progress).has(state.species??'mouse'))state=null;
+   session=adoptGame(storage,state);best=loadBest(storage,state?.species,state?.trip?.difficulty,state?.trip?.version);
+  });
+  if(state&&isVictory(state))best=recordBest(storage,state);
+  await syncProgress(state);
+ }catch(error){progressError=String(error);warning=progressError;saveConflict=true;}
+ render();
+});

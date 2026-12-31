@@ -11,7 +11,7 @@ async function start(page: Page, s: GameState): Promise<void> {
   s.seen = [...visibleTiles(s)];
   await page.addInitScript(({ k, value }) => localStorage.setItem(k, value), { k: SAVE_KEY, value: JSON.stringify(s) });
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('./');
-  await press(page.getByRole('button', { name: 'Continue trip' }));
+  await press(page.getByRole('button', { name: 'Continue game' }));
 }
 for (const kind of ['mouse', 'lizard', 'beetle'] as const) test(kind + ' stops when the player steps into its planned destination', async ({ page }) => {
   const s = newGame(kind === 'beetle' ? 'mouse' : 'snake'); s.hidden = true;

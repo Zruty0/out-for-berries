@@ -70,7 +70,7 @@ async function enter(page: Page, resume: boolean, audio = true): Promise<void> {
     await expect.poll(() => page.evaluate(() => window.audioTest.buffers.length)).toBe(2);
   }
   if (resume) {
-    const button = page.getByRole('button', { name: 'Continue trip' });
+    const button = page.getByRole('button', { name: 'Continue game' });
     if (test.info().project.use.hasTouch) await button.tap(); else await button.click();
   } else await startNewTrip(page);
   if (audio) await expect.poll(() => page.evaluate(() => window.audioTest.contexts[0]?.state), { timeout: 10000 }).toBe('running');
@@ -96,11 +96,11 @@ test('full trip plays exactly one cue per move: crunch replaces footsteps on foo
     for (let step = 0; step < 14; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
     expect(await playCount(page, 'crunch')).toBe((level + 1) * 4);
     expect(await playCount(page, 'footstep')).toBe((level + 1) * 10);
-    if (level < 2) await page.getByRole('button', { name: 'On to the next trail', exact: false }).click();
+    if (level < 2) await page.getByRole('button', { name: 'Next map', exact: false }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dinner is served' })).toBeVisible();
   await expect(page.getByTestId('final-score')).toHaveText('60');
-  await page.reload(); await page.getByRole('button', { name: 'View homecoming' }).click();
+  await page.reload(); await page.getByRole('button', { name: 'View results' }).click();
   expect(await playCount(page)).toBe(0);
 });
 test('all foods replace the step; sightings, loss and retry add no extra sound', async ({ page, hasTouch }) => {
@@ -121,7 +121,7 @@ test('all foods replace the step; sightings, loss and retry add no extra sound',
     const current = await save(page); expect(current.status).toBe(status);
     if (food) expect(current.tally[food]).toBe(1);
     if (status === 'caught') {
-      await page.getByRole('button', { name: 'Try this trail again', exact: false }).click();
+      await page.getByRole('button', { name: 'Retry map', exact: false }).click();
       expect((await save(page)).turn).toBe(0);
     }
     expect(await playCount(page, 'crunch')).toBe(food ? 1 : 0);
@@ -205,8 +205,8 @@ test('snake full journey retains exclusive supplied audio and no ending effect',
   await start(page, newGame('snake'));
   for (let level = 0; level < 3; level++) {
     for (let step = 0; step < 18; step++) await page.getByRole('button', { name: 'Move north', exact: true }).click();
-    if (level < 2) await page.getByRole('button', { name: 'On to the next trail', exact: false }).click();
+    if (level < 2) await page.getByRole('button', { name: 'Next map', exact: false }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Home, at last.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dinner is served' })).toBeVisible();
   expect(await playCount(page)).toBe(54);
 });

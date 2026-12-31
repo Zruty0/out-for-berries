@@ -15,7 +15,7 @@ async function start(page: Page, state: GameState = newGame()): Promise<void> {
     await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(state) });
   }
   await page.goto('./');
-  if (state) await page.getByRole('button', { name: 'Continue trip' }).click();
+  if (state) await page.getByRole('button', { name: 'Continue game' }).click();
   else await startNewTrip(page);
 }
 async function tapSquare(page: Page, p: Point, touch: boolean): Promise<void> {
@@ -58,7 +58,7 @@ test('zoom controls and Fit change only the view and persist across reloads', as
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   const larger = (await page.getByRole('button', { name: 'Move north', exact: true }).boundingBox())!.width;
   expect(larger).toBeGreaterThan(original);
-  await page.reload(); await page.getByRole('button', { name: 'Continue trip' }).click();
+  await page.reload(); await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(page.getByRole('button', { name: 'Fit mouse sight' })).toHaveText('120%');
   expect(await saved(page)).toEqual(before);
   await page.getByRole('button', { name: 'Fit mouse sight' }).click();

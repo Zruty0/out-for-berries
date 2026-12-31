@@ -48,7 +48,7 @@ test('Squirrel climbing defeats a visible committed Falcon sweep and remains saf
 test('Rabbit remains vulnerable to a visible committed Falcon arc; retry preserves its population',async({page})=>{
   const s=falconScene('rabbit');await resume(page,s);await expect(page.locator('#observations')).toContainText('falcon: sees you');
   await page.getByRole('button',{name:/^Wait/}).click();const caught=act(s,{type:'wait'}).state;expect(caught.status).toBe('caught');expect(await saved(page)).toEqual(caught);
-  await page.getByRole('button',{name:/Try this trail again/}).click();expect(await saved(page)).toEqual(act(caught,{type:'retry'}).state);
+  await page.getByRole('button',{name:/Retry map/}).click();expect(await saved(page)).toEqual(act(caught,{type:'retry'}).state);
 });
 for(const species of ['fox','owl']as const)test(species+' new prey accounting appears in saved homecoming receipts',async({page})=>{
   // Accounting fixture, not a full-clear or difficulty claim.
@@ -64,7 +64,7 @@ for(const species of ['fox','owl']as const)test(species+' new prey accounting ap
 });
 for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v11 worker samples the approved weighted roster without changing food or predator counts',async({page})=>{
   await page.addInitScript(({s,k,initial})=>{const p=JSON.parse(localStorage.getItem(k)??initial);p.wins[s+':9']??={run:'fixture',star:'bronze',choice:null};localStorage.setItem(k,JSON.stringify(p));},{s:species,k:PROFILE_KEY,initial:JSON.stringify(allAnimalsProfile())});
-  await page.goto('./');await page.getByRole('button',{name:'New trail',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="10"]').click();await expect(page.locator('#board')).toBeVisible();
+  await page.goto('./');await page.getByRole('button',{name:'New game',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="10"]').click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
   const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(17);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   const kinds=new Set(level.snakes.map(p=>p.kind));
   expect([...kinds].every(k=>PREDATOR_POOLS[species].some(([kind])=>kind===k))).toBe(true);
