@@ -56,7 +56,7 @@ test('icon chooser fits a small phone, supports keyboard selection and never sta
   await expect(page.getByRole('button', { name: 'Go', exact: true })).toBeDisabled();
   await page.keyboard.press('Enter'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Space');
   expect(await page.evaluate(k => localStorage.getItem(k), SAVE_KEY)).toBeNull();
-  const animals = ['Mouse','Snake','Squirrel','Fox','Owl','Rabbit','Raccoon','Deer','Bobcat','Hedgehog','Badger','Moose','Wolf','Bear'];
+  const animals = ['Mouse','Snake','Squirrel','Fox','Owl','Rabbit','Raccoon','Deer','Bobcat','Hedgehog','Badger','Moose','Wolf','Bear','Falcon'];
   await expect(page.locator('.species-picker button')).toHaveCount(animals.length);
   const boxes = [];
   for (const animal of animals) {
