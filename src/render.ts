@@ -346,18 +346,16 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
   if(isFalcon(state)){
     for(const p of flights){
       const x=left+(p.x-cameraX)*tile,y=top+(p.y-cameraY)*tile;
-      ctx.strokeStyle=p.captures.length?'#dbe799':'#c0ddf5';ctx.lineWidth=1.5;ctx.strokeRect(x+3,y+3,tile-6,tile-6);
-      drawArrow(ctx,x+tile*.5,y+tile*.5,tile,p.heading.x,p.heading.y,ctx.strokeStyle,.3);
-      ctx.fillStyle='#172c27';ctx.fillRect(x+tile*.7,y+tile*.02,tile*.28,tile*.32);ctx.fillStyle='#f5e8c7';ctx.font='bold '+tile*.26+'px sans-serif';ctx.textAlign='center';ctx.fillText(String(p.path.length),x+tile*.84,y+tile*.28);
+      ctx.fillStyle='rgba(239,239,198,.10)';ctx.beginPath();ctx.roundRect(x+2,y+2,tile-4,tile-4,4);ctx.fill();
+      drawArrow(ctx,x+tile*.5,y+tile*.5,tile,p.heading.x,p.heading.y,'#f2efd1',.32);
     }
     if(selected){
       let from=state.mouse;for(const p of selected.path){
         ctx.fillStyle='rgba(219,231,153,.24)';ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
         drawArrow(ctx,left+(from.x-cameraX+.5+(p.x-from.x)*.6)*tile,top+(from.y-cameraY+.5+(p.y-from.y)*.6)*tile,tile*.8,p.x-from.x,p.y-from.y,'#dbe799',.3);from=p;
       }
-      ctx.strokeStyle='#dbe799';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
-      for(const p of selected.arc)ctx.strokeRect(left+(p.x-cameraX)*tile+3,top+(p.y-cameraY)*tile+3,tile-6,tile-6);
-      ctx.setLineDash([]);
+      ctx.fillStyle='rgba(219,231,153,.24)';
+      for(const p of selected.arc)ctx.fillRect(left+(p.x-cameraX)*tile+2,top+(p.y-cameraY)*tile+2,tile-4,tile-4);
     }
   }
   // Visible animals advertise planned movement; prey may brake for a new blockage. Never reveal fogged animals.
@@ -404,7 +402,7 @@ export function drawBoard(canvas: HTMLCanvasElement, state: GameState, options: 
     else if (plan.kind === 'mouse') drawMouse(ctx, cx, cy, tile * CREATURE_SCALE.mousePrey, false, state.prey?.find(p => p.id === plan.id)?.facing);
     else drawLizard(ctx, cx, cy, tile * CREATURE_SCALE.lizardPrey, state.prey?.find(p => p.id === plan.id)?.facing);
     if(plan.kind==='squirrel'&&state.prey?.find(p=>p.id===plan.id)?.climbed)drawClimbedIndicator(ctx,cx,cy,tile);
-    awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5', true);
+    if(!plan.seesPlayer||plan.fleeing!==false)awareness(ctx, cx, cy, tile, plan.seesPlayer, '#c0ddf5', true);
   }
   for(const plan of planCompetitors(state,plans)){
     const animal=state.competitors!.find(p=>p.id===plan.id)!;

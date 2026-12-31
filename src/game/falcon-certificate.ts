@@ -1,6 +1,6 @@
 import { createEngine } from './engine';
 import { falconMoves } from './falcon';
-import { falconAir,falconLanding } from './player-falcon';
+import { falconAir,falconLanding,falconEdible } from './player-falcon';
 import { key,same,tileAt } from './geometry';
 import type { Action,GameState,GeneratedTrip,Level,Point } from './types';
 import type { DirectMap } from '../calibration/direct-generator';
@@ -9,6 +9,7 @@ import type { DirectMap } from '../calibration/direct-generator';
 export function falconEscapeRoute(state:GameState,level:Level):Action[]|null{
  type Node={p:Point;heading:Point|null;steps:number;parent:number;action:Action|null};
  const blocked=new Set([...state.competitors??[],...state.snakes].map(key));
+ const sheltered=new Set((state.prey??[]).filter(p=>!falconEdible(state,level,p)).map(key));
  const encode=(p:Point,h:Point|null,n:number)=>key(p)+':'+(n?h?.x+','+h?.y+':'+n:'stop');
  const queue:Node[]=[{p:state.mouse,heading:state.flight!.heading,steps:state.flight!.steps,parent:-1,action:null}],seen=new Set([encode(state.mouse,state.flight!.heading,state.flight!.steps)]);
  for(let i=0;i<queue.length;i++){
@@ -18,7 +19,7 @@ export function falconEscapeRoute(state:GameState,level:Level):Action[]|null{
   }
   for(const steps of falconMoves(current.heading??undefined,current.steps)){
    let to=current.p;const path=steps.map(d=>to={x:to.x+d.x,y:to.y+d.y});
-   if(path.length&&(!path.every(p=>falconAir(level,p)&&!blocked.has(key(p)))||!falconLanding(level,to)||path.slice(0,-1).some(p=>tileAt(level,p)==='exit')))continue;
+   if(path.length&&(!path.every(p=>falconAir(level,p)&&!blocked.has(key(p)))||!falconLanding(level,to)||sheltered.has(key(to))||path.slice(0,-1).some(p=>tileAt(level,p)==='exit')))continue;
    const heading=steps.at(-1)??null,n=steps.length;
    if(n===2&&tileAt(level,to)!=='exit'&&!falconMoves(heading!,2).filter(s=>s.length===1).some(s=>falconLanding(level,{x:to.x+s[0].x,y:to.y+s[0].y})))continue;
    const id=encode(to,heading,n);if(seen.has(id))continue;seen.add(id);

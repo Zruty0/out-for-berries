@@ -18,3 +18,21 @@ export function playerFalconScene(mode:'double'|'arc'|'bend'='double'){
  }
  throw Error('No generated Falcon scene: '+mode);
 }
+export function playerFalconTreeScene(){
+ const state=newGame('falcon',{version:17,difficulty:1,seeds:[835111,835222,835333]}),level=levelOf(state),occupied=new Set(state.prey!.map(key));
+ for(let y=2;y<level.height-2;y++)for(let x=2;x<level.width-2;x++){
+  if(level.tiles[y][x]!=='tree'||occupied.has(x+','+y)||occupied.has((x-1)+','+y))continue;
+  state.mouse={x:x-1,y};state.turn=2;state.flight={heading:null,steps:0};state.seen=[...new Set([...state.seen,...visibleTiles(state)])].sort();
+  const choice=flightChoices(state).find(p=>p.dx===1&&p.dy===0);if(choice&&decodeSave(JSON.stringify(state)))return {state,choice};
+ }
+ throw Error('No generated tree hover');
+}
+export function playerFalconOwlScene(){
+ const state=newGame('falcon',{version:17,difficulty:1,seeds:[835111,835222,835333]}),level=levelOf(state),owl=state.prey!.find(p=>p.kind==='owl')!,occupied=new Set(state.prey!.filter(p=>p!==owl).map(key));
+ for(let y=2;y<level.height-2;y++)for(let x=2;x<level.width-5;x++){
+  if(![0,1,2,3,4].every(dx=>!occupied.has((x+dx)+','+y)&&['ground','grass'].includes(level.tiles[y][x+dx])))continue;
+  state.mouse={x,y};Object.assign(owl,{x:x+3,y});state.turn=2;state.flight={heading:null,steps:0};state.seen=[...new Set([...state.seen,...visibleTiles(state)])].sort();
+  if(decodeSave(JSON.stringify(state)))return {state,owl:owl.id};
+ }
+ throw Error('No generated Owl observation scene');
+}

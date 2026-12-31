@@ -56,6 +56,7 @@ let mapClickPending = false;
 let boundSelected = false;
 let distractSelected = false;
 let flightInspect=false,selectedFlight:{dx:number;dy:number}|null=null;
+try{flightInspect=storage.getItem('out-for-berries:falcon-preview:v1')==='on';}catch{/* Optional view preference. */}
 const flightDescription=(p:ReturnType<typeof flightChoices>[number])=>p.path.length+' square'+(p.path.length>1?'s':'')+' via '+p.path.map(q=>'column '+(q.x+1)+', row '+(q.y+1)).join(' then ')+(p.captures.length?'; catches '+p.captures.map(id=>state!.prey!.find(a=>a.id===id)!.kind).join(' and '):'; no capture')+'; '+(p.path.some(q=>state!.prey?.some(a=>p.captures.includes(a.id)&&a.x===q.x&&a.y===q.y))?'path capture; no arc':'otherwise one destination arc capture, direct then left then right');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame: number | null = null;
@@ -165,7 +166,7 @@ function renderPlaying(): void {
   <p id="observations" class="sr-only"></p>
   <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
-    <div class="abilities"><button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities">${isFalcon(state!)?'<button id="wait" data-action="stop">Stop</button><button id="hide" data-action="flight-preview">Preview Off</button>':'<button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>'}${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -207,13 +208,11 @@ function updatePlaying(): void {
   hide.setAttribute('aria-pressed', String(state.hidden));
   hide.innerHTML = state.hidden ? 'Stay hidden <small>Keep your cover</small>' : 'Hide <small>In grass only</small>';
   if(isFalcon(state)){
-    const flights=flightChoices(state),selected=selectedFlight&&flights.find(p=>p.dx===selectedFlight!.dx&&p.dy===selectedFlight!.dy);
-    hide.disabled=false;hide.dataset.action=selected?'fly-selected':'flight-preview';hide.setAttribute('aria-pressed',String(flightInspect));
-    hide.innerHTML=selected?'Fly <small>'+selected.path.length+' square'+(selected.path.length===1?'':'s')+'</small>':flightInspect?'Cancel preview <small>Choose a landing</small>':'Preview <small>Inspect a flight</small>';
-    const wait=$<HTMLButtonElement>('#wait');wait.dataset.action=canStop(state)?'stop':'wait';wait.disabled=!!state.flight?.steps&&!canStop(state)&&flights.length>0;
-    wait.innerHTML=canStop(state)?'Stop <small>Change heading next turn</small>':state.flight?.steps?'Keep flying <small>One square before stopping</small>':'Wait <small>Let a turn pass</small>';
-    if(state.flight?.steps&&!flights.length&&!canStop(state))wait.innerHTML='Hold course <small>Wait for a clear route</small>';
-    $('#map-hint').textContent=selected?'Preview · '+selected.path.length+' squares · Fly to commit':flightInspect?'Choose a landing · no turn cost':'Tap a landing · 1 or 2 squares';
+    hide.disabled=false;hide.dataset.action='flight-preview';hide.setAttribute('aria-pressed',String(flightInspect));
+    hide.textContent=flightInspect?'Preview On':'Preview Off';
+    const wait=$<HTMLButtonElement>('#wait');wait.dataset.action='stop';wait.disabled=!canStop(state);
+    wait.innerHTML=canStop(state)?'Stop':'Stop <small>Slow down</small>';
+    $('#map-hint').textContent=selectedFlight?'Tap again to fly · elsewhere cancels':flightInspect?'Tap a landing to preview':'Tap a landing to fly';
   }else if(state.species==='hedgehog'){
     const rolling=playerCurled(state);hide.disabled=!rolling&&!canCurl(state);hide.dataset.action=rolling?'unroll':'curl';
     hide.setAttribute('aria-pressed',String(rolling));hide.innerHTML=rolling?'Uncurl <small>'+Math.max(0,(state.curlUntil??0)-state.turn)+'/5</small>':'Curl <small>'+curlCharge(state)+'/3</small>';
@@ -254,7 +253,7 @@ function updatePlaying(): void {
   const canvas = $<HTMLCanvasElement>('#board');
   canvas.setAttribute('aria-label', `Woodland map. ${animalName(state.species)} at column ${state.mouse.x + 1}, row ${state.mouse.y + 1}. ${playerCurled(state)?'Curled.':onRock(state,level)?'On a rock; concealed from small prey.':state.climbed ? 'Climbed.' : state.hidden ? 'Hidden.' : ''}`);
   const visible = visibleTiles(state);
-  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p=>visibleAnimal(state!,state!.prey?.find(a=>a.id===p.id)??p.from,visible)).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle'+effectLabel(state!.beetles.find(a=>a.id===p.id)??{},state!.turn) : p.kind + effectLabel(state!.prey?.find(a=>a.id===p.id)??{},state!.turn) + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.seesPlayer ? 'sees you; fleeing »' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.filter(s=>visibleAnimal(state!,s,visible)).map(s => {
+  const details = [...state.food.map(f => ({ ...f, label: f.kind })), ...preyPlans.filter(p=>visibleAnimal(state!,state!.prey?.find(a=>a.id===p.id)??p.from,visible)).map(p => ({ ...p.from, label: p.kind === 'beetle' ? 'beetle'+effectLabel(state!.beetles.find(a=>a.id===p.id)??{},state!.turn) : p.kind + effectLabel(state!.prey?.find(a=>a.id===p.id)??{},state!.turn) + (state!.prey?.find(a=>a.id===p.id)?.climbed ? ' (climbed)' : '') + ': ' + (p.observing?'sees you; watching Falcon':p.seesPlayer ? p.fleeing===false?'sees you; patrolling':'sees you; fleeing »' : 'cannot see you') + (p.to ? ', next step column ' + (p.to.x + 1) + ' row ' + (p.to.y + 1) : ', pausing next turn') })), ...state.snakes.filter(s=>visibleAnimal(state!,s,visible)).map(s => {
     const plan = plans.find(p => p.id === s.id)!;
     const sweep = plan.danger?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
     const arc=plan.arc?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
@@ -269,7 +268,7 @@ function updatePlaying(): void {
   for (const p of state.heard??[]) details.push('heard movement at column '+(p.x+1)+', row '+(p.y+1));
   if(isFalcon(state)){
     if(selectedFlight){const selected=flightChoices(state).find(p=>p.dx===selectedFlight!.dx&&p.dy===selectedFlight!.dy);if(selected)details.push('Selected flight: '+flightDescription(selected));}
-    details.push('Flight: arrows or WASD for one square; Q E Z C for diagonals; Shift plus a cardinal key for two squares; Space stops only after one square. Trees may be crossed but not landed on. Owls in trees, climbed Squirrels and concealed Snakes are protected.');
+    details.push('Flight: arrows or WASD for one square; Q E Z C for diagonals; Shift plus a cardinal key for two squares; Space stops only after one square. You may stop above an unoccupied tree. Owls in trees, climbed Squirrels and concealed Snakes are protected.');
   }
   $('#observations').textContent = 'Visible: ' + (details.join('; ') || 'no food or animals') + '. Exit lies ' + exitHint(state) + '.';
   redrawBoard();
@@ -381,7 +380,7 @@ function updateGeneration(): void {
   $<HTMLButtonElement>('[data-action="retry-generation"]').hidden = !trails.error || saveConflict;
 }
 function render(): void {
-  if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;flightInspect=false;selectedFlight=null;}
+  if(screen!=='run'||state?.status!=='playing'){boundSelected=false;distractSelected=false;selectedFlight=null;}
   if (screen === 'generating') renderGenerating();
   else if (screen === 'choose') renderChoice();
   else if (screen === 'title' || !state) renderTitle();
@@ -394,7 +393,7 @@ function perform(action: Action): void {
   if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
-  state = result.state;boundSelected=false;distractSelected=false;flightInspect=false;selectedFlight=null;
+  state = result.state;boundSelected=false;distractSelected=false;selectedFlight=null;
   if (document.hidden || state.status === 'caught' || previous.status !== 'playing') stopSounds();
   else sounds.play(soundForAction(previous, state, action));
   persist(); // Schedule sound before synchronous storage and drawing can hold up the input handler.
@@ -434,8 +433,15 @@ function toggleDistract():void {
   if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!abilityTargets(state).length)return;
   distractSelected=!distractSelected;updatePlaying();
 }
+function cancelFlightPreview():void{if(selectedFlight){selectedFlight=null;if(screen==='run'&&state?.status==='playing')updatePlaying();}}
 function flightInput(dx:number,dy:number):void{
-  if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!flightChoices(state).some(p=>p.dx===dx&&p.dy===dy))return;
+  if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]'))return;
+  const valid=flightChoices(state).some(p=>p.dx===dx&&p.dy===dy);
+  if(flightInspect&&selectedFlight){
+    const confirm=valid&&selectedFlight.dx===dx&&selectedFlight.dy===dy;selectedFlight=null;
+    if(confirm)perform({type:'fly',dx,dy});else updatePlaying();return;
+  }
+  if(!valid)return;
   if(flightInspect){selectedFlight={dx,dy};updatePlaying();}else perform({type:'fly',dx,dy});
 }
 function directionInput(dx: number, dy: number,fast=false): void {
@@ -481,8 +487,11 @@ app.addEventListener('click', event => {
     const target = strikeTargets(state)[0];
     if (target) perform({ type: action, dx: target.x - state.mouse.x, dy: target.y - state.mouse.y });
   }
-  else if(action==='flight-preview'){flightInspect=!flightInspect;selectedFlight=null;updatePlaying();}
-  else if(action==='fly-selected'&&selectedFlight)perform({type:'fly',...selectedFlight});
+  else if(action==='flight-preview'){
+    flightInspect=!flightInspect;selectedFlight=null;
+    try{storage.setItem('out-for-berries:falcon-preview:v1',flightInspect?'on':'off');}catch{/* Optional preference. */}
+    updatePlaying();
+  }
   else if(action==='fly-target'&&event.detail===0)flightInput(Number(button.dataset.dx),Number(button.dataset.dy));
   else if(action==='distract-toggle')toggleDistract();
   else if(action==='distract-target'&&event.detail===0){
@@ -514,7 +523,7 @@ document.addEventListener('keydown', event => {
   if ((isSquirrel(state)||isRaccoon(state)) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
   if(state.species==='hedgehog'&&event.key.toLowerCase()==='c'){event.preventDefault();if(!event.repeat)perform({type:playerCurled(state)?'unroll':'curl'});return;}
   if ((isFox(state)||state.species==='badger'||state.species==='moose') && event.key.toLowerCase()==='f') { event.preventDefault(); if (!event.repeat) toggleDistract(); return; }
-  if(event.key==='Escape'&&flightInspect){event.preventDefault();flightInspect=false;selectedFlight=null;updatePlaying();return;}
+  if(event.key==='Escape'&&selectedFlight){event.preventDefault();cancelFlightPreview();return;}
   if(event.key==='Enter'&&selectedFlight&&!(event.target instanceof HTMLButtonElement)){event.preventDefault();if(!event.repeat)perform({type:'fly',...selectedFlight});return;}
   if(event.key==='Escape'&&distractSelected){event.preventDefault();distractSelected=false;updatePlaying();return;}
   if(event.key==='Escape'&&boundSelected){event.preventDefault();boundSelected=false;updatePlaying();return;}
@@ -530,6 +539,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? isFalcon(state)&&canStop(state)?'stop':'wait' : 'hide' });
   }
 });
+document.addEventListener('pointerdown',event=>{if(!(event.target as Element).closest('.map-stage'))cancelFlightPreview();});
 app.addEventListener('pointerdown', event => {
   mapClickPending = false; // A fresh press may deliberately activate the newly shown controls.
   if (!document.hidden) prepareSounds();
@@ -561,7 +571,7 @@ app.addEventListener('pointerup', event => {
     const rect = $<HTMLCanvasElement>('#board').getBoundingClientRect();
     const p = boardPoint(view, ended.point.x - rect.left, ended.point.y - rect.top);
     const ability=p&&automaticAbility(state)&&abilityTargets(state).find(a=>a.x===p.x&&a.y===p.y);
-    if(isFalcon(state)){if(p)flightInput(p.x-state.mouse.x,p.y-state.mouse.y);return;}
+    if(isFalcon(state)){if(p)flightInput(p.x-state.mouse.x,p.y-state.mouse.y);else cancelFlightPreview();return;}
     if(ability)perform({type:targetAction(state),id:ability.id,actor:ability.actor});
     else if(p&&state.species==='wolf'&&wolfPath(state,Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y))?.some(q=>q.x===p.x&&q.y===p.y))directionInput(Math.sign(p.x-state.mouse.x),Math.sign(p.y-state.mouse.y));
     else if(p&&jumpPath(state,p.x-state.mouse.x,p.y-state.mouse.y))perform({type:isDeer(state)?'vault':'bound',dx:p.x-state.mouse.x,dy:p.y-state.mouse.y});

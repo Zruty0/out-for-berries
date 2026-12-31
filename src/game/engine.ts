@@ -58,6 +58,9 @@ export interface SnakePlan {
   spotting: boolean;
 }
 export interface PreyPlan {
+  falconWatch?:Point|null;
+  fleeing?:boolean;
+  observing?:boolean;
   ambush?: AmbushPlan;
   curl?:boolean;
   id: string; kind: 'beetle' | Prey['kind']; vaultRest?:number; boundRest?:boolean; path?: Point[]; climbed?: boolean; from: Point; to: Point | null; seesPlayer: boolean; resting: boolean;
@@ -592,6 +595,8 @@ function movePrey(state: GameState, plans: PreyPlan[]): void {
       if (same(to,state.mouse) || [...state.snakes,...state.competitors??[]].some(predator=>same(predator,to)) || animals.some(other=>other.id!==plan.id && same(other,to))) break;
       faceMovement(prey,prey,to); prey.x=to.x; prey.y=to.y; moves=true;
     }
+    const owl=state.prey?.find(p=>p.id===plan.id&&p.kind==='owl');
+    if(owl&&plan.falconWatch!==undefined){if(plan.falconWatch)owl.falconWatch={...plan.falconWatch};else delete owl.falconWatch;}
     const rabbit=state.prey?.find(p=>p.id===plan.id&&p.kind==='rabbit');
     if(rabbit)rabbit.boundRest=!!plan.boundRest;
     const deer=state.prey?.find(p=>p.id===plan.id&&p.kind==='deer');if(deer)deer.vaultRest=plan.vaultRest??0;

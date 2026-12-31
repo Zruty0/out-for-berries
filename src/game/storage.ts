@@ -80,6 +80,7 @@ export function decodeSave(raw: string): GameState | null {
     if (v.heard !== undefined && (v.species !== 'fox' || !Array.isArray(v.heard) || v.heard.length>(level.prey??[]).length || !v.heard.every(p=>point(p,level)) || v.status !== 'playing')) return null;
     if (v.prey !== undefined && (!Array.isArray(v.prey) || v.prey.length > (level.prey ?? []).length || !v.prey.every(p => object(p) && (p.kind==='owl'?flightPoint(p,level):point(p, level)) && facing(p.facing) && (level.prey ?? []).some(initial => initial.id === p.id && initial.kind === p.kind) && tileAt(level, p as unknown as Point) !== 'exit'))) return null;
     if (Array.isArray(v.prey) && !v.prey.every(p => {
+      if(p.falconWatch!==undefined&&(v.species!=='falcon'||p.kind!=='owl'||!flightPoint(p.falconWatch,level)||!integer(v.turn)||v.turn===0))return false;
       if(!validAmbush(p,p.kind==='snake'&&['owl','fox','raccoon','bobcat','falcon'].includes(String(v.species)),level,v.turn))return false;
       if(p.kind==='deer' ? !integer(p.vaultRest,3)||(v.turn===0&&p.vaultRest!==0) : p.vaultRest!==undefined)return false;
       if(p.kind==='rabbit' ? typeof p.boundRest!=='boolean'||(v.turn===0&&p.boundRest) : p.boundRest!==undefined)return false;
@@ -92,7 +93,6 @@ export function decodeSave(raw: string): GameState | null {
     })) return null;
     if (!['playing', 'caught', 'between', 'won', 'home-hungry'].includes(String(v.status))) return null;
     if (!(v.species === 'owl'||v.species==='falcon' ? flightPoint(v.mouse,level) : point(v.mouse, level)||v.species==='bobcat'&&object(v.mouse)&&integer(v.mouse.x,level.width-1)&&integer(v.mouse.y,level.height-1)&&interiorRock(level,v.mouse as unknown as Point)) || typeof v.hidden !== 'boolean' || !integer(v.turn) || !integer(v.retries) || !integer(v.levelScore, foodValue(level))) return null;
-    if(v.species==='falcon'&&v.status!=='caught'&&tileAt(level,v.mouse as Point)==='tree')return null;
     if (!tally(v.tally, level) || tallyScore(v.tally,level) !== v.levelScore) return null;
     if (typeof v.message !== 'string' || v.message.length > 400) return null;
     if (!Array.isArray(v.food) || v.food.length > level.food.length || !v.food.every(f => object(f) && level.food.some(initial => initial.id === f.id && initial.kind === f.kind && (level.competitors ? point(f,level) : same(initial, f as unknown as Point))))) return null;

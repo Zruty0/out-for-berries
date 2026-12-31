@@ -15,6 +15,7 @@ export interface AnimalEffects {
   curlUntil?: number; curlReadyTurn?: number; captureAfter?: number;
 }
 export interface Prey extends FacingPoint, Ambusher, AnimalEffects {
+  falconWatch?: Point;
   id: string; kind: 'mouse' | 'lizard' | 'squirrel' | 'snake' | 'rabbit' | 'hedgehog' | 'deer' | 'moose' | 'fox' | 'bobcat' | 'raccoon' | 'owl';
   vaultRest?: number;
   boundRest?: boolean;

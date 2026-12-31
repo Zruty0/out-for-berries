@@ -30,14 +30,19 @@ export function planHuntingPrey(state:GameState,level:Level,sight:Sight,predator
       plans.push({id:p.id,kind:p.kind,from,to:null,path:[],seesPlayer,resting:true,...(p.kind==='rabbit'?{boundRest:pursuitRest&&!!p.boundRest}:p.kind==='deer'?{vaultRest:pursuitRest&&p.vaultRest===3?3:Math.max(0,(p.vaultRest??0)-1)}:{})});continue;
     }
     if(p.kind==='owl'){
+      // Compare Falcon positions at the SAME Owl location: the Owl's own flight is not an approach.
+      const range2=(q:Point)=>(q.x-p.x)**2+(q.y-p.y)**2;
+      const watching=state.species==='falcon',change=seesPlayer&&p.falconWatch?range2(state.mouse)-range2(p.falconWatch):0;
+      const threat=otherThreat??(watching?(seesPlayer&&change<0?state.mouse:undefined):fleeTarget);
+      const observing=watching&&seesPlayer&&!threat&&change===0;
       const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));
       const options=neighbors(p).filter(q=>owlPassable(level,q)&&!blocked.has(key(q)));
-      if((npcTurn(state)+1)%4!==0&&!(fleeTarget&&tileAt(level,p)==='tree')){
-        if(fleeTarget)options.sort((a,b)=>Number(tileAt(level,b)==='tree')-Number(tileAt(level,a)==='tree')||distance(b,fleeTarget)-distance(a,fleeTarget));
-        const to=fleeTarget?options[0]:options[(npcTurn(state)+i)%options.length];
-        if(to&&(!fleeTarget||tileAt(level,to)==='tree'||distance(to,fleeTarget)>distance(p,fleeTarget)))path.push(to);
+      if(!observing&&(npcTurn(state)+1)%4!==0&&!(threat&&tileAt(level,p)==='tree')){
+        if(threat)options.sort((a,b)=>Number(tileAt(level,b)==='tree')-Number(tileAt(level,a)==='tree')||distance(b,threat)-distance(a,threat));
+        const to=threat?options[0]:options[(npcTurn(state)+i)%options.length];
+        if(to&&(!threat||tileAt(level,to)==='tree'||distance(to,threat)>distance(p,threat)))path.push(to);
       }
-      plans.push({id:p.id,kind:p.kind,from,to:path[0]??null,path,seesPlayer,resting:!path.length});if(path.length)Object.assign(p,path[0]);continue;
+      plans.push({id:p.id,kind:p.kind,from,to:path[0]??null,path,seesPlayer,resting:!path.length,...(watching?{falconWatch:seesPlayer?{...state.mouse}:null,fleeing:!!threat,observing}:{})});if(path.length)Object.assign(p,path[0]);continue;
     }
     if(p.kind==='deer'){
       const blocked=new Set([...animals.filter(q=>q.id!==p.id),...state.snakes,...state.competitors??[],...predators.flatMap(q=>q.to?[q.to]:[]),...level.exits,state.mouse].map(key));

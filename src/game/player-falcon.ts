@@ -7,7 +7,7 @@ import type { GameState,Level,Point,Prey } from './types';
 export const FALCON_FOODS=['mouse','squirrel','rabbit','snake','owl'] as const;
 export interface PlayerFlight extends Point { dx:number;dy:number;path:Point[];heading:Point;captures:string[];arc:Point[] }
 export const falconAir=(level:Level,p:Point)=>owlPassable(level,p)||tileAt(level,p)==='exit';
-export const falconLanding=(level:Level,p:Point)=>falconAir(level,p)&&tileAt(level,p)!=='tree';
+export const falconLanding=falconAir; // A resting player Falcon hovers above an unoccupied tree.
 export const falconEdible=(state:GameState,level:Level,p:Prey)=>FALCON_FOODS.some(k=>k===p.kind)&&!p.ambush&&!captureProtected(p,state.turn)&&!falconSheltered(level,{...p,species:p.kind});
 export const canStop=(state:GameState)=>state.species==='falcon'&&state.status==='playing'&&state.flight?.steps===1;
 const route=(from:Point,steps:readonly Point[])=>{let at=from;return steps.map(d=>at={x:at.x+d.x,y:at.y+d.y});};
@@ -34,7 +34,7 @@ export function resolvePlayerFlight(state:GameState,level:Level,flight:PlayerFli
   if(same(p,flight.path.at(-1)!)&&prey&&!falconEdible(state,level,prey))break;
   actual.push(p);if(hunter)break;
  }
- while(actual.length&&!falconLanding(level,actual.at(-1)!)&&!state.snakes.some(a=>same(a,actual.at(-1)!)))actual.pop();
+ while(actual.length&&(!falconLanding(level,actual.at(-1)!)||state.prey?.some(p=>same(p,actual.at(-1)!)&&!falconEdible(state,level,p)))&&!state.snakes.some(a=>same(a,actual.at(-1)!)))actual.pop();
  if(!actual.length){state.message='The flight is blocked. Your heading is unchanged.';return [];}
  let previous=state.mouse,heading=flight.heading;
  for(const p of actual){heading={x:p.x-previous.x,y:p.y-previous.y};if(p.x!==previous.x)state.facing=p.x<previous.x?'left':'right';previous=p;}

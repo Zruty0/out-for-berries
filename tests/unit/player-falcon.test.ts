@@ -39,9 +39,12 @@ describe('playable Falcon momentum',()=>{
   const slow=engine.act(next,{type:'fly',dx:1,dy:0}).state,stopped=engine.act(slow,{type:'stop'}).state;
   expect(stopped.flight).toEqual({heading:null,steps:0});expect(stopped.turn).toBe(5);expect(engine.act(stopped,{type:'fly',dx:-1,dy:0}).accepted).toBe(true);
  });
- it('crosses trees but never lands on them, flies over/onto interior rock, and cannot cross boundary rock',()=>{
+ it('lands and stops above empty trees, flies over/onto interior rock, and cannot cross boundary rock',()=>{
   const {engine,level,state}=fixture();moving(state);level.tiles[8][9]='tree';level.tiles[8][10]='rock';
-  expect(engine.flightChoices(state).some(p=>p.dx===1&&p.dy===0)).toBe(false);const next=engine.act(state,{type:'fly',dx:2,dy:0});expect(next.accepted).toBe(true);expect(next.state.mouse).toEqual({x:10,y:8});
+  expect(engine.flightChoices(state).some(p=>p.dx===1&&p.dy===0)).toBe(true);
+  const perched=engine.act(state,{type:'fly',dx:1,dy:0}).state,stopped=engine.act(perched,{type:'stop'}).state;
+  expect(stopped.mouse).toEqual({x:9,y:8});expect(stopped.flight).toEqual({heading:null,steps:0});
+  const next=engine.act(state,{type:'fly',dx:2,dy:0});expect(next.accepted).toBe(true);expect(next.state.mouse).toEqual({x:10,y:8});
   state.mouse={x:18,y:8};expect(engine.flightChoices(state).some(p=>p.dx>0)).toBe(false);
  });
  it('filters a two-cell boundary dead end and collision holding preserves two-step momentum',()=>{
@@ -66,6 +69,7 @@ describe('committed Falcon capture and refuge',()=>{
  });
  for(const kind of ['owl','squirrel'] as const)it('protects '+kind+' tree refuge, including crossing it',()=>{
   const {engine,state,level}=fixture([{...prey('safe',9,8,kind),...(kind==='squirrel'?{climbed:true}:{})},prey('meal',10,8)]);moving(state);level.tiles[8][9]='tree';
+  expect(engine.act(state,{type:'fly',dx:1,dy:0}).accepted).toBe(false);
   const next=engine.act(state,{type:'fly',dx:2,dy:0}).state;expect(next.tally.mouse).toBe(1);expect(next.tally[kind]??0).toBe(0);expect(next.prey!.some(p=>p.id==='safe')).toBe(true);
  });
  it('collects an exposed Owl and grounded Squirrel using existing prey prices',()=>{

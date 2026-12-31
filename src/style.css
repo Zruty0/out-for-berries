@@ -73,6 +73,7 @@ p { line-height: 1.6; }
 .map-step { position: absolute; pointer-events: auto; touch-action: none; min-height: 0; padding: 0; background: transparent; border: 0; border-radius: 4px; }
 .map-step:hover, .map-step:active { background: transparent; transform: none; }
 .map-step:focus-visible { outline-offset: -3px; outline-color: #c0ddf5; }
+.map-step.flight-target:focus-visible { outline-color: #f2efd1; }
 .map-step.pounce-target:focus-visible, .map-step.distract-target:focus-visible { outline-color: #dbe799; }
 .trail-message { padding: 9px 4px 5px; min-height: 74px; display: flex; flex-direction: column; justify-content: center; }
 .trail-message p { font-size: 12px; line-height: 1.4; margin: 0 0 5px; }
