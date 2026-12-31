@@ -70,9 +70,9 @@ const emptyTally = (): Tally => ({ berry: 0, seed: 0, beetle: 0 });
 const legacyWolf=!!(replay.historicalApex||replay.historicalPlaytest);
 const npcPaused=(s:GameState)=>!legacyWolf&&s.species==='wolf'&&(hungerLabel(s)==='Hungry'?s.turn%2===1:(s.turn+1)%6===0);
 
-/** Supercover LOS, with only the immediate two-tree diagonal exception. */
+/** Supercover LOS, with only the immediate tree-corner diagonal exception. */
 function lineOfSight(level: Level, from: Point, to: Point, throughRocks=false): boolean {
-  if(!replay.historicalApex&&!replay.historicalNpcSnakes&&treeCornerPeek(level,from,to))return true;
+  if(!replay.historicalApex&&!replay.historicalNpcSnakes&&treeCornerPeek(level,from,to,!replay.historicalPlaytest))return true;
   const opaque=(p:Point)=>tileAt(level,p)==='tree'||!throughRocks&&tileAt(level,p)==='rock';
   let x = from.x, y = from.y;
   const dx = to.x - from.x, dy = to.y - from.y;

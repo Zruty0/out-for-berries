@@ -28,9 +28,9 @@ it('only newly exposed immediate tree corners migrate old fog; arbitrary missing
  let found=false;
  for(const animal of species){const s=newGame(animal,{version:13,difficulty:1,seeds:[835111,835222,835333]}),l=levelOf(s);
  const occupied=new Set([...s.food,...s.prey??[],...s.beetles,...s.snakes,...s.competitors??[]].map(key));
- const site=l.tiles.flatMap((row,y)=>row.map((t,x)=>({t,x,y}))).find(p=>p.t!=='rock'&&p.t!=='exit'&&!occupied.has(key(p))&&[-1,1].some(dx=>[-1,1].some(dy=>treeCornerPeek(l,p,{x:p.x+dx,y:p.y+dy}))));
+ const site=l.tiles.flatMap((row,y)=>row.map((t,x)=>({t,x,y}))).find(p=>p.t!=='rock'&&p.t!=='exit'&&!occupied.has(key(p))&&[-1,1].some(dx=>[-1,1].some(dy=>treeCornerPeek(l,p,{x:p.x+dx,y:p.y+dy},false))));
  if(!site)continue;s.mouse={x:site.x,y:site.y};s.seen=[...new Set([...s.seen,...visibleTiles(s)])].sort();
- const peeks=[...visibleTiles(s)].filter(k=>{const [x,y]=k.split(',').map(Number);return treeCornerPeek(l,s.mouse,{x,y});});
+ const peeks=[...visibleTiles(s)].filter(k=>{const [x,y]=k.split(',').map(Number);return treeCornerPeek(l,s.mouse,{x,y},false);});
  if(!peeks.length)continue;found=true;const old=structuredClone(s);old.seen=old.seen.filter(k=>!peeks.includes(k));expect(decodeSave(JSON.stringify(old))).toEqual(s);
  old.seen=old.seen.filter(k=>k!==key(old.mouse));expect(decodeSave(JSON.stringify(old))).toBeNull();
  const modern=newGame(animal,{version:14,difficulty:1,seeds:[835111,835222,835333]});modern.mouse={...s.mouse};modern.seen=[...new Set([...modern.seen,...visibleTiles(modern)])].sort();

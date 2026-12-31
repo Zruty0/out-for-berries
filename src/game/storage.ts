@@ -142,11 +142,12 @@ export function decodeSave(raw: string): GameState | null {
     // Retired Listen markers must not survive the ability migration.
     delete state.heard;
     const newlyVisible=[...visibleTiles(state)].filter(k=>!state.seen.includes(k));
-    // Old Mouse saves could not see through squeeze corners; reveal only these new peeks on load.
+    // Repair only newly visible corner peeks/adjacent Snakes, never arbitrary missing fog.
     if(newlyVisible.some(k=>{
       const [x,y]=k.split(',').map(Number);
       const adjacentSnake=(state.species??'mouse')==='mouse'&&state.snakes.some(p=>npcKind(state,level,p.id)==='snake'&&key(p)===k&&Math.max(Math.abs(p.x-state.mouse.x),Math.abs(p.y-state.mouse.y))<=1);
-      return !squeezePeek(state,{x,y})&&!adjacentSnake&&!((state.trip?.version??0)<=13&&treeCornerPeek(level,state.mouse,{x,y}));
+      const treePeek=treeCornerPeek(level,state.mouse,{x,y})&&((state.trip?.version??0)<=13||!treeCornerPeek(level,state.mouse,{x,y},false));
+      return !squeezePeek(state,{x,y})&&!adjacentSnake&&!treePeek;
     }))return null;
     if(newlyVisible.length)state.seen=[...state.seen,...newlyVisible].sort();
     // Preserve an old Fox trip while removing its obsolete Hide state, without spending a turn.

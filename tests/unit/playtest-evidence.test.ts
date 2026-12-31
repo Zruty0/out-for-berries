@@ -1,7 +1,8 @@
 import { expect,it } from 'vitest';
 import routes from '../../calibration/playtest-v14/hungry-start-75.json';
 import firstCandidate from '../../calibration/playtest-v14/candidate-3-4.json';
-import { createEngine,key } from '../../src/game/engine';
+import { createEngine,key,visibleTiles as currentVisibleTiles,levelOf } from '../../src/game/engine';
+import { treeCornerPeek } from '../../src/game/geometry';
 // Immutable v14 witnesses retain their original movement/cadence, not current gameplay.
 const {act,newGame,wolfPath,visibleTiles}=createEngine(undefined,{historicalPlaytest:true});
 import { decodeSave } from '../../src/game/storage';
@@ -21,7 +22,9 @@ for(const proof of routes.results)it('v14 fixed '+proof.species+' level '+proof.
   if(s.species==='wolf'&&action.type==='move'){const visible=visibleTiles(s);expect(wolfPath(s,action.dx,action.dy)!.every(p=>visible.has(key(p)))).toBe(true);}
   const before=s,next=act(s,action);expect(next.accepted).toBe(true);s=next.state;
   if(action.type!=='continue'&&s.levelScore>before.levelScore)refills++;min=Math.min(min,s.hunger!.reserve);
-  expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const added=[...currentVisibleTiles(s)].filter(k=>!s.seen.includes(k));
+  for(const k of added){const [x,y]=k.split(',').map(Number);expect(treeCornerPeek(levelOf(s),s.mouse,{x,y})).toBe(true);expect(treeCornerPeek(levelOf(s),s.mouse,{x,y},false)).toBe(false);}
+  expect(decodeSave(JSON.stringify(s))).toEqual({...s,seen:[...new Set([...s.seen,...added])].sort()});
   if(action.type==='continue'){expect(s.hunger!.entry).toBe(before.hunger!.reserve);expect(act({...s,status:'caught'},{type:'retry'}).state.hunger).toEqual({...s.hunger,expense:0,overflow:0,reserve:s.hunger!.entry});}
  }
  expect(s.status).toBe(proof.ending);expect(s.hunger!.reserve).toBe(proof.reserve);expect(settlement(s)).toEqual(proof.score);
