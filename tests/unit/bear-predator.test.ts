@@ -40,7 +40,7 @@ for(const species of ['rabbit','deer','moose'] as const)for(const difficulty of 
 });
 for(const species of ['mouse','snake','squirrel','fox','owl','raccoon','bobcat','hedgehog','badger','wolf','bear','falcon'] as Species[])it(species+' v18 delegates exact v17 generation',()=>expect(generateBearTrip(species,3,seeds)).toEqual(generateFalconTrip(species,3,seeds)));
 for(const species of ['rabbit','deer','moose'] as const)it(species+' bounded preparation certifies actual v18 danger, saves and reloads',()=>{
- const trip=prepareTrip({species,difficulty:3,baseSeed:835111,exclude:[]});expect(trip.version).toBe(18);
+ const trip=prepareTrip({species,difficulty:3,baseSeed:835111,exclude:[]});expect(trip.version).toBe(19);
  const maps=generateBearTrip(species,3,trip.seeds);expect(certifyTrip(maps,trip).status).toBe('survived');
  const state=newGame(species,trip),loaded=decodeSave(JSON.stringify(state));expect(loaded).toEqual(state);
  expect(planSnakes(loaded!)).toEqual(planSnakes(state));expect(act(loaded!,{type:'wait'})).toEqual(act(state,{type:'wait'}));

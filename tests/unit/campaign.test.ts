@@ -142,7 +142,7 @@ describe('on-demand direct trip worker boundary',()=>{
   it('validates requests and skips excluded seeds using viability only',()=>{
     expect(()=>prepareTrip({species:'mouse',difficulty:99,baseSeed:1,exclude:[]})).toThrow();
     const result=prepareTrip({species:'snake',difficulty:2,baseSeed:1,exclude:[1]});
-    expect(result.version).toBe(18); expect(result.seeds).not.toContain(1);
+    expect(result.version).toBe(19); expect(result.seeds).not.toContain(1);
     expect(certifyTrip(generateEncounterTrip('snake',2,result.seeds),result).status).toBe('survived');
   });
 });

@@ -2,6 +2,7 @@ import type { Store } from './game/storage';
 import type { Species } from './game/types';
 import type { DirectReply, DirectRequest } from './game/prepare-trip';
 import { MAX_TRIP_LEVEL } from './game/generated';
+import {FALCON_ENERGY_VERSION} from './game/falcon-energy';
 
 import { DATA_PREFIX } from './game/progress-epoch';
 export const DIRECT_HISTORY_KEY = DATA_PREFIX+'direct-history:v2';
@@ -62,7 +63,7 @@ export class FreshTrips {
     history[id] = [...used, ...seeds]; this.save();
     return seeds;
   }
-  start(species: Species, difficulty: number, baseSeed?:number): void {
+  start(species: Species, difficulty: number, baseSeed?:number,pinnedSeeds?:number[]): void {
     this.stop(); this.error = ''; this.deterministic=baseSeed!==undefined;
     if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > MAX_TRIP_LEVEL) {
       this.error = 'This level is unavailable.'; this.onchange(); return;
@@ -82,13 +83,15 @@ export class FreshTrips {
         if (data?.type === 'error') { fail(data.message); return; }
         if (data?.type !== 'ready' || !Array.isArray(data.seeds) || data.seeds.length !== 3
           || !data.seeds.every(uint) || new Set(data.seeds).size !== 3
+          || species==='falcon'&&data.profile!==FALCON_ENERGY_VERSION
+          || pinnedSeeds&&JSON.stringify(data.seeds)!==JSON.stringify(pinnedSeeds)
           || !this.deterministic && data.seeds.some(seed => (this.history()[id] ?? []).includes(seed))) {
           fail('Fresh trails could not be verified. Try again.'); return;
         }
         this.stop(); this.ready = { id, seeds: [...data.seeds] }; this.onchange();
       };
       this.timer = setTimeout(() => fail('Preparing this trip took too long. Try again.'), 30000);
-      worker.postMessage({ species, difficulty, baseSeed: baseSeed ?? crypto.getRandomValues(new Uint32Array(1))[0], exclude: [...used] });
+      worker.postMessage({ species, difficulty, baseSeed: baseSeed ?? crypto.getRandomValues(new Uint32Array(1))[0], exclude: [...used],...(pinnedSeeds?{pinnedSeeds:[...pinnedSeeds]}:{}) });
     } catch { fail('This browser could not start trail generation. Try again.'); }
   }
 }

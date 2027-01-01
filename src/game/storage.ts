@@ -1,6 +1,7 @@
 import { DATA_PREFIX } from './progress-epoch';
 import { treeCornerPeek } from './geometry';
 import { validHunger } from './hunger';
+import {validFalconEnergy} from './falcon-energy';
 import { actor, curled } from './thicket-effects';
 import { validEffects } from './thicket-effects';
 import { validEncounterState } from './encounter-storage';
@@ -119,7 +120,7 @@ export function decodeSave(raw: string): GameState | null {
     const state = v as unknown as GameState;
     if(state.npcTurn!==undefined&&(state.species!=='wolf'||!integer(state.npcTurn,state.turn)))return null;
     if(state.species==='wolf'&&(state.trip?.version??0)>=15&&(state.npcTurn===undefined||state.npcTurn<Math.ceil(state.turn/2)||state.npcTurn>state.turn-Math.floor(state.turn/6)))return null;
-    if(!validHunger(state)||!validEffects(state)||!validEncounterState(state,level))return null;
+    if(!validHunger(state)||!validFalconEnergy(state,levels)||!validEffects(state)||!validEncounterState(state,level))return null;
     if(state.dazed){const target=actor(state,state.dazed.id,state.dazed.actor);if(!target||!visibleAnimal(state,target)||squareDistance(target,state.mouse)>3)return null;}
     if (state.preyReturns !== undefined && (!['owl','fox','raccoon','bobcat'].includes(state.species??'') || !Array.isArray(state.preyReturns)
       || state.preyReturns.length > (level.prey ?? []).length || !state.preyReturns.every(p => object(p)

@@ -21,6 +21,7 @@ import { LEVELS } from './levels';
 import { SNAKE_LEVELS } from './snake-levels';
 import type { Action, Facing, GameState, GeneratedTrip, Level, Point, PredatorKind, Prey, Receipt, Snake, Species, Tally, Transition } from './types';
 import { generatedLevels, CURRENT_TRIP_VERSION } from './generated';
+import {usesFalconEnergy,falconEnergyRemaining,exhaustFalcon} from './falcon-energy';
 import { settlement } from './scoring';
 import { foodPoints, VALUES, FOOD_KINDS } from './food';
 import { treeCornerPeek, squareDistance, key, same, distance, tileAt, passable, neighbors } from './geometry';
@@ -716,6 +717,7 @@ function act(original: GameState, action: Action): Transition {
   const charge=action.type==='charge'?chargeTargets(original).find(p=>p.id===action.id&&p.actor===action.actor):undefined;
   if(action.type==='charge'&&!charge)return {state:original,accepted:false};
   const level = levelOf(original);
+  if(usesFalconEnergy(original)&&falconEnergyRemaining(original,level)<=0)return {state:original,accepted:false};
   const flight=action.type==='fly'?flightChoices(original).find(p=>p.dx===action.dx&&p.dy===action.dy):undefined;
   if(action.type==='fly'&&!flight||action.type==='stop'&&!canStop(original))return {state:original,accepted:false};
   if(isFalcon(original)&&action.type==='wait'&&original.flight!.steps>0&&flightChoices(original).length)return {state:original,accepted:false};
@@ -812,6 +814,8 @@ function act(original: GameState, action: Action): Transition {
     if(state.status==='won'&&state.species==='wolf'&&!replay.historicalApex&&!replay.historicalPlaytest&&!completionStar(state,levelsFor(state.species,state.trip)))state.status='home-hungry';
     state.message=state.status==='home-hungry'?'Home, but still hungry. No victory this time.':state.status==='won'?'Home. They heard you coming.':'One trail behind you. A little closer to home.';
   }
+  // A final-unit exit has already settled; otherwise exhaustion precedes NPC resolution.
+  exhaustFalcon(state,level);
   if (state.status === 'playing') {
     if(npcOpportunity)moveSnakes(state, plans, seenPredators);
     if (state.status === 'playing') {

@@ -1,0 +1,1119 @@
+{
+  "sample": "check",
+  "description": "Fixed seeds; visible greedy exploration for area/4 turns then exit; omniscient efficient cleanup; visible slow cleanup with two accepted Stop/Wait actions after each capture, bounded by 2*area (max4000), then exit. Bounded heuristic observations, not human balance.",
+  "rows": [
+    {
+      "difficulty": 1,
+      "seed": "falcon-v17-1-921431",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 10,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 38,
+        "forageMeals": 10,
+        "totalTurns": 46,
+        "status": "between",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 49,
+        "forageMeals": 10,
+        "totalTurns": 60,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 83,
+        "forageMeals": 10,
+        "totalTurns": 92,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 8
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 8
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        }
+      ]
+    },
+    {
+      "difficulty": 2,
+      "seed": "falcon-v17-2-921542",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 10,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 47,
+        "forageMeals": 10,
+        "totalTurns": 54,
+        "status": "between",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 29,
+        "forageMeals": 10,
+        "totalTurns": 36,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 67,
+        "forageMeals": 10,
+        "totalTurns": 73,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 9
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        }
+      ]
+    },
+    {
+      "difficulty": 3,
+      "seed": "falcon-v17-3-921653",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 10,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 55,
+        "forageMeals": 9,
+        "totalTurns": 62,
+        "status": "won",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 38,
+        "forageMeals": 10,
+        "totalTurns": 46,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 74,
+        "forageMeals": 9,
+        "totalTurns": 75,
+        "status": "won",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 9
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 9
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 9
+        }
+      ]
+    },
+    {
+      "difficulty": 2,
+      "seed": "falcon-v17-2-921431",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 10,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 28,
+        "forageMeals": 10,
+        "totalTurns": 34,
+        "status": "between",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 33,
+        "forageMeals": 10,
+        "totalTurns": 36,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 49,
+        "forageMeals": 10,
+        "totalTurns": 57,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        }
+      ]
+    },
+    {
+      "difficulty": 3,
+      "seed": "falcon-v17-3-921542",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 10,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 35,
+        "forageMeals": 10,
+        "totalTurns": 40,
+        "status": "between",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 28,
+        "forageMeals": 10,
+        "totalTurns": 34,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 103,
+        "forageMeals": 10,
+        "totalTurns": 110,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 9
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 9
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 9
+        }
+      ]
+    },
+    {
+      "difficulty": 4,
+      "seed": "falcon-v17-4-921653",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 11,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 51,
+        "forageMeals": 10,
+        "totalTurns": 61,
+        "status": "won",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 28,
+        "forageMeals": 10,
+        "totalTurns": 40,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 73,
+        "forageMeals": 10,
+        "totalTurns": 77,
+        "status": "won",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 8
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 10
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        }
+      ]
+    },
+    {
+      "difficulty": 5,
+      "seed": "falcon-v17-5-921431",
+      "area": 217,
+      "minimum": 10,
+      "capacity": 76,
+      "directTurns": 11,
+      "foods": 10,
+      "normal": {
+        "forageTurns": 39,
+        "forageMeals": 10,
+        "totalTurns": 48,
+        "status": "between",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 32,
+        "forageMeals": 10,
+        "totalTurns": 39,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 68,
+        "forageMeals": 10,
+        "totalTurns": 80,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 66,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 9
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 76,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 10
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 98,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 10
+        }
+      ]
+    },
+    {
+      "difficulty": 6,
+      "seed": "falcon-v17-6-921542",
+      "area": 281,
+      "minimum": 11,
+      "capacity": 99,
+      "directTurns": 11,
+      "foods": 13,
+      "normal": {
+        "forageTurns": 71,
+        "forageMeals": 12,
+        "totalTurns": 76,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 50,
+        "forageMeals": 13,
+        "totalTurns": 64,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 75,
+        "forageMeals": 13,
+        "totalTurns": 78,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 85,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 13
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 99,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 13
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 127,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 13
+        }
+      ]
+    },
+    {
+      "difficulty": 7,
+      "seed": "falcon-v17-7-921653",
+      "area": 281,
+      "minimum": 11,
+      "capacity": 99,
+      "directTurns": 11,
+      "foods": 13,
+      "normal": {
+        "forageTurns": 30,
+        "forageMeals": 8,
+        "totalTurns": 31,
+        "status": "won",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 36,
+        "forageMeals": 13,
+        "totalTurns": 47,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 41,
+        "forageMeals": 6,
+        "totalTurns": 42,
+        "status": "won",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 85,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 6
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 99,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 6
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 127,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 6
+        }
+      ]
+    },
+    {
+      "difficulty": 10,
+      "seed": "falcon-v17-10-921431",
+      "area": 281,
+      "minimum": 11,
+      "capacity": 99,
+      "directTurns": 11,
+      "foods": 13,
+      "normal": {
+        "forageTurns": 69,
+        "forageMeals": 13,
+        "totalTurns": 78,
+        "status": "between",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 37,
+        "forageMeals": 13,
+        "totalTurns": 47,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 32,
+        "forageMeals": 5,
+        "totalTurns": 33,
+        "status": "between",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 85,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 5
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 99,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 5
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 127,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 5
+        }
+      ]
+    },
+    {
+      "difficulty": 11,
+      "seed": "falcon-v17-11-921542",
+      "area": 353,
+      "minimum": 12,
+      "capacity": 124,
+      "directTurns": 12,
+      "foods": 15,
+      "normal": {
+        "forageTurns": 89,
+        "forageMeals": 12,
+        "totalTurns": 92,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 57,
+        "forageMeals": 15,
+        "totalTurns": 62,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 101,
+        "forageMeals": 13,
+        "totalTurns": 102,
+        "status": "between",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 106,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 13
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 124,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 13
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 159,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 13
+        }
+      ]
+    },
+    {
+      "difficulty": 12,
+      "seed": "falcon-v17-12-921653",
+      "area": 353,
+      "minimum": 12,
+      "capacity": 124,
+      "directTurns": 12,
+      "foods": 15,
+      "normal": {
+        "forageTurns": 89,
+        "forageMeals": 13,
+        "totalTurns": 104,
+        "status": "won",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 74,
+        "forageMeals": 15,
+        "totalTurns": 83,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 169,
+        "forageMeals": 15,
+        "totalTurns": 183,
+        "status": "won",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 106,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 13
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 124,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 14
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 159,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 14
+        }
+      ]
+    },
+    {
+      "difficulty": 25,
+      "seed": "falcon-v17-25-921431",
+      "area": 521,
+      "minimum": 14,
+      "capacity": 183,
+      "directTurns": 14,
+      "foods": 22,
+      "normal": {
+        "forageTurns": 131,
+        "forageMeals": 19,
+        "totalTurns": 134,
+        "status": "playing",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 92,
+        "forageMeals": 22,
+        "totalTurns": 106,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 255,
+        "forageMeals": 22,
+        "totalTurns": 258,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 157,
+          "normalFits": false,
+          "slowFits": false,
+          "mealsByBudget": 17
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 183,
+          "normalFits": false,
+          "slowFits": false,
+          "mealsByBudget": 17
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 235,
+          "normalFits": false,
+          "slowFits": false,
+          "mealsByBudget": 19
+        }
+      ]
+    },
+    {
+      "difficulty": 26,
+      "seed": "falcon-v17-26-921542",
+      "area": 617,
+      "minimum": 15,
+      "capacity": 216,
+      "directTurns": 15,
+      "foods": 26,
+      "normal": {
+        "forageTurns": 155,
+        "forageMeals": 25,
+        "totalTurns": 171,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 101,
+        "forageMeals": 25,
+        "totalTurns": 102,
+        "status": "between",
+        "fullClear": false
+      },
+      "slow": {
+        "forageTurns": 17,
+        "forageMeals": 1,
+        "totalTurns": 18,
+        "status": "between",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 186,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 1
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 216,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 1
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 278,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 1
+        }
+      ]
+    },
+    {
+      "difficulty": 27,
+      "seed": "falcon-v17-27-921653",
+      "area": 617,
+      "minimum": 15,
+      "capacity": 216,
+      "directTurns": 15,
+      "foods": 26,
+      "normal": {
+        "forageTurns": 147,
+        "forageMeals": 26,
+        "totalTurns": 152,
+        "status": "won",
+        "fullClear": true
+      },
+      "efficient": {
+        "forageTurns": 108,
+        "forageMeals": 26,
+        "totalTurns": 122,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 231,
+        "forageMeals": 26,
+        "totalTurns": 235,
+        "status": "won",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 186,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 22
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 216,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 25
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 278,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 26
+        }
+      ]
+    },
+    {
+      "difficulty": 50,
+      "seed": "falcon-v17-50-921431",
+      "area": 1081,
+      "minimum": 19,
+      "capacity": 379,
+      "directTurns": 19,
+      "foods": 43,
+      "normal": {
+        "forageTurns": 18,
+        "forageMeals": 0,
+        "totalTurns": 19,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 176,
+        "forageMeals": 43,
+        "totalTurns": 182,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 18,
+        "forageMeals": 0,
+        "totalTurns": 19,
+        "status": "between",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 325,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 0
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 379,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 0
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 487,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 0
+        }
+      ]
+    },
+    {
+      "difficulty": 51,
+      "seed": "falcon-v17-51-921542",
+      "area": 1217,
+      "minimum": 20,
+      "capacity": 426,
+      "directTurns": 20,
+      "foods": 49,
+      "normal": {
+        "forageTurns": 305,
+        "forageMeals": 48,
+        "totalTurns": 314,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 219,
+        "forageMeals": 49,
+        "totalTurns": 232,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 798,
+        "forageMeals": 49,
+        "totalTurns": 806,
+        "status": "between",
+        "fullClear": true
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 366,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 42
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 426,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 42
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 548,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 46
+        }
+      ]
+    },
+    {
+      "difficulty": 52,
+      "seed": "falcon-v17-52-921653",
+      "area": 1217,
+      "minimum": 20,
+      "capacity": 426,
+      "directTurns": 20,
+      "foods": 49,
+      "normal": {
+        "forageTurns": 223,
+        "forageMeals": 44,
+        "totalTurns": 224,
+        "status": "won",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 172,
+        "forageMeals": 49,
+        "totalTurns": 181,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 275,
+        "forageMeals": 31,
+        "totalTurns": 276,
+        "status": "won",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 366,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 31
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 426,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 31
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 548,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 31
+        }
+      ]
+    },
+    {
+      "difficulty": 98,
+      "seed": "falcon-v17-98-921431",
+      "area": 2801,
+      "minimum": 29,
+      "capacity": 981,
+      "directTurns": 29,
+      "foods": 108,
+      "normal": {
+        "forageTurns": 28,
+        "forageMeals": 0,
+        "totalTurns": 29,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 415,
+        "forageMeals": 108,
+        "totalTurns": 419,
+        "status": "playing",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 28,
+        "forageMeals": 0,
+        "totalTurns": 29,
+        "status": "between",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 841,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 0
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 981,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 0
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 1261,
+          "normalFits": true,
+          "slowFits": true,
+          "mealsByBudget": 0
+        }
+      ]
+    },
+    {
+      "difficulty": 99,
+      "seed": "falcon-v17-99-921542",
+      "area": 2801,
+      "minimum": 29,
+      "capacity": 981,
+      "directTurns": 29,
+      "foods": 108,
+      "normal": {
+        "forageTurns": 701,
+        "forageMeals": 97,
+        "totalTurns": 716,
+        "status": "between",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 454,
+        "forageMeals": 108,
+        "totalTurns": 466,
+        "status": "between",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 4000,
+        "forageMeals": 107,
+        "totalTurns": 4013,
+        "status": "between",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 841,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 83
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 981,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 92
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 1261,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 100
+        }
+      ]
+    },
+    {
+      "difficulty": 100,
+      "seed": "falcon-v17-100-921653",
+      "area": 2801,
+      "minimum": 29,
+      "capacity": 981,
+      "directTurns": 29,
+      "foods": 108,
+      "normal": {
+        "forageTurns": 420,
+        "forageMeals": 85,
+        "totalTurns": 421,
+        "status": "won",
+        "fullClear": false
+      },
+      "efficient": {
+        "forageTurns": 361,
+        "forageMeals": 108,
+        "totalTurns": 395,
+        "status": "won",
+        "fullClear": true
+      },
+      "slow": {
+        "forageTurns": 1405,
+        "forageMeals": 103,
+        "totalTurns": 1406,
+        "status": "won",
+        "fullClear": false
+      },
+      "candidates": [
+        {
+          "coefficient": 0.3,
+          "budget": 841,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 82
+        },
+        {
+          "coefficient": 0.35,
+          "budget": 981,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 87
+        },
+        {
+          "coefficient": 0.45,
+          "budget": 1261,
+          "normalFits": true,
+          "slowFits": false,
+          "mealsByBudget": 97
+        }
+      ]
+    }
+  ]
+}

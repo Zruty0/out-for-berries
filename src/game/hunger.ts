@@ -1,4 +1,5 @@
 import { completionStar } from './awards';
+import {usesFalconEnergy} from './falcon-energy';
 import type { FoodKind, GameState, Hunger, Species, Tally } from './types';
 
 // Frozen v13 constants; custom offline catalogs without a trip also retain this profile.
@@ -46,7 +47,7 @@ function ledger(s:GameState,h:Hunger|undefined,entry:number,gross:number,tally:T
 }
 /** Called after map-owned tally/value/conservation validation. No arbitrary saved nutrition credit. */
 export function validHunger(s:GameState):boolean {
-  if(!hungrySpecies(s.species))return s.hunger===undefined&&s.deathCause===undefined&&s.status!=='home-hungry'&&s.completed.every(r=>r.hunger===undefined);
+  if(!hungrySpecies(s.species))return s.hunger===undefined&&(s.deathCause===undefined||usesFalconEnergy(s)&&s.deathCause==='exhaustion')&&s.status!=='home-hungry'&&s.completed.every(r=>r.hunger===undefined);
   if(!s.trip||s.trip.version<13||s.hidden||!Array.isArray(s.completed))return false;
   let entry=hungerProfile(s).initial;
   for(const [i,r] of s.completed.entries()){

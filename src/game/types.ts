@@ -69,14 +69,14 @@ export type Status = 'playing' | 'caught' | 'between' | 'won' | 'home-hungry';
 export interface Hunger { reserve:number; entry:number; expense:number; overflow:number }
 export interface Tally { berry: number; seed: number; beetle: number; egg?: number; mouse?: number; lizard?: number; acorn?: number; mushroom?: number; squirrel?: number; snake?: number; shoots?: number; clover?: number; dandelion?: number; rabbit?: number; leaves?: number; earthworm?: number; caterpillar?: number; hedgehog?: number; twigs?: number; deer?:number; moose?:number; fox?:number; bobcat?:number; raccoon?:number; owl?:number }
 export interface Receipt { levelId: string; score: number; food: Tally; turns: number; hunger?:Hunger }
-export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18; difficulty: number; seeds: number[] }
+export interface GeneratedTrip { version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19; difficulty: number; seeds: number[] }
 export type Star = 'bronze' | 'silver' | 'gold';
 export interface GameState extends AnimalEffects {
   flight?: { heading:Point|null; steps:0|1|2 };
   curlCharge?: number;
   npcTurn?: number;
   hunger?: Hunger;
-  deathCause?: 'starvation';
+  deathCause?: 'starvation' | 'exhaustion';
   dazeReadyTurn?: number;
   dazed?: { id:string; actor:ActorRole; before:AnimalEffects };
   version: 1;
