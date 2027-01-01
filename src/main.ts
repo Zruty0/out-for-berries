@@ -1,5 +1,6 @@
 import './style.css';
 import { animalChart,rewardMarkup } from './animal-chart';
+import { exitIndicator } from './exit-indicator';
 import { DATA_PREFIX,initializeProgress } from './game/progress-epoch';
 import { emptyProfile,loadProfile,reconcile,recordVictory,claimReward,unlockedAnimals,availableLevel,PROFILE_KEY } from './game/unlocks';
 import { curlCharge, playerCurled } from './game/thicket-effects';
@@ -166,7 +167,7 @@ function renderTitle(): void {
 function renderPlaying(): void {
   shell(`<section class="trail-head">
     <div><span class="eyebrow" id="trail-number"></span><h1 id="trail-name"></h1></div>
-    <div class="exit-compass"><span>Exit</span><strong id="exit-direction"></strong></div>
+    <div class="exit-compass"><span aria-hidden="true">Exit</span><strong id="exit-direction" role="img"></strong></div>
   </section>
   <div class="run-stats"><span>${state!.hunger?'Score':'Foraged'} <strong id="score"></strong></span><span id="cover"></span><span>Turn <strong id="turn"></strong></span></div>
   <div class="board-wrap">
@@ -208,7 +209,10 @@ function updatePlaying(): void {
   $('#trail-name').textContent = nameAt(state.levelIndex);
   $('#score').textContent = formatScore(totalScore(state));
   $('#turn').textContent = String(state.turn);
-  $('#exit-direction').textContent = exitHint(state);
+  const compass=exitIndicator(exitHint(state));
+  $('#exit-direction').textContent=compass.arrow;
+  $('#exit-direction').setAttribute('aria-label',compass.label);
+  $('#exit-direction').title=compass.label;
   $('#cover').hidden=!!state.hunger;
   if(state.hunger){
     const gauge=$('#hunger'),value=hungerGauge(state),label=hungerLabel(state);
@@ -297,7 +301,7 @@ function updatePlaying(): void {
     if(selectedFlight){const selected=flightChoices(state).find(p=>p.dx===selectedFlight!.dx&&p.dy===selectedFlight!.dy);if(selected)details.push('Selected flight: '+flightDescription(selected));}
     details.push('Flight: arrows or WASD for one square; Q E Z C for diagonals; Shift plus a cardinal key for two squares; Space stops only after one square. You may stop above an unoccupied tree. Owls in trees, climbed Squirrels and concealed Snakes are protected.');
   }
-  $('#observations').textContent = 'Visible: ' + (details.join('; ') || 'no food or animals') + '. Exit lies ' + exitHint(state) + '.';
+  $('#observations').textContent = 'Visible: ' + (details.join('; ') || 'no food or animals') + '. ' + compass.label + '.';
   redrawBoard();
   syncAnimation();
   const warningEl = $('.storage-warning');
@@ -355,14 +359,14 @@ function setZoom(next: number): void {
   redrawBoard();
 }
 function renderBetween(): void {
-
-  shell(`<section class="chapter-card">
-    <span class="eyebrow">Map ${state!.levelIndex + 1} of ${levelsFor(state!.species, state!.trip).length} crossed</span>
-    <div class="trail-glyph" aria-hidden="true">↟</div>
+  const s=state!,current=s.completed.length;
+  shell(`<section class="chapter-card between-maps">
     <h1>A little closer.</h1>
-    <p>${escape(nameAt(state!.levelIndex))} is behind you.<br>Your satchel is a little heavier.</p>
-    <div class="journey-dots" aria-label="${state!.levelIndex + 1} maps completed">${levelsFor(state!.species, state!.trip).map((_, i) => `<span class="${i <= state!.levelIndex ? 'done' : ''}"></span>`).join('')}</div>
-    <p class="muted">Next: ${escape(nameAt(state!.levelIndex + 1))}<br>No nest yet. There’s more woodland ahead.</p>
+    <ol class="map-progress" aria-label="Maps in this game">${levelsFor(s.species,s.trip).map((_,i)=>{
+      const status=i<current?'complete':i===current?'current':'upcoming',label=status==='complete'?'Complete':status==='current'?'Current':'Upcoming';
+      return `<li class="${status}"${status==='current'?' aria-current="step"':''}><span class="map-status-icon" aria-hidden="true">${status==='complete'?'✓':status==='current'?'→':'·'}</span><strong>${escape(nameAt(i))}</strong><span class="map-status">${label}</span></li>`;
+    }).join('')}</ol>
+    <p class="progress-score">Score so far <strong data-testid="intermediate-score">${formatScore(totalScore(s))}</strong></p>
     <button class="primary wide" data-action="continue">Next map →</button>
   </section>`);
 }

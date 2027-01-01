@@ -10,6 +10,8 @@ New game → picture-only animal chart → animal's level screen. No preselected
 
 Selecting a level prepares three **Adjective Noun** names on that same screen. **Start** plays exactly those maps; no third screen or replacement confirmation. Browsing/Back never replaces a saved game. Start replaces an unfinished game immediately, but only after a valid candidate and durable, concurrency-safe commit. Menu/end/restart actions use New game. Individual stages are maps.
 
+The exit compass shows an eight-way arrow instead of direction abbreviations, retaining the engine's existing nearest-exit hint and a full-word accessible direction. Between maps, list all three saved map names: finished maps **Complete**, the next map **Current** (`aria-current="step"`), later maps **Upcoming**. Show **Score so far** using the existing cumulative score calculation, and Next map. No crossed-map eyebrow, forest glyph, satchel/nest prose or progress dots. Names/score and continuation survive reload without changing saved gameplay.
+
 A victory starts with **Dinner is served**, without level numbers, homecoming copy, credits or thanks. Keep family art, medal, score, food tally and actual unlock rewards. **Mouse best score** (or the current animal) uses the species-wide best. A small silent CSS puff celebrates a strictly new record, not ties; reduced-motion disables animation. No changes to gameplay sounds, gain or WAVs.
 
 ## Stable names and seeds

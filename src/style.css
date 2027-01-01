@@ -54,7 +54,7 @@ p { line-height: 1.6; }
 .trail-head h1 { font-size: clamp(22px, 6vw, 30px); margin: 0; }
 .exit-compass { display: grid; text-align: center; min-width: 45px; padding: 4px 8px; border-left: 1px solid var(--border); }
 .exit-compass span { text-transform: uppercase; font-size: 9px; letter-spacing: .15em; color: var(--muted); }
-.exit-compass strong { font-size: 19px; color: #e6d49c; }
+.exit-compass strong { font-size: 28px; line-height: 1; color: #e6d49c; }
 .run-stats { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; padding: 9px 6px 10px; color: #bdcdb2; }
 .run-stats strong { color: #f1e8c9; margin-left: 3px; font-variant-numeric: tabular-nums; font-size: 13px; }
 .board-wrap { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 220px; overflow: hidden; border: 1px solid #486047; border-radius: 14px; background: #172c27; }
@@ -91,8 +91,15 @@ p { line-height: 1.6; }
 .trail-glyph { font-family: Georgia, serif; font-size: 72px; color: #b4c78c; margin: 10px 0 24px; }
 .note-card { text-align: left; background: #243f30; border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin: 26px 0; }
 .note-card p { margin: 8px 0 0; font-size: 13px; }
-.journey-dots { display: flex; gap: 16px; justify-content: center; margin: 30px; }
-.journey-dots span { width: 12px; height: 12px; border: 1px solid #a5b98b; border-radius: 50%; }.journey-dots .done { background: #b8cf85; }
+.map-progress { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 10px; text-align: left; }
+.map-progress li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 14px 10px; border: 1px solid var(--border); border-radius: 13px; }
+.map-progress strong { font-size: 16px; overflow-wrap: anywhere; }
+.map-status { font-size: 12px; color: var(--muted); }
+.map-status-icon { font-size: 21px; text-align: center; }
+.map-progress .complete .map-status-icon { color: #b7d58a; }
+.map-progress .current { background: #294536; border-color: #e8a1ac; }
+.map-progress .current .map-status, .map-progress .current .map-status-icon { color: #e8a1ac; }
+.progress-score strong { display: block; font: 48px Georgia, serif; color: var(--berry); margin: 6px 0 24px; }
 .muted { color: var(--muted); }
 .homecoming { padding-top: 26px; text-align: center; }
 .homecoming h1 { margin-bottom: 10px; }
