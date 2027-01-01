@@ -4,6 +4,8 @@ Updated: 2026-12-31
 
 ## Selection and endings
 
+The first screen contains only the title, supplied animal artwork, optional **Current game: Rabbit · Level N** (capitalized animal), and filled Continue/View results and New game actions. No introductory/tagline prose, map-count/turn-based blurb, title best-score footer or Woodland lives label. Save/recovery warnings remain available; best scores remain on results screens.
+
 New game → picture-only animal chart → animal's level screen. No preselected animal. Unlocked animals and their immediate locked children retain supplied art; other locked animals are black silhouettes. Locked buttons remain accessible/inspectable: show the animal name followed by **is locked** for reachable locked animals; silhouettes still show only the name. Highlight only connections to unlocked parents. Strongest-six earned medal halos remain unchanged. Back is outlined and returns to the preceding screen.
 
 Selecting a level prepares three **Adjective Noun** names on that same screen. **Start** plays exactly those maps; no third screen or replacement confirmation. Browsing/Back never replaces a saved game. Start replaces an unfinished game immediately, but only after a valid candidate and durable, concurrency-safe commit. Menu/end/restart actions use New game. Individual stages are maps.

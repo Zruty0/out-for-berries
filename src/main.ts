@@ -153,18 +153,13 @@ function renderTitle(): void {
   best = loadBest(storage, titleSpecies, state?.trip?.difficulty, state?.trip?.version);
   const resume = !!state;
   shell(`<section class="title-card">
-    <span class="eyebrow">A woodland errand</span>
     <h1>Out for<br><em>Berries</em></h1>
-    <p class="tagline">Little mouths. Big wilderness.</p>
     <canvas class="story-art" id="story-art" role="img" aria-label="${animalName(titleSpecies)} among woodland leaves"></canvas>
-    <p class="intro-copy">Take the long way home.<br>Just remember who’s waiting.</p>
-    ${resume ? `<p class="saved-animal">Saved game: ${state!.species ?? 'mouse'}${state!.trip ? ' · Level ' + state!.trip.difficulty : ''}</p>` : ''}
+    ${resume ? `<p class="saved-animal">Current game: ${animalName(titleSpecies)}${state!.trip ? ' · Level ' + state!.trip.difficulty : ''}</p>` : ''}
     <div class="title-actions">
       ${resume ? `<button class="primary wide" data-action="resume">${state!.status === 'won' ? 'View results' : 'Continue game'} <span aria-hidden="true">→</span></button>
-      <button class="quiet wide" data-action="new">New game</button>` : '<button class="primary wide" data-action="new">New game <span aria-hidden="true">→</span></button>'}
+      <button class="primary wide" data-action="new">New game</button>` : '<button class="primary wide" data-action="new">New game <span aria-hidden="true">→</span></button>'}
     </div>
-    <div class="title-meta"><span>3 maps · turn-based · no rush</span>${best > 0 ? `<span>${animalName(titleSpecies)} best score <strong>${formatScore(best)}</strong></span>` : ''}</div>
-    <span class="prototype-label">Woodland lives</span>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
 }
