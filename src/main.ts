@@ -1,4 +1,5 @@
 import './style.css';
+import './install';
 import {helpButton,openAnimalHelp} from './animal-help';
 import {trailNotice} from './trail-notices';
 import { animalChart,rewardMarkup } from './animal-chart';
