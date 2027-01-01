@@ -167,7 +167,7 @@ dialog::backdrop { background: #071812d9; }
 .animal-chart .locked .node-art { background:#21362c; border-color:#65765d; }
 .animal-chart .locked canvas { opacity:1; }
 .animal-chart .silhouette canvas { filter:brightness(0); }
-.animal-chart .node-lock { position:absolute; bottom:-2px; right:-1px; font-size:9px; margin:0; background:#1b3026; border-radius:50%; padding:1px; }
+.animal-chart .node-lock { position:absolute; bottom:-2px; right:-1px; font-size:18px; margin:0; background:#1b3026; border-radius:50%; padding:2px; }
 .animal-choice [data-action="cancel-choice"],.level-choice [data-action="animals"] { border:1px solid #94a576; background:#294536; color:#eee9d2; }
 .game-preview { text-align:left; border:1px solid var(--border); border-radius:16px; padding:12px 18px; margin:16px 0; }
 .game-preview ol { padding-left:24px; line-height:1.8; margin:0; }
