@@ -53,7 +53,7 @@ for (const species of ['mouse', 'snake'] as const) {
     await page.locator('[data-level="5"]').click();await page.locator('[data-action="start-game"]').click();
     await expect(page.locator('#board')).toBeVisible();
     const before = await saved(page);
-    expect(before.trip?.version).toBe(17); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
+    expect(before.trip?.version).toBe(18); expect(before.trip?.difficulty).toBe(5); expect(before.trip?.seeds).toHaveLength(3);
     expect(maximumScore(before)).toBeCloseTo(directScoreCeiling(species,5), 10);
     await expect(page.locator('#trail-number')).toHaveText('Level 5 · Map 1 / 3');
     await expect(page.locator('#trail-name')).toHaveText(/^[A-Z][a-z]+ [A-Z][a-z]+$/);

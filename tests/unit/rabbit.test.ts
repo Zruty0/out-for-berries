@@ -3,8 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createEngine,newGame,act,levelOf,key,VALUES,FOOD_KINDS,totalScore,boundTargets } from '../../src/game/engine';
 import { generateForageTrip,currentRabbitInventory as rabbitInventory } from '../../src/game/rabbit-forage';
-import { generateEncounterTrip as generateMeadowTrip } from '../../src/game/encounter-generator';
-import { PREDATOR_POOLS } from '../../src/game/encounter-rules';
+import { generateBearTrip as generateMeadowTrip, BEAR_PREDATOR_POOLS } from '../../src/game/bear-generator';
 import { foodPoints } from '../../src/game/food';
 import { generateSqueezeWoodlandTrip } from '../../src/game/squeeze-generator';
 import { generatedLevels } from '../../src/game/generated';
@@ -104,12 +103,12 @@ describe('current meadow trips, saves and accounting',()=>{
   });
   for(const difficulty of [1,4,13,48,98])it('grass-only distributed forage, fixed counts and engine escape through '+difficulty+'/+1/+2',()=>{
     const trip=prepareTrip({species:'rabbit',difficulty,baseSeed:734111,exclude:[]}),maps=generateMeadowTrip('rabbit',difficulty,trip.seeds);
-    expect(trip.version).toBe(17);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
+    expect(trip.version).toBe(18);expect(maps.map(m=>m.difficulty)).toEqual([difficulty,difficulty+1,difficulty+2]);
     expect(generateMeadowTrip('rabbit',difficulty,trip.seeds)).toEqual(maps);expect(generatedLevels('rabbit',trip)).toEqual(maps.map(m=>m.level));
     for(const map of maps){const l=map.level,inventory=rabbitInventory(l.width,l.height),reachable=groundDistances(l),sectors=new Set<string>();
       expect(l.food.length).toBe(inventory.shoots+inventory.clover+inventory.dandelion);expect(l.beetles).toEqual([]);expect(l.prey).toBeUndefined();
       expect(l.snakes.length).toBe(map.difficulty===1?0:predatorCount('rabbit',map.difficulty));
-      expect(l.snakes.every(p=>PREDATOR_POOLS.rabbit.some(([kind])=>kind===p.kind))).toBe(true);
+      expect(l.snakes.every(p=>BEAR_PREDATOR_POOLS.rabbit!.some(([kind])=>kind===p.kind))).toBe(true);
       expect(new Set(Object.values(l.treeKinds!))).toEqual(new Set(l.treeSpecies));expect(l.treeSpecies).toEqual(maps[0].level.treeSpecies);
       expect(new Set(l.food.map(key)).size).toBe(l.food.length);
       for(const f of l.food){expect(l.tiles[f.y][f.x]).toBe('grass');expect(reachable.has(key(f))).toBe(true);

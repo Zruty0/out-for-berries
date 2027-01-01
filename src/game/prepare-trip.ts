@@ -1,4 +1,4 @@
-import { generateFalconTrip } from './falcon-generator';
+import { generateBearTrip } from './bear-generator';
 import { certifyFalcon } from './falcon-certificate';
 import { certifyApex } from './apex-certificate';
 import { hungrySpecies } from './hunger';
@@ -21,7 +21,7 @@ export function prepareTrip(request: DirectRequest): GeneratedTrip {
     if (seeds.some(seed => excluded.has(seed))) continue;
     try {
       const trip: GeneratedTrip = { version: CURRENT_TRIP_VERSION, difficulty: request.difficulty, seeds };
-      const maps = generateFalconTrip(request.species, request.difficulty, seeds);
+      const maps = generateBearTrip(request.species, request.difficulty, seeds);
       // Use real generated-trip state, including its deterministic prey phases.
       if ((request.species==='falcon'?certifyFalcon(maps,trip):hungrySpecies(request.species)?certifyApex(maps,trip):certifyTrip(maps, trip)).status === 'survived') return trip;
     } catch { /* An invalid layout may be retried, never a measured difficulty miss. */ }

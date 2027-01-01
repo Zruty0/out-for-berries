@@ -9,7 +9,11 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Optional risky foraging for high scores in older modes; Wolf/Bear hunger is the explicit survival-feeding exception.
 
-## Current v17 Falcon
+## Current v18 Bear threats
+
+`BEAR-THREATS.md`: more Bears on Deer maps, added to Moose/Rabbit pools without increasing counts. Committed post-step eight-neighbor predator Grab, Falcon-style danger outlines, visibility/corner/protection safety and ordinary Charge counterplay. Other12 modes delegate exact v17; historical generators/saves stay intact. Player and food-competitor Bear gathering unchanged.
+
+## Retained v17 Falcon
 
 FALCON.md defines the fifteenth playable animal: momentum-constrained one/two-segment flights, legal slowing/stopping, path capture precedence and destination-only conditional arc, protected prey, above-tree hovering, persistent optional two-tap previews and strict saved heading. Arrow/brightened-cell controls, bottom Stop/Preview On–Off, and saved Owl observation (always flee visible Falcons within two grid squares; farther away flee observed approaches and resume patrol after retreat). Preview grab arcs have dashed yellow outlines distinct from movement fills. Existing movement/pickup audio stays enabled. No hunger; five prey foods, Bobcat competitors, no invented predators. Existing14 animals delegate exact v16 generation; no historical changes or starter/unlock implementation.
 

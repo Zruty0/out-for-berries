@@ -1,3 +1,4 @@
+import { planBearGrab,resolveBearGrab } from './bear-predator';
 import { completionStar } from './awards';
 import { playerFlights,resolvePlayerFlight,canStop } from './player-falcon';
 export { canStop } from './player-falcon';
@@ -332,6 +333,9 @@ function moveGroundPredators(state:GameState,plans:SnakePlan[],seenPredators:Rea
       faceMovement(snake, snake, plan.to); snake.x = plan.to.x; snake.y = plan.to.y;
     }
     if (same(snake, state.mouse) && seenPredators.has(snake.id)) { catchMouse(state); return; }
+    if(npcKind(state,level,snake.id)==='bear'&&!replay.historicalApex&&!replay.historicalPlaytest){
+      resolveBearGrab(state,level,plan,seenPredators);if(state.status!=='playing')return;
+    }
     const sniffed = raccoon && plan.resting && state.hidden && squareDistance(snake, state.mouse) === 1
       && lineOfSight(level, snake, state.mouse);
     const detects = sniffed || snakeSeesMouse(state, snake);
@@ -530,6 +534,7 @@ function planSnakes(state:GameState):SnakePlan[]{
     const hunter=state.snakes.find(a=>a.id===plan.id)!;
     const protectedQuarry=plan.quarry&&quarryActor(state,plan.quarry);
     if(plan.to&&(same(plan.to,state.mouse)&&captureProtected(state,state.turn)||protectedQuarry&&same(plan.to,protectedQuarry)&&captureProtected(protectedQuarry,state.turn))){plan.to=null;plan.path=[];}
+    if(npcKind(state,levelOf(state),plan.id)==='bear'&&!replay.historicalApex&&!replay.historicalPlaytest)return planBearGrab(state,levelOf(state),plan);
     if(npcKind(state,levelOf(state),plan.id)!=='badger'||stunned(hunter,state.turn))return plan;
     const target=plan.quarry?quarryActor(state,plan.quarry):state.species==='hedgehog'?state:undefined;
     const at=target===state?state.mouse:target as Point|undefined;

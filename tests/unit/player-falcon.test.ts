@@ -115,7 +115,7 @@ describe('Falcon v17 generated/save/accounting contracts',()=>{
   const data=new Map<string,string>(),store={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);},removeItem:(k:string)=>{data.delete(k);}};
   recordBest(store,s);expect(unlockedLevel(store,'falcon')).toBe(Math.min(98,difficulty+1));expect(unlockedLevel(store,'mouse')).toBe(1);expect(loadStar(store,'falcon',difficulty)).not.toBeNull();
  },30000);
- it('bounded preparation uses the actual momentum engine, without hunger or score screening',()=>{const result=prepareTrip({species:'falcon',difficulty:25,exclude:[],baseSeed:314159});expect(result.version).toBe(17);expect(result.seeds).toHaveLength(3);},30000);
+ it('bounded preparation uses the actual momentum engine, without hunger or score screening',()=>{const result=prepareTrip({species:'falcon',difficulty:25,exclude:[],baseSeed:314159});expect(result.version).toBe(18);expect(result.seeds).toHaveLength(3);},30000);
  for(const species of ['mouse','snake','squirrel','fox','owl','rabbit','raccoon','deer','bobcat','hedgehog','badger','moose','wolf','bear'] as Species[])it(species+' v17 keeps exact v16 maps',()=>expect(generateFalconTrip(species,3,seeds)).toEqual(generateBuffetTrip(species,3,seeds)));
  it('rejects malformed momentum, wrong-version Falcon, hunger and non-Falcon flight fields',()=>{
   const s=newGame('falcon',{version:17,difficulty:1,seeds});roundtrip(s);

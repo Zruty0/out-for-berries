@@ -288,7 +288,7 @@ function updatePlaying(): void {
     const plan = plans.find(p => p.id === s.id)!;
     const sweep = plan.danger?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
     const arc=plan.arc?.filter(p=>visible.has(key(p))).map(p=>'column '+(p.x+1)+' row '+(p.y+1)).join(', ');
-    return { ...s, label: (arc ? 'If no path capture, one destination arc target in direct-left-right order: '+arc+'. ' : '') + (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + effectLabel(s,state!.turn) + ': ' + (plan.seesMouse ? 'sees you; hunting !' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
+    return { ...s, label: (arc ? (plan.kind==='bear'?'Grab after the next step, all threatened squares: ':'If no path capture, one destination arc target in direct-left-right order: ')+arc+'. ' : '') + (sweep ? 'Sweep danger: '+sweep+'. ' : '') + predatorName(state!,s) + effectLabel(s,state!.turn) + ': ' + (plan.seesMouse ? 'sees you; hunting !' : 'cannot see you') + (!plan.to ? ', pausing next turn' : plan.to ? ', next step column ' + (plan.to.x + 1) + ' row ' + (plan.to.y + 1) : '') };
   })].filter(p => visible.has(key(p))).map(p => p.label + ' at column ' + (p.x + 1) + ', row ' + (p.y + 1));
   for(const p of planCompetitors(state,plans)){
     const a=state.competitors!.find(a=>a.id===p.id)!;
