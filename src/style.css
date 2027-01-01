@@ -26,6 +26,7 @@ p { line-height: 1.6; }
 .eyebrow { display: block; text-transform: uppercase; letter-spacing: .16em; font-size: 10px; font-weight: 750; color: #bccba7; margin-bottom: 12px; }
 .title-card h1 { font-size: clamp(56px, 16vw, 86px); line-height: .94; margin: 18px 0; letter-spacing: -.05em; }
 .title-card h1 em { color: var(--berry); font-weight: 400; }
+.title-subtitle { max-width: 34ch; margin: 0 auto 12px; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
 .story-art { width: 100%; height: auto; aspect-ratio: 30 / 13; display: block; margin: 10px auto 0; }
 .primary { background: var(--berry); border-color: var(--berry); color: #30232a; }
 .primary:hover { background: #f1b5bf; border-color: #f1b5bf; }

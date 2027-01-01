@@ -157,6 +157,7 @@ function renderTitle(): void {
   const newButton=action('new','New game',!resume||finished),resumeButton=resume?action('resume',finished?'View results':'Continue game',!finished):'';
   shell(`<section class="title-card">
     <h1>Out for<br><em>Berries</em></h1>
+    <p class="title-subtitle">A game of grocery collection and natural selection</p>
     <canvas class="story-art" id="story-art" role="img" aria-label="${animalName(titleSpecies)} among woodland leaves"></canvas>
     ${resume ? `<p class="saved-animal">Current game: ${animalName(titleSpecies)}${state!.trip ? ' · Level ' + state!.trip.difficulty : ''}</p>` : ''}
     <div class="title-actions">${finished?newButton+resumeButton:resumeButton+newButton}</div>
