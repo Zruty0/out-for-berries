@@ -1,4 +1,5 @@
 import './style.css';
+import {helpButton,openAnimalHelp} from './animal-help';
 import { animalChart,rewardMarkup } from './animal-chart';
 import { exitIndicator } from './exit-indicator';
 import { DATA_PREFIX,initializeProgress } from './game/progress-epoch';
@@ -114,6 +115,7 @@ async function syncProgress(victory:GameState|null,claim?:{id:string;child:Speci
   finally{progressBusy--;if(screen==='choose'||screen==='levels'||screen==='run'&&state?.status!=='playing')render();}
 }
 function shell(body: string, playing = false): void {
+  const restoreHelpFocus=document.activeElement?.matches('[data-action="help"]');
   resize?.disconnect(); resize = null; gesture.clear(); view = null;
   if (frame !== null) cancelAnimationFrame(frame); frame = null;
   app.innerHTML = `<div class="app-shell ${playing ? 'is-playing' : ''}">
@@ -123,6 +125,7 @@ function shell(body: string, playing = false): void {
     <main id="main" class="${playing ? 'play-screen' : 'story-screen'}">${body}</main>
     <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(gameCopy(warning))}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved game</button></div>
   </div>`;
+  if(restoreHelpFocus)app.querySelector<HTMLButtonElement>('[data-action="help"]')?.focus({preventScroll:true});
 }
 function drawAnimalPortraits():void{
   for(const canvas of app.querySelectorAll<HTMLCanvasElement>('canvas[data-animal]'))animalDraw[canvas.dataset.animal as Species](canvas.getContext('2d')!,120,108,190);
@@ -139,7 +142,7 @@ function renderLevels():void{
   const available=availableLevel(progress,selectedSpecies);
   shell(`<section class="level-choice"><button class="quiet" data-action="animals">Back</button>
     <canvas class="level-animal" width="240" height="240" data-animal="${selectedSpecies}" aria-hidden="true"></canvas>
-    <h1>${animalName(selectedSpecies)}</h1><p class="eyebrow">Choose a level</p>
+    <div class="level-help-heading"><h1>${animalName(selectedSpecies)}</h1>${helpButton(selectedSpecies)}</div><p class="eyebrow">Choose a level</p>
     <div class="difficulty-picker" role="group" aria-label="Levels for ${animalName(selectedSpecies)}">${Array.from({length:Math.min(MAX_TRIP_LEVEL,Math.max(5,available+1))},(_,i)=>i+1).map(d=>{
       const star=progress.wins[selectedSpecies+':'+d]?.star??null,locked=d>available;
       return `<button data-action="difficulty" data-level="${d}" aria-pressed="${preview?.difficulty===d&&preview.species===selectedSpecies||preparation?.difficulty===d&&preparation.species===selectedSpecies}" aria-label="Level ${d}${locked?', locked':star?', '+starLabel(star):''}" ${locked?'disabled':''}>${d}<span class="level-star ${star??'unearned'}" aria-hidden="true">${locked?'🔒':starGlyphs(star)}</span></button>`;
@@ -192,7 +195,7 @@ function renderPlaying(): void {
     </div>
   </div>
   <p id="observations" class="sr-only"></p>
-  <div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>
+  <div class="trail-message-row"><div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>${helpButton(state!.species??'mouse')}</div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
     <div class="abilities">${isFalcon(state!)?'<button id="wait" data-action="stop">Stop</button><button id="hide" data-action="flight-preview">Preview Off</button>':'<button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>'}${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
@@ -345,7 +348,7 @@ function animate(time: number): void {
   frame = requestAnimationFrame(animate);
 }
 function shouldAnimate(): boolean {
-  if (motion.matches || document.hidden || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return false;
+  if (motion.matches || document.hidden || screen !== 'run' || state?.status !== 'playing' || document.querySelector('dialog[open]')) return false;
   const visible = visibleTiles(state);
   return state.snakes.some(p => visibleAnimal(state!,p,visible));
 }
@@ -417,7 +420,7 @@ function render(): void {
   else renderWon();
 }
 function perform(action: Action): void {
-  if (!state || saveConflict || screen !== 'run' || app.querySelector('dialog[open]')) return;
+  if (!state || saveConflict || screen !== 'run' || document.querySelector('dialog[open]')) return;
   const previous = state, result = act(state, action);
   if (!result.accepted) return;
   state = result.state;boundSelected=false;distractSelected=false;selectedFlight=null;
@@ -484,12 +487,12 @@ async function startFresh():Promise<void>{
 }
 trails.onchange=finishPreview;
 function toggleDistract():void {
-  if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]')||!abilityTargets(state).length)return;
+  if(!state||saveConflict||screen!=='run'||document.querySelector('dialog[open]')||!abilityTargets(state).length)return;
   distractSelected=!distractSelected;updatePlaying();
 }
 function cancelFlightPreview():void{if(selectedFlight){selectedFlight=null;if(screen==='run'&&state?.status==='playing')updatePlaying();}}
 function flightInput(dx:number,dy:number):void{
-  if(!state||saveConflict||screen!=='run'||app.querySelector('dialog[open]'))return;
+  if(!state||saveConflict||screen!=='run'||document.querySelector('dialog[open]'))return;
   const valid=flightChoices(state).some(p=>p.dx===dx&&p.dy===dy);
   if(flightInspect&&selectedFlight){
     const confirm=valid&&selectedFlight.dx===dx&&selectedFlight.dy===dy;selectedFlight=null;
@@ -515,8 +518,14 @@ app.addEventListener('click', event => {
   if (mapClickPending && event.detail !== 0) { mapClickPending = false; event.preventDefault(); return; }
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-action]');
   if (!button || button.disabled) return;
-  prepareSounds(); // Also supports keyboard/assistive button activation without pointer events.
   const action = button.dataset.action!;
+  if(document.querySelector('dialog[open]'))return;
+  if(action==='help'){
+    const species=screen==='levels'?selectedSpecies:screen==='run'&&state?.status==='playing'?state.species??'mouse':null;
+    if(!species)return;gesture.clear();stopSounds();
+    openAnimalHelp(species,screen==='run'&&state?levelOf(state):undefined,()=>{gesture.clear();syncAnimation();},button);syncAnimation();return;
+  }
+  prepareSounds(); // Also supports keyboard/assistive button activation without pointer events.
   if (moves[action]) {
     // Pointer gestures already resolve on pointerup; only keyboard/assistive clicks move here.
     if (event.detail !== 0 || boundSelected || distractSelected) return;
@@ -553,7 +562,7 @@ app.addEventListener('click', event => {
   else if(action==='distract-target'&&event.detail===0){
     perform({type:targetAction(state!),id:button.dataset.id!,actor:button.dataset.actor as 'predator'|'prey'|'beetle'|'competitor'});$('#board').focus({preventScroll:true});
   }
-  else if((action==='bound-toggle'||action==='vault-toggle')&&state&&(isRabbit(state)||isDeer(state))&&screen==='run'&&!saveConflict&&!app.querySelector('dialog[open]')){
+  else if((action==='bound-toggle'||action==='vault-toggle')&&state&&(isRabbit(state)||isDeer(state))&&screen==='run'&&!saveConflict&&!document.querySelector('dialog[open]')){
     boundSelected=!boundSelected;updatePlaying();
   }
   else if ((action === 'bound-target'||action==='vault-target') && event.detail === 0) perform({type:action==='vault-target'?'vault':'bound',dx:Number(button.dataset.dx),dy:Number(button.dataset.dy)});
@@ -569,7 +578,7 @@ app.addEventListener('click', event => {
   else if (action === 'reload') window.location.reload();
 });
 document.addEventListener('keydown', event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || screen !== 'run' || state?.status !== 'playing' || document.querySelector('dialog[open]')) return;
   prepareSounds();
   if ((isSquirrel(state)||isRaccoon(state)) && event.key.toLowerCase()==='c') { event.preventDefault(); if (!event.repeat) perform({type:state.climbed?'descend':'climb'}); return; }
   if(state.species==='hedgehog'&&event.key.toLowerCase()==='c'){event.preventDefault();if(!event.repeat)perform({type:playerCurled(state)?'unroll':'curl'});return;}
@@ -590,12 +599,12 @@ document.addEventListener('keydown', event => {
     event.preventDefault(); if (!event.repeat) perform({ type: event.key === ' ' ? isFalcon(state)&&canStop(state)?'stop':'wait' : 'hide' });
   }
 });
-document.addEventListener('pointerdown',event=>{if(!(event.target as Element).closest('.map-stage'))cancelFlightPreview();});
+document.addEventListener('pointerdown',event=>{if(!document.querySelector('dialog[open]')&&!(event.target as Element).closest('.map-stage,[data-action="help"]'))cancelFlightPreview();});
 app.addEventListener('pointerdown', event => {
   mapClickPending = false; // A fresh press may deliberately activate the newly shown controls.
   if (!document.hidden) prepareSounds();
   const stage = (event.target as Element).closest<HTMLElement>('.map-stage');
-  if (!stage || event.button !== 0 || state?.status !== 'playing' || app.querySelector('dialog[open]')) return;
+  if (!stage || event.button !== 0 || state?.status !== 'playing' || document.querySelector('dialog[open]')) return;
   mapClickPending = true;
   gesture.down(event.pointerId, { x: event.clientX, y: event.clientY }, zoom);
   stage.setPointerCapture(event.pointerId);
