@@ -45,7 +45,7 @@ test('a complete real-input three-level journey ends only at the nest', async ({
       const s = await saved(page);
       expect(s.status).toBe('between'); expect(s.completed).toHaveLength(level + 1);
       await page.getByRole('button', { name: 'Next map' }).click();
-      await expect(page.locator('#trail-number')).toHaveText('Trail ' + (level + 2) + ' / 3');
+      await expect(page.locator('#trail-number')).toHaveText('Map ' + (level + 2) + ' / 3');
     }
   }
   await expect(page.getByRole('heading', { name: 'Dinner is served' })).toBeVisible();
@@ -180,7 +180,7 @@ test('preview protects progress until Start replaces it without confirmation', a
 test('corrupt saves show a recovery message rather than a blank screen', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, '{"version":1,"levelIndex":99}'), SAVE_KEY);
   await page.goto('./');
-  await expect(page.getByText('This saved trip could not be restored. Start a fresh trip.')).toBeVisible();
+  await expect(page.getByText('This saved game could not be restored. Start a fresh game.')).toBeVisible();
   await startNewTrip(page);
   await expect(page.locator('#board')).toBeVisible();
   expect((await saved(page)).version).toBe(1);
