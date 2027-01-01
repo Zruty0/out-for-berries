@@ -21,6 +21,8 @@ for(const species of ANIMAL_ROWS.flat())test(species+' help has authored picture
  if(selection==='bound'||selection==='vault')await page.locator('[data-action="'+selection+'-toggle"]').click();
  const before=await storage(page),observations=await page.locator('#observations').textContent(),button=page.getByRole('button',{name:'Help for '+content.name});
  const box=(await button.boundingBox())!;expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+ const header=(await page.locator('.masthead').boundingBox())!;expect(box.y).toBeGreaterThanOrEqual(header.y);expect(box.y+box.height).toBeLessThanOrEqual(header.y+header.height);expect(Math.abs(box.x+box.width-header.x-header.width)).toBeLessThan(2);
+ await expect(page.locator('.masthead [data-action="help"]')).toHaveCount(1);await expect(page.locator('main [data-action="help"]')).toHaveCount(0);
  if(info.project.use.hasTouch)await button.tap();else await button.click();
  const dialog=page.getByRole('dialog',{name:content.name});await expect(dialog).toBeVisible();
  await expect(dialog.locator('.help-fact')).toHaveText(content.fact);await expect(dialog.locator('.help-portrait')).toHaveAttribute('data-help-sprite',species);
@@ -46,7 +48,7 @@ for(const species of ANIMAL_ROWS.flat())test(species+' help has authored picture
 test('selected-animal help before Start survives a background refresh, restores focus, preserves preview and old save',async({page})=>{
  const state=newGame('mouse',{version:18,difficulty:1,seeds:[835111,835222,835333]});await resume(page,state);await page.getByRole('button',{name:'Out for Berries home'}).click();
  await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:'Bear',exact:true}).click();await page.locator('[data-level="1"]').click();await expect(page.locator('[data-action="start-game"]')).toBeEnabled({timeout:30000});
- const before=await storage(page),names=await page.locator('.game-preview li').allTextContents();await page.getByRole('button',{name:'Help for Bear'}).click();
+ const before=await storage(page),names=await page.locator('.game-preview li').allTextContents();await expect(page.locator('.masthead [data-action="help"]')).toHaveAccessibleName('Help for Bear');await expect(page.locator('main [data-action="help"]')).toHaveCount(0);await page.getByRole('button',{name:'Help for Bear'}).click();
  const dialog=page.getByRole('dialog',{name:'Bear'});await expect(dialog.locator('.help-foods li strong')).toHaveText(helpFoods('bear').map(f=>String(f.points)));
  await page.evaluate(k=>dispatchEvent(new StorageEvent('storage',{key:k})),PROFILE_KEY);await expect(dialog).toBeVisible();await expect(page.locator('[data-action="start-game"]')).toBeEnabled();
  await dialog.getByRole('button',{name:'Close Bear help'}).click();await expect(page.getByRole('button',{name:'Help for Bear'})).toBeFocused();expect(await storage(page)).toEqual(before);expect(await page.locator('.game-preview li').allTextContents()).toEqual(names);

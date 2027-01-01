@@ -23,9 +23,9 @@ test('title, board, confirmation and nest pass automated WCAG A/AA checks', asyn
   await check();
 });
 
-test('saved text is rendered as text, never markup or script', async ({ page }) => {
+test('saved alert text is rendered as text, never markup or script', async ({ page }) => {
   const state = newGame();
-  state.message = '<img src=x onerror="window.badSave=true">';
+  state.message = 'A <img src=x onerror="window.badSave=true"> stops short.';
   await page.addInitScript(({ key, raw }) => localStorage.setItem(key, raw), { key: SAVE_KEY, raw: JSON.stringify(state) });
   await page.goto('./'); await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(page.locator('#message')).toHaveText(state.message);

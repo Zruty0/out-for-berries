@@ -72,13 +72,13 @@ p { line-height: 1.6; }
 .map-step:focus-visible { outline-offset: -3px; outline-color: #c0ddf5; }
 .map-step.flight-target:focus-visible { outline-color: #f2efd1; }
 .map-step.pounce-target:focus-visible, .map-step.distract-target:focus-visible { outline-color: #dbe799; }
-.trail-message-row { display: flex; align-items: center; gap: 8px; }
-.trail-message-row .trail-message { flex: 1; min-width: 0; }
-.trail-message { padding: 9px 4px 5px; min-height: 74px; display: flex; flex-direction: column; justify-content: center; }
-.trail-message p { font-size: 12px; line-height: 1.4; margin: 0 0 5px; }
+.trail-message { flex: 0 0 auto; padding: 0 4px; display: flex; flex-direction: column; gap: 4px; }
+.trail-message:has(> :not(:empty)) { padding-top: 8px; }
+.trail-message > :empty { display: none; }
+.trail-message p { font-size: 12px; line-height: 1.4; margin: 0; }
 .trail-message > span { color: #b2c1a7; font-size: 10px; }
 .danger, .trail-message > .danger { color: #f3c889; }
-.controls { flex: 0 0 auto; }
+.controls { flex: 0 0 auto; margin-top: 8px; }
 .abilities { display: flex; gap: 10px; width: 100%; }
 .hunger-gauge { flex: 1; min-width: 82px; max-width: 140px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 13px; }
 .hunger-state { font-size: 12px; font-weight: 650; text-align: center; }
@@ -120,8 +120,6 @@ p { line-height: 1.6; }
 dialog { border: 1px solid #6f825e; border-radius: 20px; background: #1b332a; color: #eee9d2; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; }
 dialog::backdrop { background: #071812d9; }
 .animal-help-trigger { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 6px; border-radius: 50%; font: 24px Georgia, serif; color: #e8d9ae; }
-.level-help-heading { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; }
-.level-help-heading h1 { margin: 0; }
 .help-open { overflow: hidden; }
 #animal-help { width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 24px); overscroll-behavior: contain; }
 .help-heading { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 8px 12px; background: #1b332a; border-bottom: 1px solid var(--border); }
@@ -146,7 +144,6 @@ dialog::backdrop { background: #071812d9; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-height: 720px) {
   .is-playing .masthead { height: 50px; flex-basis: 50px; }
-  .trail-message { min-height: 66px; padding-block: 6px; }
   .title-card { padding-top: 12px; }
   .title-card h1 { font-size: 62px; }
   .title-card .story-art { max-width: 330px; }

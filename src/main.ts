@@ -1,5 +1,6 @@
 import './style.css';
 import {helpButton,openAnimalHelp} from './animal-help';
+import {trailNotice} from './trail-notices';
 import { animalChart,rewardMarkup } from './animal-chart';
 import { exitIndicator } from './exit-indicator';
 import { DATA_PREFIX,initializeProgress } from './game/progress-epoch';
@@ -116,11 +117,13 @@ async function syncProgress(victory:GameState|null,claim?:{id:string;child:Speci
 }
 function shell(body: string, playing = false): void {
   const restoreHelpFocus=document.activeElement?.matches('[data-action="help"]');
+  const helpSpecies=screen==='levels'?selectedSpecies:playing&&state?state.species??'mouse':null;
   resize?.disconnect(); resize = null; gesture.clear(); view = null;
   if (frame !== null) cancelAnimationFrame(frame); frame = null;
   app.innerHTML = `<div class="app-shell ${playing ? 'is-playing' : ''}">
     <header class="masthead">
       <button class="wordmark" data-action="home" aria-label="Out for Berries home"><span class="brand-berry" aria-hidden="true">●</span> Out for Berries</button>
+      ${helpSpecies?helpButton(helpSpecies):''}
     </header>
     <main id="main" class="${playing ? 'play-screen' : 'story-screen'}">${body}</main>
     <div class="storage-warning" role="status" ${warning ? '' : 'hidden'}><span id="storage-warning-text">${escape(gameCopy(warning))}</span><button data-action="reload" ${saveConflict ? '' : 'hidden'}>Reload saved game</button></div>
@@ -142,7 +145,7 @@ function renderLevels():void{
   const available=availableLevel(progress,selectedSpecies);
   shell(`<section class="level-choice"><button class="quiet" data-action="animals">Back</button>
     <canvas class="level-animal" width="240" height="240" data-animal="${selectedSpecies}" aria-hidden="true"></canvas>
-    <div class="level-help-heading"><h1>${animalName(selectedSpecies)}</h1>${helpButton(selectedSpecies)}</div><p class="eyebrow">Choose a level</p>
+    <h1>${animalName(selectedSpecies)}</h1><p class="eyebrow">Choose a level</p>
     <div class="difficulty-picker" role="group" aria-label="Levels for ${animalName(selectedSpecies)}">${Array.from({length:Math.min(MAX_TRIP_LEVEL,Math.max(5,available+1))},(_,i)=>i+1).map(d=>{
       const star=progress.wins[selectedSpecies+':'+d]?.star??null,locked=d>available;
       return `<button data-action="difficulty" data-level="${d}" aria-pressed="${preview?.difficulty===d&&preview.species===selectedSpecies||preparation?.difficulty===d&&preparation.species===selectedSpecies}" aria-label="Level ${d}${locked?', locked':star?', '+starLabel(star):''}" ${locked?'disabled':''}>${d}<span class="level-star ${star??'unearned'}" aria-hidden="true">${locked?'🔒':starGlyphs(star)}</span></button>`;
@@ -195,7 +198,7 @@ function renderPlaying(): void {
     </div>
   </div>
   <p id="observations" class="sr-only"></p>
-  <div class="trail-message-row"><div class="trail-message"><p id="message" role="status" aria-live="polite"></p><span id="threat"></span></div>${helpButton(state!.species??'mouse')}</div>
+  <div class="trail-message" role="status" aria-live="polite"><p id="message"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
     <div class="abilities">${isFalcon(state!)?'<button id="wait" data-action="stop">Stop</button><button id="hide" data-action="flight-preview">Preview Off</button>':'<button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>'}${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
@@ -224,7 +227,7 @@ function updatePlaying(): void {
     $<HTMLElement>('.hunger-fill').style.width=(value/2)+'%';
   }
   $('#cover').textContent = state.hunger?'':isFalcon(state)?state.flight?.heading?'Flying '+Object.entries(moves).find(([,d])=>d[0]===state!.flight!.heading!.x&&d[1]===state!.flight!.heading!.y)?.[0]+' · '+state.flight.steps:'Stopped':playerCurled(state)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
-  $('#message').textContent = gameCopy(state.message);
+  $('#message').textContent = gameCopy(trailNotice(state.message));
   $('#map-hint').textContent = 'Pinch to zoom · red danger arrows';
   if (isSnake(state)) {
     const charged = canPounce(state), ready = strikeTargets(state).length > 0, charge = state.stillTurns ?? 0, button = $<HTMLButtonElement>('#pounce');
@@ -235,7 +238,7 @@ function updatePlaying(): void {
     $('#map-hint').textContent = ready ? 'Pounce ready · gold arrows on food' : charged ? 'No pounce target in reach' : 'Pounce: Wait/Hide ' + charge + '/2';
   }
   const threat = $('#threat');
-  threat.textContent = nearbyThreat(state) ? '⚠ A rustle nearby. Tread carefully.' : 'The woodland moves only when you do.';
+  threat.textContent = nearbyThreat(state) ? '⚠ A rustle nearby.' : '';
   threat.classList.toggle('danger', nearbyThreat(state));
   const hide = $<HTMLButtonElement>('#hide');
   hide.disabled = !canHide(state);
