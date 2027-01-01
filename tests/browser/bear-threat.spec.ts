@@ -23,11 +23,11 @@ async function paintProbe(page:Page){
   p.drawImage=function(...args:unknown[]){const source=args[0];if(this.canvas.id==='board'&&source instanceof HTMLCanvasElement&&source.dataset.sprite==='bear')window.bearPaint.sprites++;Reflect.apply(draw,this,args);};
  });
 }
-for(const species of ['rabbit','deer','moose'] as const)test(species+' native v18 preview, Start and saved names survive reload',async({page})=>{
+for(const species of ['rabbit','deer','moose'] as const)test(species+' native v19 preview, Start and saved names survive reload',async({page})=>{
  await page.goto('./');await page.locator('[data-action="new"]').click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="1"]').click();
  await expect(page.locator('[data-action="start-game"]')).toBeEnabled({timeout:30000});const names=await page.locator('.game-preview li').allTextContents();expect(names).toHaveLength(3);
  await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
- const state=await saved(page);expect(state.trip?.version).toBe(18);expect(state.species).toBe(species);expect(state.snakes).toEqual([]);await expect(page.locator('#trail-name')).toHaveText(names[0]);
+ const state=await saved(page);expect(state.trip?.version).toBe(19);expect(state.species).toBe(species);expect(state.snakes).toEqual([]);await expect(page.locator('#trail-name')).toHaveText(names[0]);
  await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(state);await expect(page.locator('#trail-name')).toHaveText(names[0]);
 });
 for(const species of ['rabbit','deer','moose'] as const)test(species+' Bear Grab uses Falcon-style outlines, exact saved capture and retry',async({page},info)=>{

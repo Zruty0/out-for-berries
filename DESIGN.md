@@ -9,7 +9,11 @@ An animal parent ventures out for food and eventually reaches its babies. Phone-
 - Final exit leads to the nest ending, score reveal, credits and a new trip.
 - Optional risky foraging for high scores in older modes; Wolf/Bear hunger is the explicit survival-feeding exception.
 
-## Current v18 Bear threats
+## Current v19 Falcon energy
+
+`FALCON-ENERGY.md`: one Energy per accepted Falcon turn, no food/rest refill, independent full allowance each map/retry. Final-unit exit succeeds; otherwise exhaust before NPC resolution with ordinary caught/retry scoring. Frozen size/escape-floor budget, strict receipts and profile-certified pinned previews; old Falcon saves remain energy-free. Compact Energy gauge and one matching help screenshot. Exact v18 geometry/food/other14 modes retained; no progress reset or audio change.
+
+## Retained v18 Bear threats
 
 `BEAR-THREATS.md`: more Bears on Deer maps, added to Moose/Rabbit pools without increasing counts. Committed post-step eight-neighbor predator Grab, Falcon-style danger outlines, visibility/corner/protection safety and ordinary Charge counterplay. Other12 modes delegate exact v17; historical generators/saves stay intact. Player and food-competitor Bear gathering unchanged.
 

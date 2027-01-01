@@ -109,7 +109,7 @@ export function helpScene(species:Species):HelpScene{
   distant(state,state.food.filter(p=>p!==berry&&p!==mushroom&&squareDistance(p,state.mouse)<=3));return finish(state);
  }
  if(species==='wolf')return finish(playtestApexScene('wolf',72));
- const {state,choice,targets}=playerFalconScene('arc');distant(state,state.prey!.filter(p=>targets.slice(1).includes(p.id)));
+ const {state,choice,targets}=playerFalconScene('arc');state.trip!.version=19;distant(state,state.prey!.filter(p=>targets.slice(1).includes(p.id)));
  const flight=flightChoices(state).find(p=>p.dx===choice.dx&&p.dy===choice.dy)!;if(flight.captures.length!==1)throw Error('Invalid Falcon help fan');
  return finish(state,{selection:'flight',dx:choice.dx,dy:choice.dy});
 }

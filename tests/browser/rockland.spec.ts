@@ -70,7 +70,7 @@ for(const species of ['deer','bobcat']as const)test(species+' native worker, nin
  await expect(page.locator('.species-picker button')).toHaveCount(15);await expect(page.locator('[data-level="1"]')).toHaveCount(0);
  await page.getByRole('button',{name:species==='deer'?'Deer':'Bobcat',exact:true}).click();const go=(await page.locator('[data-level="1"]').boundingBox())!;expect(go.y+go.height).toBeLessThanOrEqual(568);
  await page.screenshot({path:info.outputPath(species+'-chooser-320.png'),fullPage:true});await page.locator('[data-level="1"]').click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
- const s=await saved(page);expect(s.trip!.version).toBe(18);expect(s.species).toBe(species);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+ const s=await saved(page);expect(s.trip!.version).toBe(19);expect(s.species).toBe(species);expect(s.snakes).toHaveLength(0);expect(decodeSave(JSON.stringify(s))).toEqual(s);
  await expect.poll(()=>page.evaluate(kind=>window.rocklandArt.board.some(p=>p.kind===kind),species)).toBe(true);
  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze()).violations).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath(species+'-native-320.png'),fullPage:true});

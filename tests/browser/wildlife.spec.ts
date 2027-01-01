@@ -62,10 +62,10 @@ for(const species of ['fox','owl']as const)test(species+' new prey accounting ap
   await resume(page,s);await expect(page.locator('.food-receipt')).toContainText('3 rabbits');await expect(page.locator('.food-receipt')).toContainText('3 lizards');
   await page.reload();await page.locator('[data-action="resume"]').click();expect(await saved(page)).toEqual(s);
 });
-for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v18 worker samples the approved weighted roster without changing food or predator counts',async({page})=>{
+for(const species of ['mouse','snake','squirrel','rabbit','fox','owl']as const)test(species+' native v19 worker samples the approved weighted roster without changing food or predator counts',async({page})=>{
   await page.addInitScript(({s,k,initial})=>{const p=JSON.parse(localStorage.getItem(k)??initial);p.wins[s+':9']??={run:'fixture',star:'bronze',choice:null};localStorage.setItem(k,JSON.stringify(p));},{s:species,k:PROFILE_KEY,initial:JSON.stringify(allAnimalsProfile())});
   await page.goto('./');await page.getByRole('button',{name:'New game',exact:false}).click();await page.getByRole('button',{name:species[0].toUpperCase()+species.slice(1),exact:true}).click();await page.locator('[data-level="10"]').click();await page.locator('[data-action="start-game"]').click();await expect(page.locator('#board')).toBeVisible();
-  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(18);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
+  const s=await saved(page),level=levelOf(s);expect(s.trip!.version).toBe(19);expect(s.trip!.difficulty).toBe(10);expect(decodeSave(JSON.stringify(s))).toEqual(s);
   const kinds=new Set(level.snakes.map(p=>p.kind));
   expect([...kinds].every(k=>(BEAR_PREDATOR_POOLS[species]??PREDATOR_POOLS[species]).some(([kind])=>kind===k))).toBe(true);
   expect(level.snakes).toEqual(generateBearTrip(species,10,s.trip!.seeds)[0].level.snakes);

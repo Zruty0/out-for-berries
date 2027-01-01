@@ -21,7 +21,8 @@ import { completionStar, isVictory, formatScore, starGlyphs, starLabel } from '.
 import { FreshTrips } from './fresh-trips';
 import { MAX_TRIP_LEVEL, CURRENT_TRIP_VERSION,generatedLevels } from './game/generated';
 import { mapNames } from './game/map-names';
-import { previewRequest,pinPreview } from './game/game-preview';
+import { previewRequest,pinPreview,failFalconPreview } from './game/game-preview';
+import {FALCON_ENERGY_VERSION,usesFalconEnergy,falconEnergyCapacity,falconEnergyRemaining,lowFalconEnergy} from './game/falcon-energy';
 import { SESSION_KEY,SESSION_LOCK,emptySession,readSession,recoverStart,adoptGame,settleGame,previewEpoch,startNamedGame,currentNames,gameIdentity,endedGame } from './game/game-session';
 import type { GameSession } from './game/game-session';
 
@@ -60,7 +61,7 @@ let selectedLevels: Partial<Record<Species, number>> = {};
 let best = loadBest(storage, state?.species, state?.trip?.difficulty, state?.trip?.version);
 let screen: 'title' | 'choose' | 'levels' | 'run' = 'title';
 const trails = new FreshTrips(storage, () => new Worker(new URL('./direct.worker.ts', import.meta.url), { type: 'module' }));
-interface PreviewContext { snapshot:GameSession;raw:string|null;species:Species;difficulty:number;epoch:number;attempt:number }
+interface PreviewContext { snapshot:GameSession;raw:string|null;species:Species;difficulty:number;epoch:number;attempt:number;pinnedSeeds?:number[] }
 let preparation:PreviewContext|null=null;
 let preview:(PreviewContext&{seeds:number[];names:string[]})|null=null;
 let previewError='',starting=false,preparationFailed=false;
@@ -200,7 +201,7 @@ function renderPlaying(): void {
   <p id="observations" class="sr-only"></p>
   <div class="trail-message" role="status" aria-live="polite"><p id="message"></p><span id="threat"></span></div>
   <section class="controls" aria-label="${animalName(state!.species)} controls">
-    <div class="abilities">${isFalcon(state!)?'<button id="wait" data-action="stop">Stop</button><button id="hide" data-action="flight-preview">Preview Off</button>':'<button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>'}${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
+    <div class="abilities">${isFalcon(state!)?'<button id="wait" data-action="stop">Stop</button><button id="hide" data-action="flight-preview">Preview Off</button>':'<button id="hide" data-action="hide">Hide</button><button id="wait" data-action="wait">Wait <small>Let a turn pass</small></button>'}${state!.hunger?'<div id="hunger" class="hunger-gauge" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="200"><span class="hunger-state" aria-hidden="true"></span><span class="hunger-track" aria-hidden="true"><span class="hunger-fill"></span></span></div>':''}${usesFalconEnergy(state!)?'<div id="energy" class="energy-gauge" role="meter" aria-label="Energy" aria-valuemin="0"><span class="energy-state" aria-hidden="true">Energy</span><span class="energy-track" aria-hidden="true"><span class="energy-fill"></span></span><small class="energy-count" aria-hidden="true"></small></div>':''}${isSnake(state!) ? '<button id="pounce" data-action="pounce" class="pounce-indicator" disabled aria-live="polite">Pounce <small>Wait/Hide 0/2</small></button>' : ''}</div>
   </section>`, true);
   updatePlaying();
   const canvas = $<HTMLCanvasElement>('#board');
@@ -225,6 +226,12 @@ function updatePlaying(): void {
     gauge.setAttribute('aria-valuenow',String(Math.round(value*100)/100));gauge.setAttribute('aria-valuetext',label);gauge.dataset.hunger=label;
     gauge.querySelector('.hunger-state')!.textContent=label;
     $<HTMLElement>('.hunger-fill').style.width=(value/2)+'%';
+  }
+  if(usesFalconEnergy(state)){
+    const gauge=$('#energy'),capacity=falconEnergyCapacity(level),remaining=Math.max(0,falconEnergyRemaining(state,level)),low=lowFalconEnergy(state,level);
+    gauge.setAttribute('aria-valuemax',String(capacity));gauge.setAttribute('aria-valuenow',String(remaining));gauge.setAttribute('aria-valuetext',(low?'Low energy: ':'')+remaining+' of '+capacity+' turns remaining');gauge.dataset.low=String(low);
+    gauge.querySelector('.energy-state')!.textContent=low?'Energy !':'Energy';gauge.querySelector('.energy-count')!.textContent=remaining+' / '+capacity;
+    gauge.querySelector<HTMLElement>('.energy-fill')!.style.width=(100*remaining/capacity)+'%';
   }
   $('#cover').textContent = state.hunger?'':isFalcon(state)?state.flight?.heading?'Flying '+Object.entries(moves).find(([,d])=>d[0]===state!.flight!.heading!.x&&d[1]===state!.flight!.heading!.y)?.[0]+' · '+state.flight.steps:'Stopped':playerCurled(state)?'Curled':onRock(state,level)?'↑ On the rock':state.climbed ? '↑ In the tree' : isOwl(state) && level.tiles[state.mouse.y][state.mouse.x]==='tree' ? '⌁ Sheltered' : state.hidden ? '◌ Hidden' : canHide(state) ? '⌁ In grass' : 'In the open';
   $('#message').textContent = gameCopy(trailNotice(state.message));
@@ -380,12 +387,12 @@ function renderCaught(): void {
   const caughtBy=state!.snakes.find(p=>p.x===state!.mouse.x&&p.y===state!.mouse.y);
   shell(`<section class="chapter-card">
     <span class="eyebrow">A close encounter</span><div class="trail-glyph danger" aria-hidden="true">!</div>
-    <h1>${state!.deathCause==='starvation'?'Empty.':'Caught in the open.'}</h1>
-    <p>${state!.deathCause==='starvation'?'Find food sooner. Retry from your starting reserve.':'The '+predatorName(state!,caughtBy)+' found you.'}<br>Let’s try that map another way.</p>
+    <h1>${state!.deathCause==='exhaustion'?'Out of energy.':state!.deathCause==='starvation'?'Empty.':'Caught in the open.'}</h1>
+    <p>${state!.deathCause==='exhaustion'?'Try a shorter route.':(state!.deathCause==='starvation'?'Find food sooner. Retry from your starting reserve.':'The '+predatorName(state!,caughtBy)+' found you.')+'<br>Let’s try that map another way.'}</p>
     <p class="muted">Your completed maps stay safe.</p>
     <button class="primary wide" data-action="retry">Retry map →</button>
     <button class="quiet wide" data-action="new">New game</button>
-    <div class="note-card"><strong>A little field wisdom</strong><p>${hungrySpecies(state!.species)?'Food keeps you going. Waiting uses reserve too.':state!.species==='hedgehog'?'Curl protects for six turns including activation. Uncurl to recharge; badgers can unroll you.':state!.species==='badger'?'Daze an animal one square north, south, east or west. An unrolled hedgehog can be caught on your next move.':state!.species==='moose'?'Charge pushes an animal if the square behind is free. It gets a normal action before another stun.':isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Climb a tree to escape wolves and see over rocks.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : isSnake(state!) ? 'Hide in grass to break sight from three squares away, even during pursuit. Nearby predators can still find you.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
+    <div class="note-card"><strong>A little field wisdom</strong><p>${state!.deathCause==='exhaustion'?'Food and resting do not refill energy.':hungrySpecies(state!.species)?'Food keeps you going. Waiting uses reserve too.':state!.species==='hedgehog'?'Curl protects for six turns including activation. Uncurl to recharge; badgers can unroll you.':state!.species==='badger'?'Daze an animal one square north, south, east or west. An unrolled hedgehog can be caught on your next move.':state!.species==='moose'?'Charge pushes an animal if the square behind is free. It gets a normal action before another stun.':isDeer(state!)?'Vault over a rock, then take three ordinary turns before vaulting again. Trees still block your view.':isBobcat(state!)?'Rocks hide you from small prey and shelter you from wolves. Step down to hunt.':isFox(state!) ? 'Distract a visible animal, then move. Allow one ordinary turn before the next feint.' : isRaccoon(state!) ? 'Gather food beside your steps. Climb a tree to escape wolves and see over rocks.' : isRabbit(state!) ? 'Bound across clear ground. Take a normal turn before bounding again.' : isSquirrel(state!) ? 'Climb to escape foxes and falcons. Owls can still reach you.' : isOwl(state!) ? 'Trees shelter you from the falcon’s entire sweep.' : isSnake(state!) ? 'Hide in grass to break sight from three squares away, even during pursuit. Nearby predators can still find you.' : `Break a ${predatorName(state!)}’s line of sight before hiding. If it saw you enter the grass, it knows where to look.`}</p></div>
   </section>`);
 }
 function renderWon(): void {
@@ -445,9 +452,13 @@ function prepareFresh(retry=false):void{
  try{
   const snapshot=readSession(storage),raw=savedRaw();if(raw===undefined)throw Error('Saving is unavailable.');
   const p:PreviewContext={snapshot,raw,species:selectedSpecies,difficulty:selectedDifficulty,epoch:previewEpoch(snapshot),attempt:0};preparation=p;renderLevels();
-  void locked(()=>previewRequest(storage,p.species,p.difficulty,p.epoch,retry)).then(request=>{
+  void locked(()=>{
+   if(JSON.stringify(readSession(storage))!==JSON.stringify(p.snapshot)||savedRaw()!==p.raw)throw Error('The preview changed. Select the level again.');
+   return previewRequest(storage,p.species,p.difficulty,p.epoch,retry);
+  }).then(request=>{
    if(preparation!==p||screen!=='levels')return;p.attempt=request.attempt;
-   if(request.seeds)void showPreview(p,request.seeds);else trails.start(p.species,p.difficulty,request.baseSeed);
+   if(request.seeds&&p.species==='falcon'&&request.profile!==FALCON_ENERGY_VERSION){p.pinnedSeeds=[...request.seeds];trails.start(p.species,p.difficulty,request.baseSeed,p.pinnedSeeds);}
+   else if(request.seeds)void showPreview(p,request.seeds);else trails.start(p.species,p.difficulty,request.baseSeed);
   }).catch(error=>{if(preparation!==p)return;previewError=String(error);preparation=null;renderLevels();});
  }catch(error){preparation=null;previewError=String(error);renderLevels();}
 }
@@ -457,7 +468,7 @@ async function showPreview(p:PreviewContext,seeds:number[]):Promise<void>{
   generatedLevels(p.species,{version:CURRENT_TRIP_VERSION,difficulty:p.difficulty,seeds});
   const pinned=await locked(()=>{
    if(JSON.stringify(readSession(storage))!==JSON.stringify(p.snapshot)||savedRaw()!==p.raw)throw Error('The preview changed. Select the level again.');
-   return pinPreview(storage,p.species,p.difficulty,p.epoch,p.attempt,seeds);
+   return pinPreview(storage,p.species,p.difficulty,p.epoch,p.attempt,seeds,p.species==='falcon'?FALCON_ENERGY_VERSION:undefined);
   });
   if(preparation!==p||screen!=='levels')return;
   const levels=generatedLevels(p.species,{version:CURRENT_TRIP_VERSION,difficulty:p.difficulty,seeds:pinned});
@@ -467,7 +478,13 @@ async function showPreview(p:PreviewContext,seeds:number[]):Promise<void>{
 function finishPreview():void{
  if(screen!=='levels'||!preparation)return;
  const p=preparation,seeds=trails.peek(p.species,p.difficulty);
- if(trails.error){previewError=trails.error;preparationFailed=true;preparation=null;renderLevels();return;}
+ if(trails.error){
+  const error=trails.error;
+  void (p.pinnedSeeds?locked(()=>{
+   if(JSON.stringify(readSession(storage))!==JSON.stringify(p.snapshot)||savedRaw()!==p.raw)throw Error('The preview changed. Select the level again.');
+   failFalconPreview(storage,p.difficulty,p.epoch,p.attempt,p.pinnedSeeds!);
+  }):Promise.resolve()).catch(e=>String(e)).then(markError=>{if(preparation!==p)return;previewError=typeof markError==='string'?markError:error;preparationFailed=true;preparation=null;renderLevels();});return;
+ }
  if(seeds)void showPreview(p,seeds);
 }
 async function startFresh():Promise<void>{
@@ -477,6 +494,8 @@ async function startFresh():Promise<void>{
   const result=await locked(()=>{
    const access=loadProfile(storage);
    if(!unlockedAnimals(access).has(candidate.species)||candidate.difficulty>availableLevel(access,candidate.species))throw Error('This level is locked.');
+   const pinned=previewRequest(storage,candidate.species,candidate.difficulty,candidate.epoch);
+   if(pinned.attempt!==candidate.attempt||JSON.stringify(pinned.seeds)!==JSON.stringify(candidate.seeds)||candidate.species==='falcon'&&pinned.profile!==FALCON_ENERGY_VERSION)throw Error('The preview changed. Select the level again.');
    const next=newGame(candidate.species,{version:CURRENT_TRIP_VERSION,difficulty:candidate.difficulty,seeds:candidate.seeds});
    return {next,session:startNamedGame(storage,candidate.snapshot,candidate.raw,next,candidate.names),access};
   });
@@ -526,7 +545,7 @@ app.addEventListener('click', event => {
   if(action==='help'){
     const species=screen==='levels'?selectedSpecies:screen==='run'&&state?.status==='playing'?state.species??'mouse':null;
     if(!species)return;gesture.clear();stopSounds();
-    openAnimalHelp(species,screen==='run'&&state?levelOf(state):undefined,()=>{gesture.clear();syncAnimation();},button);syncAnimation();return;
+    openAnimalHelp(species,screen==='run'&&state?levelOf(state):undefined,()=>{gesture.clear();syncAnimation();},button,screen==='levels'||!!state&&usesFalconEnergy(state));syncAnimation();return;
   }
   prepareSounds(); // Also supports keyboard/assistive button activation without pointer events.
   if (moves[action]) {

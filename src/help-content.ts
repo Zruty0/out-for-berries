@@ -1,6 +1,8 @@
 import type {FoodKind,Level,Species} from './game/types';
 import type {Sprite} from './sprite-art';
 import {foodPoints} from './game/food';
+export const FALCON_ENERGY_RULE='Each turn uses **Energy**. Food and resting do not refill it; reach the exit before it runs out.';
+export const FALCON_LEGACY_SHOT='A Falcon previews a flight path and its dashed grab area before committing.';
 export interface HelpFood {kind:FoodKind;sprite:Sprite;label:string;points:number}
 export interface HelpContent {name:string;fact:string;foods:readonly HelpFood[];predators:readonly {sprite:Sprite;label:string}[];rules:readonly string[];shot:string}
 /** Curated copy from vault projects/animal-game-help-content.md, verified d152694/v18.
@@ -696,9 +698,10 @@ export const HELP_CONTENT:Record<Species,HelpContent>={
       "Tap highlighted landings to fly over rocks and trees. Your heading limits turns; you cannot instantly reverse.",
       "**Stop** works after a one-square flight, not a two-square flight. Once stopped, choose a new direction.",
       "**Preview On:** tap a landing to inspect it, then tap the same landing again to fly. **Preview Off:** one tap flies.",
-      "Catch prey along your route; otherwise grab one from the three-square fan ahead of your landing."
+      "Catch prey along your route; otherwise grab one from the three-square fan ahead of your landing.",
+      FALCON_ENERGY_RULE
     ],
-    "shot": "A Falcon previews a flight path and its dashed grab area before committing."
+    "shot": "A Falcon previews a flight path and its dashed grab area before committing, with Energy shown."
   }
 };
 /** Stable ascending point order, including saved-map price overrides; never mutate curated copy. */

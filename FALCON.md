@@ -1,15 +1,17 @@
-# Playable Falcon — v17
+# Playable Falcon — v17 flight, v19 energy
 
-Updated: 2026-12-30
+Updated: 2026-12-31
 
-Fifteen immediately available animals; no animal-unlock or starter change. Falcon uses supplied art and existing movement/pickup audio, no hunger or new assets/sounds. Historical v1–v16 generation stays frozen; every other v17 species delegates exact v16 generation.
+Current v19 adds turn-based flight energy; see `FALCON-ENERGY.md` for frozen capacity, exhaustion/retry, legacy saves, preview certification and fixed measurements. The gauge accompanies Stop/Preview; food and resting never refill it. A final-unit exit succeeds. V17/v18 saves retain energy-free play and their original help screenshot. Access follows `UNLOCKS.md` (Mouse initially, fifteen supported animals).
+
+Historical v17 introduced fifteen immediately available animals before the unlock release; it made no starter change. Falcon uses supplied art and existing movement/pickup audio, no hunger or new assets/sounds. Historical v1–v16 generation stays frozen; every other v17 species delegates exact v16 generation.
 
 ## Flight and controls
 - Stopped: one cardinal square. After cardinal: same direction one/two squares, or either adjacent diagonal one square. After diagonal: same diagonal one square, diagonal then adjacent cardinal (two squares), or adjacent cardinal one square. Last segment sets heading.
 - Stop spends one turn and is available only after a one-square flight. No reversal or immediate stopping after two squares; first fly one square. Stopped Wait is ordinary. If every route is temporarily blocked, Hold course advances the world without changing momentum; it is not a free brake.
 - Unobstructed square sight4. Fly across interior rocks/trees; land on interior ground/grass/rock/tree or an exit, hovering above trees. Tree squares occupied by sheltered Owls or climbed Squirrels cannot be landed on. No boundary-rock crossing or intermediate exit. Two-square destinations must leave a geometrically legal one-square continuation, except a final exit.
 - Landing arrows and slightly brighter cells match the other animals; no path numbers or blue target boxes. Arrows/WASD fly one cardinal square; Q/E/Z/C choose a legal diagonal. Shift+cardinal selects a two-square route ending with that cardinal segment, including diagonal bends. Space stops only when legal, otherwise uses allowed Wait/Hold. Swipes select one cardinal flight. Invalid input never spends a turn.
-- Bottom buttons: Stop (disabled with “Slow down” when unavailable) and Preview On/Off. Preview Off moves on one tap. Preview On: first tap selects a landing, brightens its movement path and shows the conditional grab arc as dashed yellow outlines (distinct from movement cells); second tap on that destination commits. Another map square or outside tap cancels without selecting a replacement; Escape cancels too. Mode persists across moves/trips/reloads in `out-for-berries:falcon-preview:v1`; selection never persists. Touch, keyboard and assistive activation use the same engine choices. Accessible labels retain route, committed catches and arc order. No extra help panel.
+- Bottom buttons: Stop (disabled with “Slow down” when unavailable) and Preview On/Off. Preview Off moves on one tap. Preview On: first tap selects a landing, brightens its movement path and shows the conditional grab arc as dashed yellow outlines (distinct from movement cells); second tap on that destination commits. Another map square or outside tap cancels without selecting a replacement; Escape cancels too. Mode persists across moves/trips/reloads in `out-for-berries:progress:v2:falcon-preview:v1`; selection never persists. Touch, keyboard and assistive activation use the same engine choices. Accessible labels retain route, committed catches and arc order. No extra help panel.
 
 ## Capture and other animals
 - Capture eligible prey on transit and landing before the committed NPC resolution. If either path cell captures, suppress the arc; maximum two meals, only one on each occupied path cell.
@@ -21,7 +23,7 @@ Fifteen immediately available animals; no animal-unlock or starter change. Falco
 
 ## Generation, persistence, progression
 - `falcon-generator.ts` wraps the v16 Owl terrain/food-slot budget and tree themes. Reassign slots in Mouse/Squirrel/Rabbit/Snake/Owl cycles; no extra forage or protected food. Base14×20 and ten prey, area scaling unchanged. Bobcats reuse the existing rival positions/count curve. New IDs identify v17 Falcon; ceilings use actual new species values, not Owl's budget.
-- Saved `flight {heading,steps}` validates legal unit headings,0/1/2 lengths, stopped/null consistency, first-turn restrictions and final-cardinal two-step headings. Falcon requires v17; other animals reject flight fields. Strict shelter positions, concealment, score/tally, return ledgers, receipts and independent level/star records remain.
+- Saved `flight {heading,steps}` validates legal unit headings,0/1/2 lengths, stopped/null consistency, first-turn restrictions and final-cardinal two-step headings. Falcon requires v17 or later; other animals reject flight fields. Strict shelter positions, concealment, score/tally, return ledgers, receipts and independent level/star records remain.
 - Retry/new trail resets momentum, current food and NPCs; completed receipts survive. Three sequential maps N/N+1/N+2, independent levels1–98, free exits and final-only homecoming. Supplied adult/three-baby family faces inward; receipt includes all five foods. Zero-score completion still advances normally.
 - `falcon-certificate.ts` finds a bounded terrain/momentum escape route and replays real engine actions with committed NPCs. Preparation still allows at most eight distinct-seed attempts, no score screening or artificial resources. Tests cover full trips1/25/98 including map100 and exact reload after every action.
 
