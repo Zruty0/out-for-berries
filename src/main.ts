@@ -152,15 +152,14 @@ function renderLevels():void{
 function renderTitle(): void {
   const titleSpecies = state?.species ?? 'mouse';
   best = loadBest(storage, titleSpecies, state?.trip?.difficulty, state?.trip?.version);
-  const resume = !!state;
+  const resume = !!state,finished=!!state&&endedGame(state);
+  const action=(kind:'new'|'resume',label:string,primary:boolean)=>`<button class="${primary?'primary ':''}wide" data-action="${kind}">${label} <span aria-hidden="true">→</span></button>`;
+  const newButton=action('new','New game',!resume||finished),resumeButton=resume?action('resume',finished?'View results':'Continue game',!finished):'';
   shell(`<section class="title-card">
     <h1>Out for<br><em>Berries</em></h1>
     <canvas class="story-art" id="story-art" role="img" aria-label="${animalName(titleSpecies)} among woodland leaves"></canvas>
     ${resume ? `<p class="saved-animal">Current game: ${animalName(titleSpecies)}${state!.trip ? ' · Level ' + state!.trip.difficulty : ''}</p>` : ''}
-    <div class="title-actions">
-      ${resume ? `<button class="primary wide" data-action="resume">${state!.status === 'won' ? 'View results' : 'Continue game'} <span aria-hidden="true">→</span></button>
-      <button class="primary wide" data-action="new">New game</button>` : '<button class="primary wide" data-action="new">New game <span aria-hidden="true">→</span></button>'}
-    </div>
+    <div class="title-actions">${finished?newButton+resumeButton:resumeButton+newButton}</div>
   </section>`);
   drawNest($('#story-art'), false, titleSpecies);
 }
